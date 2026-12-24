@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27425c"/><stop offset="1" stop-color="#111b26"/></linearGradient>
+    <radialGradient id="ball" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c6d2dc"/></radialGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f4a51c"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="url(#night)"/>
+  <!-- grass -->
+  <path d="M4 92 H124 V97 A27 27 0 0 1 97 124 H31 A27 27 0 0 1 4 97 Z" fill="#23804b"/>
+  <!-- football -->
+  <circle cx="56" cy="66" r="42" fill="url(#ball)"/><path d="M56.0 50.9 L70.4 61.3 L64.9 78.2 L47.1 78.2 L41.6 61.3 Z M56.0 37.4 L68.6 34.8 L68.1 26.4 L56.0 24.0 L43.9 26.4 L43.4 34.8 Z M83.2 57.2 L89.5 68.3 L97.4 65.3 L95.9 53.0 L89.9 42.3 L81.7 44.4 Z M72.8 89.1 L64.1 98.6 L69.5 105.1 L80.7 100.0 L89.0 90.9 L84.5 83.8 Z M39.2 89.1 L27.5 83.8 L23.0 90.9 L31.3 100.0 L42.5 105.1 L47.9 98.6 Z M28.8 57.2 L30.3 44.4 L22.1 42.3 L16.1 53.0 L14.6 65.3 L22.5 68.3 Z" fill="#17222e"/><path d="M56.0 50.9 L56.0 37.4 M68.6 34.8 L81.7 44.4 M70.4 61.3 L83.2 57.2 M89.5 68.3 L84.5 83.8 M64.9 78.2 L72.8 89.1 M64.1 98.6 L47.9 98.6 M47.1 78.2 L39.2 89.1 M27.5 83.8 L22.5 68.3 M41.6 61.3 L28.8 57.2 M30.3 44.4 L43.4 34.8 " fill="none" stroke="#17222e" stroke-width="2.3" stroke-linecap="round"/><circle cx="56" cy="66" r="42" fill="none" stroke="#17222e" stroke-width="2.9"/>
+  <!-- lightning in front of it -->
+  <path d="M96 10 L64 62 L83 62 L70 112 L116 50 L95 50 L112 10 Z" fill="url(#bolt)" stroke="#17222e" stroke-width="5" stroke-linejoin="round"/>
+</svg>
