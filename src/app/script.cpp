@@ -49,7 +49,11 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
     struct Release { ~Release() { game::set_fast(false); game::run_free(); } } release;
     constexpr int kStep = 83;                       // ms, a step of a mission
     const auto sleep = [&](int ms) {
-        if (stopped) { if (!game::advance(std::max(1, (ms + kStep / 2) / kStep), 60)) late = true; return; }
+        if (stopped) { // at least ten steps a second even on a busy computer
+            const int steps = std::max(1, (ms + kStep / 2) / kStep);
+            if (!game::advance(steps, 60 + steps / 10)) late = true;
+            return;
+        }
         const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
         while (std::chrono::steady_clock::now() < end && !guest::has_exited()) std::this_thread::sleep_for(std::min<std::chrono::nanoseconds>(10ms, end - std::chrono::steady_clock::now()));
     };
