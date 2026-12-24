@@ -1,0 +1,53 @@
+# Plays mission 8 to victory from the Profiles file that victory7.txt leaves behind, gameplay.skip_intro=true, and shows that
+# mission 9 is open. 800x600. The only order: all 25 men walk to the lower edge of their own petrol station and stay there, out
+# of sight. The riot police come at step 4371 and beat the opponents, and later their reinforcements, on the other side of the
+# motorway. No leader of the opponents may be arrested, that is a defeat; whether one is depends on where the own men stand.
+# The mission starts near step 300, so the game is stopped later than in the other scripts.
+# The game is stopped between orders, so every run is the same: the first "state" must show frame 7402, won, random 7968664.
+wait_page 5 120
+wait 2500
+click 512 438
+wait 1500
+click 230 214
+wait_page 12 30
+wait 1500
+click 512 438
+wait 2500
+click 512 438
+wait 4000
+key Escape
+wait_mission 600
+stop_at 340 60
+pace fast
+wait 498
+key `
+wait 83
+click 91 574 right
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+wait 39010
+state
+run
+wait_page 13 120
+pace normal
+wait 1000
+shot end.png
+state
+click 640 505
+wait_page 12 30
+wait 1500
+state
+shot season.png
+quit

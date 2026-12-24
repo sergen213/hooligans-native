@@ -18,7 +18,7 @@ begun.
 | M8 Simulation and performance | partly | Same speed at different refresh rates; two hours without a break; measurements on a free machine |
 | M9 Audio and multimedia | partly | Somebody listens; all tracks; every film to its end |
 | M10 Save game compatibility | partly | Saves in the other missions and in fights |
-| M11 Campaign validation | partly | Missions 6 to 11 won, one player from the first to the last |
+| M11 Campaign validation | partly | Missions 6, 7 and 10 won, one player from the first to the last |
 | M12 Multiplayer | partly | Two computers; the other three kinds of game |
 | M13 Modernisation | partly | Wide Enhanced picture in the campaign test; a real controller |
 | M14 Portability and optimisation | open | X11, AMD and Intel graphics, Steam Deck |
