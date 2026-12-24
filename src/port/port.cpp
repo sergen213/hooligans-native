@@ -31,7 +31,11 @@ std::unordered_set<const char*> g_names;                   // Call::name of our 
 enum class Phase : uint8_t { None, Original, Native };
 Phase g_phase = Phase::None;                               // only the thread that checks changes it
 std::atomic<Thread*> g_checking{nullptr};
-const char* g_outside = nullptr;                           // host call that ended the comparison
+struct Comparison {
+    const char* outside = nullptr;                         // host call of the original that ended it
+    const char* extra = nullptr;                           // host call of the C++ function, although the original made none
+};
+Comparison* g_comparison = nullptr;
 
 Entry& entry_of(const Call& c) { return *reinterpret_cast<Entry*>(const_cast<char*>(c.name)); }
 
@@ -47,10 +51,15 @@ bool changed(addr where) {
     return module_at(where + 5 + ref<uint32_t>(where + 1)) != module_at(where);
 }
 void on_host_call(const char* name) {
-    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase != Phase::Original || harmless(name) || g_names.contains(name)) return;
-    g_outside = name;                                      // before the call: it may write to guest memory from the kernel, and it cannot be undone
+    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase == Phase::None || harmless(name) || g_names.contains(name)) return;
+    if (g_phase == Phase::Native) {
+        if (!g_comparison->extra) g_comparison->extra = name;
+        return;
+    }
+    g_comparison->outside = name;                          // before the call: it may write to guest memory from the kernel, and it cannot be undone
     Journal::stop();
     g_phase = Phase::None;
+    g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
 
 Answer run_original(Entry& e, const Call& c) {
@@ -66,8 +75,9 @@ void give(Call& c, const Entry& e, const Answer& a) {
 }
 double take_float() { double v; asm volatile("fstpl %0" : "=m"(v)); return v; }
 
-// All of the first calls, then fewer and fewer: about 64 for every doubling of the count.
-bool wanted(uint64_t call) { return call <= 256 || call % (uint64_t(1) << (std::bit_width(call) - 7)) == 0; }
+// All of the first calls, then fewer and fewer: about g_samples for every doubling of the count.
+uint64_t g_samples = 64;                                   // a power of two
+bool wanted(uint64_t call) { return call <= 4 * g_samples || call % (uint64_t(1) << (std::bit_width(call) - std::bit_width(g_samples))) == 0; }
 
 bool same(Result r, const Answer& a, const Answer& b) {
     switch (r) {
@@ -80,12 +90,13 @@ bool same(Result r, const Answer& a, const Answer& b) {
     }
     return false;
 }
-void tell(Entry& e, const Call& c, const Answer& a, const Answer& b, const std::vector<Difference>& memory) {
+void tell(Entry& e, const Call& c, const Answer& a, const Answer& b, const std::vector<Difference>& memory, const char* extra) {
     if (++e.different > 5) return;
     std::string text = std::format("{} differs in call {} from {}: this {:#x}, arguments", e.name.data(), e.calls, describe(c.r.eip), c.r.ecx);
     for (uint32_t i = 0; i < e.binding.slots; ++i) text += std::format(" {:#x}", c.args[i]);
     if (e.binding.result == Result::Float) text += std::format("; result {} instead of {}", b.st0, a.st0);
     else if (e.binding.result != Result::None) text += std::format("; result {:#x} instead of {:#x}", b.eax, a.eax);
+    if (extra) text += std::format("; calls {}, the original does not", extra);
     for (const Difference& d : memory) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
     log::error(log::Cat::Compat, "{}", text);
 }
@@ -106,14 +117,14 @@ void check(Call& c) {
     const HeapMark heap = mark_heap();
     const Range unused{self->stack_base, c.r.esp};         // up to the arguments: the return address is spent
     const uint32_t eax = c.r.eax, edx = c.r.edx;
-    g_outside = nullptr;
+    Comparison comparison;
+    g_comparison = &comparison;
     g_phase = Phase::Original;
     if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; e.binding.run(c); return; }
     const Answer first = run_original(e, c);
-    if (g_outside) {
+    if (comparison.outside) {
         ++e.outside;
-        if (e.first_outside.empty()) e.first_outside = g_outside;
-        g_checking = nullptr;
+        if (e.first_outside.empty()) e.first_outside = comparison.outside;
         give(c, e, first);
         return;
     }
@@ -132,7 +143,7 @@ void check(Call& c) {
     if (foreign) ++e.foreign;
     else {
         ++e.compared;
-        if (!same(e.binding.result, first, second) || !memory.empty()) tell(e, c, first, second, memory);
+        if (!same(e.binding.result, first, second) || !memory.empty() || comparison.extra) tell(e, c, first, second, memory, comparison.extra);
     }
     g_checking = nullptr;
     give(c, e, first);
@@ -164,6 +175,8 @@ Mode mode_from_environment() {
 }
 void install(std::span<const Binding> table, Mode mode) {
     if (mode == Mode::Original) return;
+    const char* const samples = std::getenv("HGN_PORT_SAMPLES");
+    g_samples = samples ? std::bit_floor(uint64_t(std::clamp(std::atoi(samples), 1, 1 << 20))) : 64;
     const char* const only = std::getenv("HGN_PORT_ONLY");
     const std::string list = only ? "," + std::string(only) + "," : "";
     for (const Binding& b : table) {
@@ -200,10 +213,11 @@ Total report() {
         t.compared += e.compared > 0;
         t.different += e.different > 0;
         t.never_compared += e.compared == 0;
+        t.never_called += e.calls == 0;
     }
     if (f) std::fclose(f);
     if (mode_from_environment() == Mode::Check)
-        log::info(log::Cat::Compat, "rewritten functions: {}, compared with the original: {}, different: {}, never compared: {}", t.functions, t.compared, t.different, t.never_compared);
+        log::info(log::Cat::Compat, "rewritten functions: {}, compared with the original: {}, different: {}, never compared: {}, of these never called: {}", t.functions, t.compared, t.different, t.never_compared, t.never_called);
     return t;
 }
 } // namespace hgn::port

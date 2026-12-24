@@ -5,6 +5,7 @@
 #include "runtime/sync.h"
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
 using namespace hgn;
@@ -156,6 +157,62 @@ TEST_F(Compare, SelectionKeepsLibraryFunctions) {
         EXPECT_EQ(thiscall(left_out, object, {1}), 2u);   // original
         EXPECT_EQ(thiscall(library, object, {1}), 4u);
     });
+}
+
+// A function that reaches the outside ends its own comparison only: what it calls afterwards is compared.
+int g_knocks = 0;
+void knock() { ++g_knocks; }
+addr knocking(addr then) { // call knock; mov ecx, [esp+4]; push 5; call then; ret
+    static const addr outside = cdecl_thunk<knock>("Knock");
+    const addr f = code({0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x8b, 0x4c, 0x24, 0x04, 0x6a, 0x05, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0xc3});
+    std::memcpy(ptr(f + 1), &outside, 4);
+    std::memcpy(ptr(f + 14), &then, 4);
+    return f;
+}
+int never_run(int*) { ADD_FAILURE() << "the original has already reached the outside"; return 0; }
+template <auto Inner> Counts inside_of_long_function() {
+    const addr inner = adder(), outer = knocking(inner), object = alloc(64);
+    const port::Total before = port::report();
+    const port::Binding b[] = {port::bind<Inner>(nullptr, inner, "inner"), port::bind<&never_run, Convention::Cdecl>(nullptr, outer, "outer")};
+    port::install(b, port::Mode::Check);
+    g_knocks = 0;
+    on_guest([&] { EXPECT_EQ(call(outer, {object}), 5u); });
+    EXPECT_EQ(g_knocks, 1);
+    EXPECT_EQ(ref<int>(object), 5);
+    const port::Total after = port::report();
+    return {after.compared - before.compared, after.different - before.different};
+}
+TEST_F(Compare, FunctionsInsideALongOneAreCompared) {
+    const Counts good = inside_of_long_function<&add>();
+    EXPECT_EQ(good.compared, 1u);
+    EXPECT_EQ(good.different, 0u);
+    EXPECT_EQ(inside_of_long_function<&add_wrong_state>().different, 1u);
+}
+int add_and_knock(int* self, int n) {
+    static const addr outside = cdecl_thunk<knock>("Knock");
+    call(outside);
+    return *self += n;
+}
+TEST_F(Compare, CatchesHostCallOfTheNewFunctionOnly) { expect_caught<&add_and_knock>(); }
+
+TEST_F(Compare, FewerSamples) {
+    const auto compared = [](const char* samples) {
+        const addr f = adder(), object = alloc(64);
+        if (samples) setenv("HGN_PORT_SAMPLES", samples, 1);
+        const port::Binding b[] = {port::bind<&add>(nullptr, f, "sampled")};
+        const std::string file = testing::TempDir() + "samples";
+        setenv("HGN_PORT_REPORT", file.c_str(), 1);
+        port::install(b, port::Mode::Check);
+        on_guest([&] { for (int i = 0; i < 1000; ++i) thiscall(f, object, {1}); });
+        port::report();
+        unsetenv("HGN_PORT_REPORT"); unsetenv("HGN_PORT_SAMPLES");
+        std::ifstream in(file);
+        std::string line, last;
+        while (std::getline(in, line)) if (line.contains(" sampled ")) last = line;
+        return std::stoi(last.substr(last.find("compared=") + 9));
+    };
+    EXPECT_EQ(compared("64"), 256 + 64 + 61);            // up to 256, every 4th up to 511, every 8th up to 1000
+    EXPECT_EQ(compared("4"), 16 + 4 * 5 + 3);
 }
 
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }

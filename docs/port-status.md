@@ -7,11 +7,11 @@ State of 2026-12-24, computed by `tools/port_inventory.py`:
 
 | Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3906 | 556 | 838 | 49 | 8.9 % | 476 | 3068 |
-| `Logix.dll` | 2319 | 337 | 513 | 30 | 8.9 % | 486 | 1806 |
-| `XIIIGame.dll` | 443 | 117 | 20 | 1 | 0.8 % | 7 | 423 |
+| `Hooligans.exe` | 3906 | 556 | 838 | 49 | 8.9 % | 535 | 3068 |
+| `Logix.dll` | 2319 | 337 | 513 | 30 | 8.9 % | 489 | 1806 |
+| `XIIIGame.dll` | 443 | 117 | 20 | 1 | 0.8 % | 8 | 423 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6729** | **1018** | **1432** | **88** | **8.7 %** | **969** | **5297** |
+| **Together** | **6729** | **1018** | **1432** | **88** | **8.7 %** | **1032** | **5297** |
 
 C library in the four files: 1299 functions, 245 KB; 219 replaced, or gone with a file that is no longer needed.
 
@@ -34,7 +34,7 @@ class has no original code left. So even a function counted as rewritten does no
 
 | Part | What it does | Comparisons in mission 1 | Not compared yet |
 |---|---|---:|---|
-| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers | 73,377, no difference | functions that read or write files (they cannot run twice), sorting, saving |
+| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers | 111,292, no difference | functions that read or write files (they cannot run twice), sorting, saving |
 
 | `src/net` | network games: searching, hosting, joining, sending; replaces `XIIIConnection.dll`, which is **no longer loaded** | beside the original library in tests, all 26 functions | counted as "rewritten", because calls to the network cannot be compared inside the game |
 

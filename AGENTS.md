@@ -14,7 +14,7 @@ report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory
    names like `FUN_` or `param_1`. Say in a comment only what surprises, for example a fault of the original that must stay.
 4. Floats: the original computes with 53 bits and rounds when it stores. Use `double` for intermediate values and `float` for stored ones.
 5. Bind every copy of the function in all modules (`src/<module>/bindings.cpp`). Functions of the C library use `bind_library`.
-6. Compare: `HGN_PORT=check HGN_PORT_REPORT=file` with a recorded mission. Equal means compared at least once and no difference. A function
+6. Compare: `HGN_PORT=check HGN_PORT_REPORT=file` with a recorded mission; `HGN_PORT_SAMPLES=4` is four times as fast, for use between edits. Equal means compared at least once and no difference. A function
    no mission reaches is "rewritten", not "equal"; reach it with a script or a test.
    Recorded missions serve only this comparison. New campaign plays are stopped (owner, 2026-12-24).
    To learn how the original behaves, playing it through Wine is allowed: a private prefix, no window or sound on the user's desktop, never
