@@ -39,6 +39,7 @@ public:
     void add(Voice*);
     void remove(Voice*);                                           // afterwards the voice is never touched again
     std::unique_lock<std::mutex> lock() { return std::unique_lock(mutex_); }
+    void start(Voice&) const;                                      // lock held: plays at its full level at once, so attacks stay sharp
     void mix(float* stereo, int frames);                           // for tests and the device callback
     int output_rate() const { return kRate; }
     uint64_t mixed_frames() const { return mixed_; }

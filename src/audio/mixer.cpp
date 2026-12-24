@@ -58,6 +58,12 @@ void Mixer::set_paused(bool p) { std::lock_guard l(device_mutex_); paused_ = p; 
 void Mixer::add(Voice* v) { std::lock_guard l(mutex_); voices_.push_back(v); }
 void Mixer::remove(Voice* v) { std::lock_guard l(mutex_); std::erase(voices_, v); }
 
+void Mixer::start(Voice& v) const {
+    const float volume = v.gain * volumes_[int(v.group)];
+    v.ramp_left = volume * v.left; v.ramp_right = volume * v.right;
+    v.playing = true;
+}
+
 void Mixer::feed(void* self, SDL_AudioStream* stream, int additional, int) {
     auto& m = *static_cast<Mixer*>(self);
     for (int frames = additional / 8; frames > 0;) {
