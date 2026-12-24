@@ -4,7 +4,7 @@
 
 - **Sound and look on a real desktop.** One session of 36 seconds took place. Nobody has reported how it sounded or looked. Two music
   tracks were compared with the disc by computer; effects, speech and distance were not.
-- **Campaign.** Missions 1 to 4 were won. Missions 5 to 11 load and run, but were not completed.
+- **Campaign.** Missions 1 to 5 were won. Missions 6 to 11 load and run, but were not completed.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.

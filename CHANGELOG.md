@@ -22,6 +22,7 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - When only the European or a RIP copy is imported, the message says why it cannot start and what is missing.
 - Long missions need less processor time. They still need more the longer they last, which comes from the original.
 - Fixed: a crash of the original when you click an arrow in a shop and then quickly select something else.
+- Fixed: a crash of the original in longer missions, caused by the computer opponent using memory it had already given back.
 - Fixed: Shift and Ctrl with the mouse now add, remove, queue and run. The key left of 1 selects all units.
 - Fixed: Alt+Tab and Alt+Enter no longer end a film.
 - Fixed: the map no longer keeps scrolling after you leave the window.

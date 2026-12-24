@@ -1,0 +1,1933 @@
+# Plays mission 5 to victory from the Profiles file that victory4.txt leaves behind, gameplay.skip_intro=true, and shows that
+# mission 6 is open. 800x600. The men fetch weapons from the open container, molotovs and pipes beat the big group, the brothel
+# heals. The lorry with ten men is met on the road; the greenhouses follow. One man breaks the last one while the others wait
+# where the bus stops, and board it.
+# The game is stopped between orders, so every run is the same: the first "state" must show frame 27565, won, random 6977441.
+wait_page 5 120
+wait 2500
+click 512 438
+wait 1500
+click 230 214
+wait_page 12 30
+wait 1500
+click 512 438
+wait 2500
+click 512 438
+wait 4000
+key Escape
+wait_mission 600
+pace fast
+stop_at 20 60
+wait 16600
+move 400 30
+click 24 520
+wait 83
+click 24 548
+wait 83
+click 24 577
+wait 83
+click 24 580
+wait 83
+click 49 520
+wait 83
+click 49 548
+wait 83
+click 49 577
+wait 83
+click 49 580
+wait 83
+click 74 520
+wait 83
+click 74 548
+wait 83
+click 74 577
+wait 83
+click 74 580
+wait 83
+click 87 520
+wait 83
+click 87 548
+wait 83
+click 87 577
+wait 83
+click 87 580
+wait 83
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 57 505 right
+wait 26975
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 57 505 right
+wait 26975
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 57 505 right
+wait 26975
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 57 505 right
+wait 26975
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 57 505 right
+wait 20750
+click 15 523
+wait 83
+drag 134 223 266 293 300
+wait 166
+click 89 504 right
+wait 26975
+click 41 511
+wait 83
+drag 313 53 525 183 300
+wait 166
+click 89 504 right
+wait 26975
+click 68 510
+wait 83
+drag 260 43 612 163 300
+wait 166
+click 89 504 right
+wait 12450
+key `
+wait 83
+click 89 505 right
+wait 5395
+key `
+wait 83
+click 100 525 right
+wait 76775
+key `
+wait 83
+click 97 545 right
+wait 12450
+key `
+wait 83
+click 98 545
+wait 83
+move 670 261
+down 670 261 right
+wait 700
+move 670 261
+wait 83
+up 670 261 right
+wait 13280
+key `
+wait 83
+click 98 545
+wait 83
+move 670 261
+down 670 261 right
+wait 700
+move 670 261
+wait 83
+up 670 261 right
+wait 6640
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 152 571
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 1577
+click 93 549
+wait 83
+drag 554 251 626 311 300
+wait 166
+click 88 538
+wait 83
+click 410 278 right
+click 95 550
+wait 83
+drag 574 249 646 309 300
+wait 166
+click 85 534
+wait 83
+click 386 287 right
+click 96 552
+wait 83
+drag 594 255 666 305 300
+wait 166
+click 85 535
+wait 83
+click 406 295 right
+wait 2656
+click 92 542
+wait 83
+drag 514 256 586 326 300
+wait 166
+click 84 533
+wait 83
+click 410 289 right
+click 94 543
+wait 83
+drag 534 264 606 324 300
+wait 166
+click 84 533
+wait 83
+click 410 289 right
+click 95 545
+wait 83
+drag 554 250 646 310 300
+wait 166
+click 89 535
+wait 83
+click 450 295 right
+wait 664
+click 88 537
+wait 83
+drag 374 236 466 316 300
+wait 166
+click 84 533
+wait 83
+click 410 289 right
+click 87 536
+wait 83
+drag 354 249 446 319 300
+wait 166
+click 84 533
+wait 83
+click 410 299 right
+click 89 538
+wait 83
+drag 414 244 506 304 300
+wait 166
+click 86 534
+wait 83
+click 401 297 right
+wait 4316
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 332
+click 98 545
+wait 83
+click 400 30
+wait 83
+click 670 261
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 610 371 right
+wait 1577
+key `
+wait 83
+click 80 548 right
+wait 10375
+key `
+wait 83
+click 82 547 right
+wait 2075
+key `
+wait 166
+click 172 565
+wait 83
+click 59 567
+wait 83
+move 394 298
+down 394 298 right
+wait 500
+move 425 284
+wait 83
+up 425 284 right
+wait 11039
+key `
+wait 166
+click 172 565
+wait 83
+click 58 569
+wait 83
+move 398 294
+down 398 294 right
+wait 500
+move 429 280
+wait 83
+up 429 280 right
+wait 2573
+key `
+wait 166
+click 172 565
+wait 83
+click 58 569
+wait 83
+move 418 284
+down 418 284 right
+wait 500
+move 449 270
+wait 83
+up 449 270 right
+wait 332
+click 81 547
+wait 83
+drag 366 256 438 306 300
+wait 166
+click 70 555
+wait 83
+click 428 283 right
+click 82 548
+wait 83
+drag 162 254 434 404 300
+wait 166
+click 74 553
+wait 83
+click 411 277 right
+click 84 548
+wait 83
+drag 294 264 446 334 300
+wait 166
+click 78 551
+wait 83
+click 395 291 right
+wait 664
+click 77 550
+wait 83
+drag 343 259 435 329 300
+wait 166
+click 76 553
+wait 83
+click 403 287 right
+click 78 550
+wait 83
+drag 319 269 451 339 300
+wait 166
+click 76 552
+wait 83
+click 403 289 right
+click 78 551
+wait 83
+drag 339 247 451 327 300
+wait 166
+click 76 553
+wait 83
+click 403 297 right
+wait 664
+click 75 551
+wait 83
+drag 371 257 443 317 300
+wait 166
+click 74 552
+wait 83
+click 411 289 right
+click 77 553
+wait 83
+drag 363 263 435 323 300
+wait 166
+click 76 553
+wait 83
+click 403 287 right
+wait 664
+click 75 551
+wait 83
+drag 351 267 423 327 300
+wait 166
+click 74 552
+wait 83
+click 411 289 right
+click 76 553
+wait 83
+drag 367 263 439 323 300
+wait 166
+click 76 554
+wait 83
+click 403 295 right
+wait 664
+click 75 552
+wait 83
+drag 371 265 483 325 300
+wait 166
+click 61 565
+wait 83
+click 406 292 right
+click 77 553
+wait 83
+drag 343 263 415 323 300
+wait 166
+click 61 567
+wait 83
+click 406 298 right
+wait 1992
+click 69 559
+wait 83
+drag 296 251 448 351 300
+wait 166
+click 61 565
+wait 83
+click 406 292 right
+click 70 559
+wait 83
+drag 232 251 564 371 300
+wait 166
+click 61 567
+wait 83
+click 406 298 right
+wait 664
+click 67 562
+wait 83
+drag 245 244 417 364 300
+wait 166
+click 60 567
+wait 83
+click 390 288 right
+wait 664
+key `
+wait 83
+click 60 567
+wait 83
+click 390 288 right
+wait 664
+key `
+wait 83
+click 90 538 right
+wait 22825
+key `
+wait 83
+click 89 505 right
+wait 26975
+key `
+wait 83
+click 89 505 right
+wait 4150
+key `
+wait 83
+click 53 523 right
+wait 26975
+key `
+wait 83
+click 53 523 right
+wait 10375
+key `
+wait 83
+click 41 510 right
+wait 12450
+key `
+wait 83
+click 17 523 right
+wait 24900
+key `
+wait 83
+click 24 546 right
+wait 24900
+key `
+wait 83
+click 14 571 right
+wait 24900
+key `
+wait 83
+click 17 571 right
+wait 2075
+key `
+wait 166
+click 172 565
+wait 83
+click 15 578
+wait 83
+move 183 345
+down 183 345 right
+wait 700
+move 183 345
+wait 83
+up 183 345 right
+wait 7470
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 17430
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 17430
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 1660
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 200 340 right
+wait 1577
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 1826
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 230 410 right
+wait 4067
+key `
+wait 83
+click 21 570 right
+wait 26975
+key `
+wait 83
+click 21 570 right
+wait 26975
+key `
+wait 83
+click 21 570 right
+wait 26975
+key `
+wait 83
+click 21 570 right
+wait 26975
+key `
+wait 83
+click 21 570 right
+wait 24900
+key `
+wait 83
+click 17 583
+wait 83
+move 250 401
+down 250 401 right
+wait 700
+move 250 368
+wait 83
+up 250 368 right
+wait 996
+key `
+wait 83
+click 29 558 right
+wait 20750
+key `
+wait 83
+click 33 558
+wait 83
+click 402 287 right
+wait 4648
+click 30 559
+wait 83
+drag 179 261 491 476 300
+wait 166
+click 30 558
+wait 83
+click 395 297 right
+wait 1328
+click 30 560
+wait 83
+drag 19 249 491 476 300
+wait 166
+click 30 559
+wait 83
+click 395 295 right
+wait 664
+click 30 559
+wait 83
+drag 19 261 491 476 300
+wait 166
+click 30 558
+wait 83
+click 395 297 right
+wait 664
+click 31 559
+wait 83
+drag 75 241 467 461 300
+wait 166
+click 35 558
+wait 83
+click 394 297 right
+wait 1992
+click 33 558
+wait 83
+drag 206 253 458 383 300
+wait 166
+click 34 558
+wait 83
+click 398 297 right
+wait 664
+click 35 560
+wait 83
+drag 258 259 450 329 300
+wait 166
+click 38 562
+wait 83
+click 421 308 right
+wait 4648
+click 44 563
+wait 83
+drag 320 252 452 332 300
+wait 166
+click 47 563
+wait 83
+click 424 286 right
+wait 4648
+key `
+wait 83
+click 22 565 right
+wait 24900
+key `
+wait 83
+click 19 580 right
+wait 14525
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 17430
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 17430
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 4150
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 1577
+key `
+wait 83
+click 27 550 right
+wait 26975
+key `
+wait 83
+click 27 550 right
+wait 4150
+key `
+wait 83
+click 57 527 right
+wait 26975
+key `
+wait 83
+click 57 527 right
+wait 2075
+key `
+wait 83
+click 84 522 right
+wait 26975
+key `
+wait 83
+click 84 522 right
+wait 26975
+key `
+wait 83
+click 84 522 right
+wait 18675
+key `
+wait 83
+click 82 519
+wait 83
+move 393 185
+down 393 185 right
+wait 700
+move 393 185
+wait 83
+up 393 185 right
+wait 9130
+key `
+wait 83
+click 85 522
+wait 83
+move 401 225
+down 401 225 right
+wait 700
+move 401 225
+wait 83
+up 401 225 right
+wait 9130
+key `
+wait 83
+click 88 525
+wait 83
+move 445 263
+down 445 263 right
+wait 700
+move 445 263
+wait 83
+up 445 263 right
+wait 9130
+key `
+wait 83
+click 92 529
+wait 83
+move 525 255
+down 525 255 right
+wait 700
+move 525 255
+wait 83
+up 525 255 right
+wait 9960
+key `
+wait 83
+click 77 507 right
+wait 26975
+key `
+wait 83
+click 77 507 right
+wait 18675
+key `
+wait 166
+click 133 520
+wait 83
+click 102 538
+wait 83
+move 765 256
+down 765 256 right
+wait 700
+move 765 256
+wait 83
+up 765 256 right
+wait 63163
+click 76 507
+wait 83
+drag 387 43 439 103 300
+wait 166
+click 73 510
+wait 83
+click 376 127 right
+click 78 507
+wait 83
+drag 359 43 431 93 300
+wait 166
+click 69 515
+wait 83
+click 392 187 right
+wait 4648
+click 67 516
+wait 83
+drag 345 113 537 223 300
+wait 166
+click 67 517
+wait 83
+click 401 197 right
+click 70 514
+wait 83
+drag 292 123 464 233 300
+wait 166
+click 68 514
+wait 83
+click 396 167 right
+wait 664
+click 68 515
+wait 83
+drag 320 143 432 203 300
+wait 166
+click 67 517
+wait 83
+click 401 197 right
+click 67 516
+wait 83
+drag 385 153 457 213 300
+wait 166
+click 66 516
+wait 83
+click 405 187 right
+wait 664
+click 68 514
+wait 83
+drag 360 143 412 203 300
+wait 166
+click 65 519
+wait 83
+click 409 217 right
+click 68 516
+wait 83
+drag 320 163 412 223 300
+wait 166
+click 66 518
+wait 83
+click 405 207 right
+wait 1328
+click 65 518
+wait 83
+drag 373 173 425 223 300
+wait 166
+click 66 518
+wait 83
+click 405 207 right
+click 67 518
+wait 83
+drag 365 173 437 223 300
+wait 166
+click 66 519
+wait 83
+click 405 217 right
+wait 664
+click 66 518
+wait 83
+drag 349 173 441 233 300
+wait 166
+click 67 513
+wait 83
+click 401 147 right
+wait 2656
+click 66 514
+wait 83
+drag 369 123 441 193 300
+wait 166
+click 67 514
+wait 83
+click 401 157 right
+wait 664
+key `
+wait 83
+click 86 557
+wait 83
+move 391 262
+down 391 262 right
+wait 700
+move 391 262
+wait 83
+up 391 262 right
+wait 34030
+key `
+wait 83
+click 86 557
+wait 83
+move 391 262
+down 391 262 right
+wait 700
+move 391 262
+wait 83
+up 391 262 right
+wait 11620
+key `
+wait 83
+click 82 560
+wait 83
+move 408 266
+down 408 266 right
+wait 700
+move 408 266
+wait 83
+up 408 266 right
+wait 31540
+key `
+wait 83
+click 79 564
+wait 83
+move 401 257
+down 401 257 right
+wait 700
+move 401 257
+wait 83
+up 401 257 right
+wait 13280
+key `
+wait 83
+click 76 567
+wait 83
+move 393 261
+down 393 261 right
+wait 700
+move 393 261
+wait 83
+up 393 261 right
+wait 11620
+key `
+wait 83
+click 72 570
+wait 83
+move 410 265
+down 410 265 right
+wait 700
+move 410 265
+wait 83
+up 410 265 right
+wait 11620
+key `
+wait 83
+click 96 573
+wait 83
+move 620 280
+down 620 280 right
+wait 700
+move 620 280
+wait 83
+up 620 280 right
+wait 29050
+key `
+wait 83
+click 92 576
+wait 83
+move 540 320
+down 540 320 right
+wait 700
+move 540 320
+wait 83
+up 540 320 right
+wait 9960
+key `
+wait 83
+click 89 579
+wait 83
+move 460 360
+down 460 360 right
+wait 700
+move 460 360
+wait 83
+up 460 360 right
+wait 10790
+key `
+wait 83
+click 86 583
+wait 83
+move 391 400
+down 391 400 right
+wait 700
+move 391 400
+wait 83
+up 391 400 right
+wait 9960
+key `
+wait 83
+click 92 509
+wait 83
+move 525 65
+down 525 65 right
+wait 700
+move 525 65
+wait 83
+up 525 65 right
+wait 34030
+key `
+wait 83
+click 92 509
+wait 83
+move 525 65
+down 525 65 right
+wait 700
+move 525 65
+wait 83
+up 525 65 right
+wait 34030
+key `
+wait 83
+click 92 509
+wait 83
+move 525 65
+down 525 65 right
+wait 700
+move 525 65
+wait 83
+up 525 65 right
+wait 1660
+key `
+wait 83
+click 95 512
+wait 83
+move 605 105
+down 605 105 right
+wait 700
+move 605 105
+wait 83
+up 605 105 right
+wait 5810
+key `
+wait 83
+click 89 505 right
+wait 4150
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 26975
+key `
+wait 83
+click 57 507 right
+wait 16600
+key `
+wait 83
+click 41 510 right
+wait 26975
+key `
+wait 83
+click 41 510 right
+wait 20750
+key `
+wait 83
+click 17 523 right
+wait 24900
+key `
+wait 83
+click 24 546 right
+wait 22825
+key `
+wait 83
+click 17 572 right
+wait 26975
+key `
+wait 83
+click 19 580 right
+wait 10375
+key `
+wait 83
+click 11 589
+wait 83
+move 100 470
+down 100 470 right
+wait 700
+move 100 470
+wait 83
+up 100 470 right
+wait 14940
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 398 551
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 575
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+stable 300 1500
+wait 664
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 332
+click 11 589
+wait 83
+click 400 30
+wait 83
+click 100 470
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 135 517 right
+stable 300 1500
+wait 166
+stable 300 1500
+wait 166
+click 160 410 right
+wait 1577
+key `
+wait 83
+click 14 571 right
+wait 10375
+key `
+wait 83
+click 24 546 right
+wait 24900
+key `
+wait 83
+click 17 523 right
+wait 24900
+key `
+wait 83
+click 26 514 right
+wait 8300
+click 24 514
+wait 83
+drag 344 133 476 233 300
+wait 166
+click 32 512 right
+key `
+wait 166
+click 133 520
+wait 83
+click 92 509
+wait 83
+move 525 65
+down 525 65 right
+wait 700
+move 525 65
+wait 83
+up 525 65 right
+wait 155044
+click 31 512
+wait 83
+drag 375 93 447 163 300
+wait 166
+click 25 516
+wait 83
+move 396 157
+down 396 157 right
+wait 700
+move 396 157
+wait 83
+up 396 157 right
+wait 1494
+click 30 513
+wait 83
+drag 339 113 451 173 300
+wait 166
+click 25 516
+wait 83
+move 396 157
+down 396 157 right
+wait 700
+move 396 157
+wait 83
+up 396 157 right
+wait 1494
+click 27 514
+wait 83
+drag 351 133 443 203 300
+wait 166
+click 25 516
+wait 83
+move 396 157
+down 396 157 right
+wait 700
+move 396 157
+wait 83
+up 396 157 right
+wait 996
+state
+run
+wait_page 13 120
+pace normal
+wait 1000
+shot end.png
+state
+click 640 505
+wait_page 12 30
+wait 1500
+state
+shot season.png
+quit

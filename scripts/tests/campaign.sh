@@ -24,5 +24,6 @@ victory 2699 7868536
 victory2 9282 7590903
 victory3 11333 13701084
 victory4 33003 13150746
+victory5 27565 6977441
 LIST
 exit $result
