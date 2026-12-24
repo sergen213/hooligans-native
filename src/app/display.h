@@ -89,7 +89,6 @@ private:
     double cursor_scale_ = 0;
     SDL_Cursor* native_cursor_ = nullptr;
     SDL_Gamepad* pad_ = nullptr;
-    float pad_x_ = 0, pad_y_ = 0;
     uint32_t wake_event_ = 0;
     std::atomic<bool> wake_pending_{false};
     std::mutex tasks_mutex_;

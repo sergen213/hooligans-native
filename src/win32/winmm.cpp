@@ -17,7 +17,7 @@
 namespace hgn::win32 {
 namespace {
 // ---- multimedia files -----------------------------------------------------------------------------------------------
-constexpr uint32_t MMIO_WRITE = 1, MMIO_READWRITE = 2, MMIO_DELETE = 0x200, MMIO_CREATE = 0x1000, MMIO_EXIST = 0x4000, MMIOERR_FILENOTFOUND = 257, MMIOERR_CANNOTREAD = 261, MMIOERR_CANNOTWRITE = 262, MMIOERR_CHUNKNOTFOUND = 265, MMIOERR_UNBUFFERED = 266;
+constexpr uint32_t MMIO_READWRITE = 2, MMIO_DELETE = 0x200, MMIO_CREATE = 0x1000, MMIO_EXIST = 0x4000, MMIOERR_FILENOTFOUND = 257, MMIOERR_CANNOTREAD = 261, MMIOERR_CANNOTWRITE = 262, MMIOERR_CHUNKNOTFOUND = 265, MMIOERR_UNBUFFERED = 266;
 struct Info { uint32_t flags, fourcc, proc, error, task, buffer_bytes; addr buffer, next, end_read, end_write; int32_t buffer_offset, disk_offset; uint32_t info[3], reserved[2], handle; };
 static_assert(sizeof(Info) == 72);
 struct Chunk { uint32_t id, size, type, data, flags; };

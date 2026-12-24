@@ -1,0 +1,20 @@
+# Proprietary or local-only material. Nothing below here may ever be tracked.
+/.local/
+/.references/
+/build/
+/build-*/
+/dist/
+/Hooligans_*.zip
+*.x13
+*.m13
+*.iso
+*.bin
+*.cue
+*.mdf
+*.mds
+*.exe
+*.dll
+*.AppImage
+compile_commands.json
+.cache/
+__pycache__/
