@@ -5,7 +5,8 @@
 
 GAME_DIR    the user's own installation (USA files)
 LISTS_DIR   <module>.idx files: "address name size=bytes ..." for each function a disassembler found
---report    files written by the program with HGN_PORT=check and HGN_PORT_REPORT=FILE
+--report    files written by the program with HGN_PORT=check and HGN_PORT_REPORT=FILE. They say which functions the program has
+            replaced, so use reports of the same program only; without them everything counts as original
 --markdown  prints the tables of docs/port-status.md
 
 Functions that are only reached through virtual tables or pointers are added. Functions with the same code that call the same functions count once. The output
@@ -112,7 +113,12 @@ class Module:
             if a.replace(" ", "") == "push0xffffffff" and (m := re.match(r"push\s+0x([0-9a-f]+)$", b)) and self.runtime < int(m[1], 16) < self.text[1]: found.append(int(m[1], 16))
         return min(found) & ~15
 
-    def kind(self, a): return "helper" if a >= self.helpers or self.is_import(a) else "runtime" if self.runtime <= a < (self.runtime_end or self.helpers) else "game"
+    def kind(self, a): return "helper" if a >= self.helpers or self.is_import(a) or self.is_tail(a) else "runtime" if self.runtime <= a < (self.runtime_end or self.helpers) else "game"
+
+    def is_tail(self, a):
+        """The end of an exception handler, which the disassembler took for a function: it uses the frame of another function."""
+        first = self.code[bisect.bisect_left(self.at, a)][1]
+        return "[ebp-0x" in first
 
     def is_import(self, a):
         """A jump through the import table."""
@@ -165,12 +171,15 @@ def group(modules):
     return groups, signature
 
 
-def bindings():
-    found = {}
-    for file in sorted((ROOT / "src").glob("*/*.cpp")):
-        for m in re.finditer(r'bind(_library)?<[^;]*?>\("(\w+)",\s*(0x[0-9a-f]+),\s*"([^"]+)"\)', file.read_text()):
-            found[(m[2], int(m[3], 16))] = (m[4], file.parent.name, bool(m[1]))
-    return found
+def read_reports(files):
+    """What the program itself says it has replaced: {(module, address): (name, is library)}, comparisons and differences."""
+    bound, compared, different = {}, collections.Counter(), collections.Counter()
+    for file in files:
+        for m in re.finditer(r"^(\w+) ([0-9a-f]{8}) (.*?) library=([01]) calls=\d+ compared=(\d+) different=(\d+)", file.read_text(), re.M):
+            key = (m[1], int(m[2], 16))
+            bound[key] = (m[3], m[4] == "1")
+            compared[key] += int(m[5]); different[key] += int(m[6])
+    return bound, compared, different
 
 
 def main():
@@ -179,10 +188,7 @@ def main():
     p.add_argument("--out", type=pathlib.Path); p.add_argument("--report", type=pathlib.Path, action="append", default=[]); p.add_argument("--markdown", action="store_true")
     o = p.parse_args()
     modules = [Module(o.game, o.lists, f) for f in MODULES]
-    bound, compared, different = bindings(), collections.Counter(), collections.Counter()
-    for r in o.report:
-        for m in re.finditer(r"^(\w+) ([0-9a-f]{8}) .*? compared=(\d+) different=(\d+)", r.read_text(), re.M):
-            compared[(m[1], int(m[2], 16))] += int(m[3]); different[(m[1], int(m[2], 16))] += int(m[4])
+    bound, compared, different = read_reports(o.report)
     groups, signature = group(modules)
     if o.out:
         owners = {m.name: m.owners() for m in modules}
@@ -192,7 +198,7 @@ def main():
                 for a, n in sorted(m.functions.items()):
                     key, s = (m.name, a), signature[(m.name, a)]
                     b = bound.get(key)
-                    status = "-" if not b else "library" if b[2] else "different" if different[key] else "equal" if compared[key] else "rewritten"
+                    status = "-" if not b else "library" if b[1] else "different" if different[key] else "equal" if compared[key] else "rewritten"
                     f.write(f"{m.name}\t{a:08x}\t{n}\t{m.kind(a)}\t{len(groups[s])}\t{owners[m.name].get(a, '-')}\t{status}\t{b[0] if b else '-'}\t{s}\n")
     # One line for each different function; it belongs to the module that has it first in MODULES.
     rows = collections.defaultdict(collections.Counter)
@@ -208,12 +214,12 @@ def main():
         if all(k in bound for k in keys) and any(compared[k] for k in keys) and not any(different[k] for k in keys): c["equal"] += 1
     runtime = [x for v in groups.values() for x in v if x[0].kind(x[1]) == "runtime"]
     if o.markdown:
-        print("| Module | Functions to rewrite | KB | Rewritten | Compared, no difference | Still original |\n|---|---:|---:|---:|---:|---:|")
+        print("| Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |\n|---|---:|---:|---:|---:|---:|---:|---:|")
         total = collections.Counter()
         for m in modules:
             c = rows[m.file]; total.update(c)
-            print(f"| `{m.file}` | {c['functions']} | {c['bytes'] / 1000:.0f} | {c['rewritten']} | {c['equal']} | {c['functions'] - c['rewritten']} |")
-        print(f"| **Together** | **{total['functions']}** | **{total['bytes'] / 1000:.0f}** | **{total['rewritten']}** | **{total['equal']}** | **{total['functions'] - total['rewritten']}** |")
+            print(f"| `{m.file}` | {c['functions']} | {c['bytes'] / 1000:.0f} | {c['rewritten']} | {c['rewritten bytes'] / 1000:.0f} | {100 * c['rewritten bytes'] / c['bytes']:.1f} % | {c['equal']} | {c['functions'] - c['rewritten']} |")
+        print(f"| **Together** | **{total['functions']}** | **{total['bytes'] / 1000:.0f}** | **{total['rewritten']}** | **{total['rewritten bytes'] / 1000:.0f}** | **{100 * total['rewritten bytes'] / total['bytes']:.1f} %** | **{total['equal']}** | **{total['functions'] - total['rewritten']}** |")
         done = sum((x[0].name, x[1]) in bound for x in runtime)
         print(f"\nC library in the four files: {len(runtime)} functions, {sum(x[2] for x in runtime) / 1000:.0f} KB; {done} replaced so far.")
     unknown = [k for k in bound if not any(m.name == k[0] and k[1] in m.functions for m in modules)]

@@ -192,14 +192,14 @@ Total report() {
     const char* const path = std::getenv("HGN_PORT_REPORT");
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+            static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), e.first_outside.c_str());
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;
         t.different += e.different > 0;
         t.never_compared += e.compared == 0;
-        if (f) std::fprintf(f, "%s %08x %s calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(),
-            static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), e.first_outside.c_str());
     }
     if (f) std::fclose(f);
     if (mode_from_environment() == Mode::Check)

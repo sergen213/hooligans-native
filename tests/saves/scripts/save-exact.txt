@@ -1,0 +1,32 @@
+# Mission 1 of a new player, stopped at step 400 and saved there: two runs must write the same file, except for the time of saving.
+wait_page 11 120
+wait 2500
+click 512 438
+wait_page 5 60
+wait 1500
+click 230 214
+wait_page 12 30
+wait 1500
+click 512 438
+wait 2500
+click 512 438
+wait 4000
+key Escape
+wait_mission 600
+stop_at 400 120
+state
+key Escape
+wait 1500
+run
+wait_page 8 20
+state
+wait 500
+click 230 276
+wait_page 10 10
+wait 1000
+text EXACT
+wait 300
+key Return
+wait 3000
+state
+quit
