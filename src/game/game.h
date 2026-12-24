@@ -12,6 +12,7 @@ void write_configuration(const std::filesystem::path& game_dir, const std::files
 void install_timing(const Settings&);
 struct Rates { double ticks = 0, tick_ms = 0; };           // measured over the last second
 Rates rates();                                             // any thread
+void set_paused(bool);                                     // the game waits before its next step, for example while there is no picture
 // For scripts, from any thread but the game's own. A stopped game waits before its next step; false = not reached in time.
 bool stop_at(int frame, int seconds);                      // when the mission's step counter is exactly this
 bool advance(int steps, int seconds);                      // from a stop, then stopped again

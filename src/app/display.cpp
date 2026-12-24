@@ -138,16 +138,32 @@ void Display::update_cursor() {
     SDL_DestroyCursor(native_cursor_);
     native_cursor_ = next;
 }
+// A driver that has just been reset may refuse for a while. The game is paused meanwhile, so nothing of the mission is lost.
+bool Display::restart_canvas() {
+    const Backend chosen = settings_.renderer;
+    const auto end = clock::now() + std::chrono::seconds(60);
+    std::string error;
+    for (int attempt = 1; !guest::has_exited(); ++attempt) {
+        release_canvas();
+        const bool ok = create_canvas(error);
+        settings_.renderer = chosen;
+        if (ok) { log::info(log::Cat::Renderer, "graphics are back after {} attempt(s)", attempt); return true; }
+        log::warn(log::Cat::Renderer, "attempt {}: {}", attempt, error);
+        if (clock::now() > end) break;
+        if (attempt >= 3) settings_.renderer = Backend::Auto; // perhaps the other one still works
+        for (int i = 0; i < 20 && !guest::has_exited(); ++i) { SDL_PumpEvents(); SDL_Delay(100); }
+    }
+    if (guest::has_exited()) return false;
+    log::error(log::Cat::Renderer, "{}", error);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Hooligans: Storm Over Europe", ("The graphics device was lost and could not be started again.\n" + error).c_str(), nullptr);
+    return false;
+}
 void Display::draw() {
     if (canvas_ && canvas_->lost()) {
         log::warn(log::Cat::Renderer, "the graphics device was lost; starting it again");
-        release_canvas();
-        std::string error;
-        if (!create_canvas(error)) {
-            log::error(log::Cat::Renderer, "{}", error);
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Hooligans: Storm Over Europe", ("The graphics device was lost and could not be started again.\n" + error).c_str(), nullptr);
-            guest::request_exit(1);
-        }
+        game::set_paused(true);
+        if (!restart_canvas()) guest::request_exit(1);
+        game::set_paused(false);
     }
     if (!canvas_ || win_w_ <= 0 || win_h_ <= 0) return;
     const bool fresh = frames_.take(picture_);

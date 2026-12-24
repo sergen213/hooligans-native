@@ -60,6 +60,7 @@ private:
     void draw();
     void update_cursor();
     bool create_canvas(std::string& error);
+    bool restart_canvas();
     void release_canvas();                            // everything that lives on the GPU
     void handle(const SDL_Event&);
     void pointer(double window_x, double window_y);   // physical pixels

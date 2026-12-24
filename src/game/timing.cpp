@@ -25,9 +25,14 @@ struct Gate {
     int allowed = -1;                               // steps until the next stop; -1 = no stop
     int stop_frame = -1;
     bool stopped = false;
+    std::atomic<bool> paused{false};
 } g_gate;
 // Before every step, on the game's thread.
 void pass_gate() {
+    if (g_gate.paused) {
+        std::unique_lock l(g_gate.mutex);
+        while (g_gate.paused && !has_exited()) g_gate.changed.wait_for(l, std::chrono::milliseconds(20));
+    }
     if (!g_gate.used) return;
     std::unique_lock l(g_gate.mutex);
     for (;;) { // the stop may be moved to this very step while the game stands here
@@ -94,6 +99,7 @@ void run_free() {
     g_gate.used = false; g_gate.allowed = -1; g_gate.stop_frame = -1; g_gate.stopped = false;
     g_gate.changed.notify_all();
 }
+void set_paused(bool on) { g_gate.paused = on; g_gate.changed.notify_all(); }
 void set_fast(bool on) { g_gate.fast = on; }
 Rates rates() { return {g_ticks, g_tick_ms}; }
 } // namespace hgn::game
