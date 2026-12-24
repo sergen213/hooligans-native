@@ -218,7 +218,7 @@ void Display::send_alt() {
 }
 void Display::button(win32::Button b, bool down) {
     if (down) send_alt();
-    log::debug(log::Cat::Input, "button {} {} at {:.1f},{:.1f}", int(b), down ? "down" : "up", guest_x_, guest_y_);
+    log::debug(log::Cat::Input, "button {} {} at {},{}", int(b), down ? "down" : "up", int(guest_x_), int(guest_y_));
     win32::post_mouse_button(b, down, int(guest_x_), int(guest_y_));
 }
 void Display::set_fullscreen(bool on) {

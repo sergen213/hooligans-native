@@ -32,7 +32,7 @@ with open(sys.argv[5], "w") as expected:
         for x in xs:
             px, py = left + (x + .5) * zoom, top + (y + .5) * zoom
             print(f"move {px / scale} {py / scale}\nsleep 40\ndown right\nsleep 60\nup right\nsleep 60")
-            expected.write(f"down at {x}.0,{y}.0\n")
+            expected.write(f"down at {x},{y}\n")
 P
 [ -z "${HGN_SHOT:-}" ] || "$(dirname "$0")/../headless.sh" shot "$HGN_SHOT"
 kill -TERM $pid
