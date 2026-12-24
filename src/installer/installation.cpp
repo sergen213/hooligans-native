@@ -29,6 +29,43 @@ std::vector<FileEntry> expected_files(const std::string& edition, const Presence
     }
     return out;
 }
+
+// Sorts everything that validation does not compare into `additional` and `ignored`.
+void find_additional(const fs::path& game_dir, const std::string& edition, const std::vector<FileEntry>& compared, Validation& out, const std::atomic<bool>* cancel) {
+    std::map<std::string, std::string> spelling; // lower case -> as looked up
+    for (const auto& f : compared) spelling.emplace(ascii_lower(f.path), f.path);
+    const Presence known = presence_of(game_dir, edition);
+    size_t entries = 0, saves = 0;
+    std::vector<fs::path> folders{game_dir};
+    while (!folders.empty() && !(cancel && *cancel)) {
+        const fs::path folder = std::move(folders.back());
+        folders.pop_back();
+        std::error_code ec, ignored;
+        fs::directory_iterator it(folder, ec), end;
+        for (; !ec && it != end; it.increment(ec)) {
+            if (++entries > kMaxEntries) { out.ignored.push_back({".", std::format("only the first {} entries were looked at", kMaxEntries)}); return; }
+            const std::string path = it->path().lexically_relative(game_dir).string(), lower = ascii_lower(path);
+            if (it->is_directory(ignored)) {
+                if (it->is_symlink(ignored)) out.ignored.push_back({path + "/", "a linked folder; additional files in it are not listed"});
+                else folders.push_back(it->path());
+                continue;
+            }
+            if (path == kManifestName) { out.ignored.push_back({path, "the import record"}); continue; }
+            if (lower == ascii_lower(kSettingsFile)) { out.ignored.push_back({path, "the settings, which may be changed"}); continue; }
+            if (lower.starts_with("save/")) { ++saves; continue; }
+            const auto listed = spelling.find(lower);
+            const bool is_known = known.contains(lower);
+            // Of two names that differ only in case the game sees one; the other is additional.
+            const auto used = listed != spelling.end() || is_known ? resolve_nocase(game_dir, listed != spelling.end() ? listed->second : canonical_spelling(lower)) : std::nullopt;
+            if (!used || *used != it->path()) out.additional.push_back(path);
+            else if (listed == spelling.end()) out.ignored.push_back({path, "a file of the game that was not imported; its content was not compared"});
+        }
+        if (ec) out.ignored.push_back({folder == game_dir ? "." : folder.lexically_relative(game_dir).string() + "/", std::format("cannot be read: {}", ec.message())});
+    }
+    if (saves) out.ignored.push_back({"save/", std::format("saved games, {} {}", saves, saves == 1 ? "file" : "files")});
+    std::ranges::sort(out.additional);
+    std::ranges::sort(out.ignored, {}, &Validation::Ignored::path);
+}
 } // namespace
 
 Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& progress, const std::atomic<bool>* cancel) {
@@ -77,6 +114,7 @@ Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& 
         } else if (f.digest.empty() ? compare_with_known(f.path, hash->size, hash->digest) == Match::Different : hash->digest != f.digest) issue(Kind::Damaged, "the content differs from the original");
     }
     out.missing = missing_in(game_dir, out.version, manifest);
+    find_additional(game_dir, edition, files, out, cancel);
     out.ok = out.issues.empty() && !(cancel && *cancel);
     out.complete = out.ok && out.missing.empty();
     return out;

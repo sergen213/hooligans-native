@@ -63,6 +63,10 @@ struct Validation {
     GameVersion version;
     std::vector<ValidationIssue> issues;
     std::vector<MissingResource> missing; // grouped view, including what the import already lacked
+    // Remarks only, ok and complete do not depend on them. Players add logos and levels.
+    std::vector<std::string> additional;  // files that belong neither to the edition nor to the import record, sorted
+    struct Ignored { std::string path, reason; };
+    std::vector<Ignored> ignored;         // what is there, but was not compared, sorted
     uint64_t checked_files = 0;
 };
 

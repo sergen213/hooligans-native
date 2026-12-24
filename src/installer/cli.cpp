@@ -94,6 +94,26 @@ void print_missing(const std::vector<MissingResource>& missing) {
     }
 }
 
+// Names of files that anyone may have put there must not control the terminal.
+std::string printable(std::string s) {
+    for (char& c : s) if (uint8_t(c) < 0x20 || c == 0x7F) c = '?';
+    return s;
+}
+
+void print_remarks(const Validation& v) {
+    constexpr size_t kShown = 20;
+    if (!v.additional.empty()) {
+        std::println("Note: {} additional file(s), part of neither this edition nor the import:", v.additional.size());
+        for (size_t i = 0; i < std::min(v.additional.size(), kShown); ++i) std::println("  {}", printable(v.additional[i]));
+        if (v.additional.size() > kShown) std::println("  and {} more", v.additional.size() - kShown);
+    }
+    if (!v.ignored.empty()) {
+        std::println("Not compared:");
+        for (size_t i = 0; i < std::min(v.ignored.size(), kShown); ++i) std::println("  {}: {}", printable(v.ignored[i].path), v.ignored[i].reason);
+        if (v.ignored.size() > kShown) std::println("  and {} more", v.ignored.size() - kShown);
+    }
+}
+
 void print_installation(const Installation& i, std::string_view kind) {
     std::println("{}\n  version:   {}{}\n  directory: {}\n  kind:      {}{}", i.id, i.version.label, i.version.supported ? "" : " [cannot be run]", i.game_dir.string(), kind,
         i.imported_at.empty() ? "" : ", imported " + i.imported_at);
@@ -247,6 +267,7 @@ std::optional<int> run_cli(std::span<const std::string> args, Paths paths) {
         std::println("{}\n{}", target->game_dir.string(), v.version.label);
         for (const auto& i : v.issues) std::println("  {}: {}", i.file, i.detail);
         print_missing(v.missing);
+        print_remarks(v);
         std::println("{} file(s) checked, {} problem(s). {}", v.checked_files, v.issues.size(), v.complete ? "The game is complete." : v.ok ? "The imported files are intact, but the game is not complete." : "");
         if (!v.ok) return int(ExitCode::Invalid);
         if (command == Command::Verify && !v.version.supported) { std::println("The program of this edition cannot be run."); return int(ExitCode::Unsupported); }

@@ -41,4 +41,6 @@ Every file except the music is identical to the publisher's list in `data1.hdr` 
     hooligans-native --verify-installation [--game-dir DIR]
 
 compares every file with the record of the import, or with the table of known originals when there is none, and lists what
-is missing. It never writes. `--inspect-media PATH` does the same kind of audit for a medium before it is imported.
+is missing. It never writes. Files that belong neither to the edition nor to the import, such as your own logos and levels,
+are listed as a note (20 names, then a count) and do not change the result. What is there but was not compared, such as
+saves and settings, is named too. `--inspect-media PATH` does the same kind of audit for a medium before it is imported.

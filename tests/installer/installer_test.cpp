@@ -600,6 +600,51 @@ TEST_F(Installer, UsedInPlace) {
     EXPECT_EQ(register_directory(paths, dir).error, Error::NotHooligans);
 }
 
+TEST_F(Installer, AdditionalFilesAreOnlyANote) {
+    const Result r = import(write_disc(dir / "dump"));
+    ASSERT_TRUE(r) << r.message;
+    const fs::path at = r.installation->game_dir;
+    const auto ignored = [](const Validation& v) { std::vector<std::string> out; for (const auto& i : v.ignored) out.push_back(i.path); return out; };
+    const Validation clean = validate(at, true);
+    EXPECT_TRUE(clean.additional.empty());
+    EXPECT_EQ(ignored(clean), (std::vector<std::string>{"XIIIHooligans.ini", "manifest.json"}));
+
+    put(at / "Logos/Fenerbahçe.bmp", "badge");
+    put(at / "level/LEVEL1.X13", "the game opens the other spelling");
+    put(at / "tools/deep/a.exe", "x");
+    put(at / "save/save1.x13", "save");
+    fs::create_symlink("nowhere", at / "dangling");
+    fs::create_directory_symlink(dir / "dump", at / "linked");
+    const Validation v = validate(at, true);
+    EXPECT_EQ(v.additional, (std::vector<std::string>{"Logos/Fenerbahçe.bmp", "dangling", "level/LEVEL1.X13", "tools/deep/a.exe"}));
+    EXPECT_EQ(ignored(v), (std::vector<std::string>{"XIIIHooligans.ini", "linked/", "manifest.json", "save/"}));
+    EXPECT_TRUE(v.complete);
+    EXPECT_TRUE(v.issues.empty());
+
+    for (int i = 0; i < 20; ++i) put(at / std::format("Logos/own{:02}.bmp", i), "badge");
+    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
+    const int code = run_cli(std::vector<std::string>{"--verify-installation"}).value_or(-1);
+    testing::internal::GetCapturedStderr();
+    const std::string text = testing::internal::GetCapturedStdout();
+    EXPECT_EQ(code, int(ExitCode::Ok));
+    EXPECT_TRUE(text.contains("Note: 24 additional file(s)")) << text;
+    EXPECT_TRUE(text.contains("Logos/own18.bmp")) << text;
+    EXPECT_FALSE(text.contains("Logos/own19.bmp")) << text;
+    EXPECT_TRUE(text.contains("and 4 more")) << text;
+    EXPECT_TRUE(text.contains("The game is complete.")) << text;
+}
+
+TEST_F(Installer, KnownFilesOutsideTheRecordAreNamedAsNotCompared) {
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const Result r = import(dir / "usa.iso");
+    ASSERT_TRUE(r) << r.message;
+    put(r.installation->game_dir / "music/track02.wav", "copied by hand");
+    const Validation v = validate(r.installation->game_dir, true);
+    EXPECT_TRUE(v.additional.empty());
+    EXPECT_TRUE(std::ranges::any_of(v.ignored, [](const auto& i) { return i.path == "music/track02.wav"; }));
+}
+
 TEST_F(Installer, FoundInWinePrefixes) {
     write_folder(dir / "home/.wine/drive_c/Program Files/Publisher/Hooligans", game(Kind::Usa));
     const auto found = detect_external();
