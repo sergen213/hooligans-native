@@ -106,17 +106,19 @@ public:
     std::string name;
     fs::path target;             // replaced on close by the temporary file behind fd
     bool failed = false;
+    bool changed = false;        // written, resized or newly created; a file that was only read is not committed
 private:
     void commit() {
         const fs::path partial = partial_name(target);
         std::string why;
         std::error_code ec;
+        if (!changed) { ::close(fd); fs::remove(partial, ec); return; }
         bool ok = !failed;
         if (!ok) why = "writing failed";
         if (::fsync(fd) != 0 && ok) { ok = false; why = std::strerror(errno); }
         if (::close(fd) != 0 && ok) { ok = false; why = std::strerror(errno); }
         // At the first start the game creates an empty Profiles and fills it later: there is no older one to protect.
-        const bool first = is_profiles(name) && !fs::exists(target, ec) && !resolve_nocase(target.parent_path(), target.filename().string() + ".bak");
+        const bool first = is_profiles(name) && (!fs::exists(target, ec) || fs::file_size(target, ec) == 0) && !resolve_nocase(target.parent_path(), target.filename().string() + ".bak");
         if (const auto check = g_commit_check.load(); ok && check && !first) ok = check(name, partial, why);
         if (ok) {
             // The previous generation stays as <name>.bak; the link keeps the old file in place until the rename.
@@ -181,7 +183,9 @@ uint32_t CreateFileA(const char* name, uint32_t access, uint32_t, uint32_t, uint
     if (fd < 0) { set_last_error(win_error(errno)); log::warn(Cat::Filesystem, "cannot open {}: {}", path.string(), std::strerror(errno)); return kInvalidHandle; }
     set_last_error(disposition == 2 || disposition == 4 ? (real ? 183 : 0) : 0);
     log::debug(Cat::Filesystem, "open {} {}", write ? "rw" : "r", path.string());
-    return handles().add(new FileObject(fd, rel, std::move(final_path)));
+    auto* file = new FileObject(fd, rel, std::move(final_path));
+    file->changed = disposition != 3;
+    return handles().add(file);
 }
 uint32_t ReadFile(uint32_t h, void* buffer, uint32_t n, uint32_t* done, uint32_t) {
     auto f = handles().as<FileObject>(h);
@@ -201,6 +205,7 @@ uint32_t WriteFile(uint32_t h, const void* buffer, uint32_t n, uint32_t* done, u
     auto f = handles().as<FileObject>(h);
     if (done) *done = 0;
     if (!f) return fail(6);
+    f->changed = true;
     uint32_t total = 0;
     while (total < n) {
         const ssize_t r = ::write(f->fd, static_cast<const char*>(buffer) + total, n - total);
@@ -220,7 +225,7 @@ uint32_t SetFilePointer(uint32_t h, int32_t low, int32_t* high, uint32_t method)
     set_last_error(0);
     return uint32_t(r);
 }
-uint32_t SetEndOfFile(uint32_t h) { auto f = handles().as<FileObject>(h); return f && ::ftruncate(f->fd, ::lseek(f->fd, 0, SEEK_CUR)) == 0; }
+uint32_t SetEndOfFile(uint32_t h) { auto f = handles().as<FileObject>(h); if (f) f->changed = true; return f && ::ftruncate(f->fd, ::lseek(f->fd, 0, SEEK_CUR)) == 0; }
 uint32_t FlushFileBuffers(uint32_t h) { auto f = handles().as<FileObject>(h); return f && ::fdatasync(f->fd) == 0; }
 uint32_t GetFileType(uint32_t h) { auto f = handles().as<FileObject>(h); return f ? 1 : 0; }
 uint32_t GetFileSize(uint32_t h, uint32_t* high) {
