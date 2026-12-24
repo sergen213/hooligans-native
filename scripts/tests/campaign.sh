@@ -1,10 +1,10 @@
 #!/bin/bash
-# Plays missions 1 to 3 to victory with one new player and compares the end of each with the recorded one.
+# Plays the first missions to victory with one new player and compares the end of each with the recorded one.
 #
 #   scripts/tests/campaign.sh PROGRAM GAME_DIR [WORK_DIR]
 #
 # Runs without a window, a graphics card or sound. The game is stopped for every order, so each run must end at exactly the same step
-# with the same random number. Exit status: 0 all three are identical, 1 otherwise.
+# with the same random number. Exit status: 0 all are identical, 1 otherwise.
 set -u
 program=$(realpath "$1") game=$(realpath "$2") work=$(realpath -m "${3:-$(mktemp -d)}") # absolute: relative XDG folders are ignored, and the user's own would be used
 [ ! -e "$work/data" ] || { echo "campaign: $work already holds a player; choose an empty folder" >&2; exit 1; }
@@ -23,5 +23,6 @@ done <<'LIST'
 victory 2699 7868536
 victory2 9282 7590903
 victory3 11333 13701084
+victory4 33003 13150746
 LIST
 exit $result

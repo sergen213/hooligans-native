@@ -35,7 +35,7 @@ or three briefing pictures, title, text, goals, briefing film, intro, subtitles)
 | 1 | Holland | 1 | 16 | 64 × 32 | 17 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | PASS |
 | 2 | France | 1 | 17 | 58 × 27 | 19 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | PASS |
 | 3 | England | 2 of 3 | 15 | 75 × 37 | 32 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | UNVERIFIED |
-| 4 | England | 5 | 12 | 74 × 35 | 78 | PASS | PASS | PASS | 12.1 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| 4 | England | 5 | 12 | 74 × 35 | 78 | PASS | PASS | PASS | 12.1 | PASS, UNVERIFIED | PASS | PASS |
 | 5 | Holland | 3 | 16 | 58 × 29 | 26 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | 6 | Germany | 2 | 19 | 100 × 49 | 22 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | 7 | Italy | 3 of 5 | 9 | 100 × 49 | 33 | PASS | PASS | PASS | 11.8 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
@@ -76,16 +76,17 @@ in both. Supporters count in neither. The goal text is only a picture; the origi
 
 ### Repeating the victories
 
-`tests/saves/scripts/victory.txt`, `victory2.txt` and `victory3.txt` play missions 1 to 3 to victory with normal orders. They
-stop the game at a step (`stop_at`) while orders are given, so an order never arrives a step earlier or later. Each starts from the
-`Profiles` file of the one before; `victory.txt` needs a new player. All runs beside heavy other work:
+The scripts `tests/saves/scripts/victory*.txt` play the missions to victory with normal orders. They stop the game at a step
+(`stop_at`) while orders are given, so an order never arrives a step earlier or later. Each starts from the `Profiles` file of the
+one before; `victory.txt` needs a new player. `scripts/tests/campaign.sh` plays all of them. All runs beside heavy other work:
 
 | Script | Runs won and identical | Step and random number when won | Then |
 |---|---|---|---|
 | `victory.txt` | 21 of 21, up to 16 at once | 2699, 7868536 | mission 2 open |
 | `victory2.txt` | 5 of 5 at once | 9282, 7590903 | mission 3 open |
 | `victory3.txt` | 5 of 5 at once | 11333, 13701084 | mission 4 open |
-| all three, one after the other, one player | 1 of 1, same numbers | as above | mission 4 loads and runs |
+| `victory4.txt` | 5 of 5 at once | 33003, 13150746 | mission 5 open |
+| missions 1 to 3, one after the other, one player | 1 of 1, same numbers | as above | mission 4 loads and runs |
 
 The numbers hold for the USA files at 800x600 and change when the simulation or a script changes. `victory.txt` walks 17 men into
 the stadium by the southern road without attacking anybody.
@@ -117,9 +118,26 @@ The level file sets these conditions: the opponents' pub (thing 238) must have h
 (thing 541). It is lost with the first leader. Thrashing the pub stops at health 0.4; taking its money brings it to 0. The
 opponents need not be beaten.
 
+### Mission 4 played to the end
+
+| Run | Result |
+|---|---|
+| `victory4.txt` | **won** at step 33003 with 6.96 million damage: page 13, highest open mission 3 → 4 |
+| Saved at step 25777, game closed, loaded in a new process | step, money, frags, score and all men as before; played on from there and **won** at step 29520: highest open mission 3 → 4 |
+
+The level file sets these conditions, all at the same moment: score of 4 million; the petrol station (300), both sides of the villa
+(80, 42) and the pub by the police station (204) destroyed; pubs 266 and 10 owned by the player. The score is 50 per euro, 50,000
+per looted building and 1 million for each of the four targets (`Logix.dll` 0x100452a0), so the targets alone are enough.
+
+What else the runs showed: a pub that belongs to nobody is taken by walking in; police squads came from about step 7400 on; owners of
+some shops shoot at looters and at anybody who attacks the shop; men with explosives can throw them from inside a building.
+
 ## 3. Open
 
-* Playing missions 4 to 11 to victory and to defeat. The chain with one player is proven for 1 → 2 → 3 → 4 (mission 4 only started).
+* Playing missions 5 to 11 to victory, 4 to 11 to defeat. Mission 5 was played with normal orders up to 5 of the 16 greenhouses
+  it asks for, without a victory.
+* Buttons in the panels of buildings act after a delay in real time. In a stopped game a script must wait with `stable` after them;
+  changing `pace` there shifts the run by a few steps.
 * Missions 1 to 3 to an end in the original, for comparison; RESTART on the statistics page.
 * Event timing, pictures and sounds against the original.
-* Save and load in missions 3 to 11, and during events.
+* Save and load in mission 3 and in missions 5 to 11, and during events.
