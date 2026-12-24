@@ -7,13 +7,13 @@ State of 2026-12-24, computed by `tools/port_inventory.py`:
 
 | Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3906 | 556 | 837 | 49 | 8.9 % | 475 | 3069 |
+| `Hooligans.exe` | 3906 | 556 | 838 | 49 | 8.9 % | 476 | 3068 |
 | `Logix.dll` | 2319 | 337 | 513 | 30 | 8.9 % | 486 | 1806 |
 | `XIIIGame.dll` | 443 | 117 | 20 | 1 | 0.8 % | 7 | 423 |
-| `XIIIConnection.dll` | 61 | 8 | 0 | 0 | 0.0 % | 0 | 61 |
-| **Together** | **6729** | **1018** | **1370** | **80** | **7.9 %** | **968** | **5359** |
+| `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
+| **Together** | **6729** | **1018** | **1432** | **88** | **8.7 %** | **969** | **5297** |
 
-C library in the four files: 1299 functions, 245 KB; 20 replaced so far.
+C library in the four files: 1299 functions, 245 KB; 219 replaced, or gone with a file that is no longer needed.
 
 * **Functions to rewrite**: functions of the game and its engine. Many exist several times; functions with the same code that
   call the same functions count once, for the first module that has them. Not counted: the C library and small helpers of the compiler.
@@ -36,8 +36,13 @@ class has no original code left. So even a function counted as rewritten does no
 |---|---|---:|---|
 | `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers | 73,377, no difference | functions that read or write files (they cannot run twice), sorting, saving |
 
+| `src/net` | network games: searching, hosting, joining, sending; replaces `XIIIConnection.dll`, which is **no longer loaded** | beside the original library in tests, all 26 functions | counted as "rewritten", because calls to the network cannot be compared inside the game |
+
 Beside that, with the rewritten functions in use: missions 1 to 5 end at the recorded step with the recorded random number, and a game saved at
 the same step is equal to the save of the original in all 222,330 bytes except the time of saving. Each side loads the save of the other.
+
+Two matches between two programs on one computer stay equal on both sides (random number at steps 500 and 700): both with our network code and
+without the original file, and the original as host with our code as guest.
 
 ## Repeat it
 

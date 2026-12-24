@@ -50,8 +50,8 @@ const Edition* edition_by(std::string_view Edition::* key, std::string_view valu
 }
 
 std::string first_foreign_module(const fs::path& game_dir, const Edition& edition) {
-    const std::pair<std::string_view, std::string_view> modules[] = {
-        {"XIIIGame.dll", edition.game_dll}, {"Logix.dll", edition.logix_dll}, {"XIIIConnection.dll", edition.connection_dll}};
+    // Not XIIIConnection.dll: our own code has taken its place, and the game runs without the file.
+    const std::pair<std::string_view, std::string_view> modules[] = {{"XIIIGame.dll", edition.game_dll}, {"Logix.dll", edition.logix_dll}};
     for (const auto& [name, digest] : modules) {
         const auto path = resolve_nocase(game_dir, name);
         const auto hash = path ? hash_file(*path) : std::nullopt;

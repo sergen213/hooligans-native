@@ -61,7 +61,10 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
         return guest::load_module(*file, dll, error);
     };
     // Dependencies first. XIIIGame.dll keeps its preferred address, the others are relocated.
-    for (const char* dll : {"XIIIGame.dll", "Logix.dll", "XIIIConnection.dll"}) if (!load(dll, true)) return false;
+    for (const char* dll : {"XIIIGame.dll", "Logix.dll"}) if (!load(dll, true)) return false;
+    // Network games are completely rewritten. Only the program without any of our functions still takes the file.
+    if (port::mode_from_environment() != port::Mode::Original) net::provide_exports(&win32::post_task);
+    else if (!load("XIIIConnection.dll", true)) return false;
     const auto game = load("Hooligans.exe", false);
     if (!game) return false;
     game::install_timing(o.settings);
@@ -70,7 +73,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_cursor(o.settings);
     game::install_scenery(o.settings);
     game::install_crash_guards();
-    for (const auto table : {base::bindings(), logic::bindings(), triggers::bindings(), net::bindings()}) port::install(table, port::mode_from_environment());
+    for (const auto table : {base::bindings(), logic::bindings(), triggers::bindings()}) port::install(table, port::mode_from_environment());
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

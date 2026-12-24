@@ -76,16 +76,26 @@ player; `4` settings of the match (one table row of 108 bytes); `5 P`/`5 R` paus
 
 The match runs as fast as the slowest computer, at most 12 steps per second.
 
-## 5. Native Winsock (`src/win32/winsock.cpp`)
+## 5. Our code (`src/net`)
 
-Compared with every call of the DLL. All 22 imported numbers, the constants, the byte order and the error numbers are right.
+`XIIIConnection.dll` is rewritten completely and no longer loaded; the game runs without the file. Only `HGN_PORT=original` still takes it,
+together with the old Winsock layer (`src/win32/winsock.cpp`). Texts, lengths, ports and order of everything on the network are those of the
+original, so both can play together. The program gets the same 26 functions from `src/net/bindings.cpp`.
 
-| Finding | Effect | State |
-|---|---|---|
-| `recv` could return less than asked | see section 2, first weak point | fixed by the lead: complete reads and writes on stream sockets |
-| `FD_CLOSE` carried an error number after a crash of the other side | guests did not notice the end of the host | fixed |
-| `accept` could not be left when the program ends | program hangs at exit | fixed |
-| 255.255.255.255 leaves through the default route only | no search without a route or in a second network | fixed for "no route": each network's own broadcast address |
+What differs on purpose:
+
+| Original | Here |
+|---|---|
+| `Read` takes a part of a message for the whole one (section 2) | waits for the rest and keeps what has come |
+| An end with an error number is only logged | is an end like any other, so guests notice a crashed host |
+| A thread for each search, which the program never ends; one more for the host | one thread waits for everything |
+| A connection to a guest holds up all other questions to the host | they are answered meanwhile |
+| Behind the text of a UDP packet: what lay on the stack | zeros |
+| A request with missing fields, a name longer than a packet: crash | ignored, cut |
+| The search finds nobody without a default route | also asks each network by its own broadcast address |
+
+What stays: a guest waits without a time limit when its question is lost, neither side checks name or version of the protocol, and the ping counts
+in steps of 200 ms and is about minus one minute when a full minute passes between question and answer.
 
 ### Proposal for the Enhanced profile
 
@@ -107,5 +117,10 @@ Scripts: `tests/saves/scripts/lan-host.txt` and `lan-guest.txt`.
 | Guest leaves through Escape | PASS live: the host plays on and gets the victory page 72 steps later |
 | Guest closes the window, guest is killed | As the original: the host waits for ever ("waiting" after 2 s, no step for 30 s) |
 | All 7 maps, host alone | PASS live: 12.0 steps per second, 18 men, no crash |
+| The same with the original library on one side or on both, and with the file removed | PASS live, all four pairs: random state equal on both sides at steps 500 and 700. The recorded bytes differ only in the start value of the random numbers, port numbers, the times of the orders, and bytes the program never sets |
+| Full list: 19 hosts | PASS live: the page looks the same with both |
+| Program killed | PASS live, same with both: without its host a guest goes back to the menu; without a guest the host waits |
+| All 26 functions beside the original library, 400 messages of up to 6 KB in both directions for each pair | PASS (`tests/net`, needs `HGN_GAME_DIR`) |
+| Original library on Wine's sockets against our code, as host and as guest | PASS at the pace of a game. Flooded with messages the original host gets out of step, because of its short reads |
 | Three and four players, long matches, the other three modes, limits for time and score, removal by the host | UNVERIFIED |
-| Two real computers, mixed match with the original under Windows | UNVERIFIED. The messages are those of the original code, so it should work (inferred) |
+| Two real computers, whole program under Windows on one of them | UNVERIFIED |

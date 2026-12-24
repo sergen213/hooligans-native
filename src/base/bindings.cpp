@@ -129,18 +129,15 @@ uint32_t heap_size(addr p) { return uint32_t(guest::alloc_size(p)); }
 constexpr port::Binding kLibrary[] = {
     port::bind_library<&heap_alloc>("hooligans", 0x49da00, "heap_alloc"),
     port::bind_library<&heap_alloc>("logix", 0x1006a510, "heap_alloc"),
-    port::bind_library<&heap_alloc>("xiiiconnection", 0x10004bf0, "heap_alloc"),
     port::bind_library<&heap_alloc>("xiiigame", 0x10020310, "heap_alloc"),
     port::bind_library<&heap_calloc>("hooligans", 0x4acb80, "heap_calloc"),
     port::bind_library<&heap_calloc>("logix", 0x100773f0, "heap_calloc"),
-    port::bind_library<&heap_calloc>("xiiiconnection", 0x10007b80, "heap_calloc"),
     port::bind_library<&heap_calloc>("xiiigame", 0x1002d5e0, "heap_calloc"),
     port::bind_library<&heap_realloc>("hooligans", 0x49f1d0, "heap_realloc"),
     port::bind_library<&heap_realloc>("logix", 0x1006ae90, "heap_realloc"),
     port::bind_library<&heap_realloc>("xiiigame", 0x10020f40, "heap_realloc"),
     port::bind_library<&heap_free>("hooligans", 0x49d8d0, "heap_free"),
     port::bind_library<&heap_free>("logix", 0x1006ae20, "heap_free"),
-    port::bind_library<&heap_free>("xiiiconnection", 0x10003790, "heap_free"),
     port::bind_library<&heap_free>("xiiigame", 0x10020380, "heap_free"),
     port::bind_library<&heap_size>("hooligans", 0x4abf70, "heap_size"),
     port::bind_library<&heap_size>("logix", 0x1006e590, "heap_size"),
@@ -154,7 +151,6 @@ Table make_table() {
     table.push_back(open_ended("hooligans", 0x4486d0, "print_debug", &print_debug, port::Result::None));
     table.push_back(open_ended("logix", 0x1005efc0, "print_debug", &print_debug, port::Result::None));
     table.push_back(open_ended("xiiigame", 0x1001cbd0, "print_debug", &print_debug, port::Result::None));
-    table.push_back(open_ended("xiiiconnection", 0x100030c0, "print_debug", &print_debug, port::Result::None));
     table.push_back(open_ended("hooligans", 0x448720, "print_error", &print_error, port::Result::None));
     table.push_back(open_ended("xiiigame", 0x1001cc20, "print_error", &print_error, port::Result::None));
     table.push_back(open_ended("hooligans", 0x455a90, "XIIIStream::print", &print_to_stream, port::Result::Byte));

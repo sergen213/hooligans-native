@@ -6,6 +6,8 @@
 #include "game/state.h"
 #include "runtime/guest.h"
 #include "win32/host.h"
+#include <cstdlib>
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <fstream>
@@ -48,10 +50,12 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
     bool stopped = false, late = false;             // stopped: time passes in steps of the game, so that a run can be repeated exactly
     struct Release { ~Release() { game::set_fast(false); game::run_free(); } } release;
     constexpr int kStep = 83;                       // ms, a step of a mission
+    const char* const factor = std::getenv("HGN_SCRIPT_PATIENCE"); // for slow runs, such as comparisons of rewritten functions
+    const int patience = factor ? std::clamp(std::atoi(factor), 1, 100) : 1;
     const auto sleep = [&](int ms) {
         if (stopped) { // at least ten steps a second even on a busy computer
             const int steps = std::max(1, (ms + kStep / 2) / kStep);
-            if (!game::advance(steps, 60 + steps / 10)) late = true;
+            if (!game::advance(steps, (60 + steps / 10) * patience)) late = true;
             return;
         }
         const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
@@ -128,7 +132,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         else if (op == "stop_at") { // FRAME SECONDS
             int seconds = 0;
             s >> x >> seconds;
-            stopped = game::stop_at(x, seconds ? seconds : 60);
+            stopped = game::stop_at(x, (seconds ? seconds : 60) * patience);
             if (!stopped) return {false, std::format("line {}: step {} was missed or not reached, now {}", number, x, game::read_state().frame)};
         }
         else if (op == "run") { stopped = false; game::run_free(); }
@@ -138,7 +142,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             int seconds = 0;
             if (op != "wait_mission") s >> x;
             s >> seconds;
-            const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds ? seconds : 60);
+            const auto end = std::chrono::steady_clock::now() + std::chrono::seconds((seconds ? seconds : 60) * patience);
             for (;;) {
                 const game::GameState g = game::read_state();
                 if (g.known && (op == "wait_page" ? int(g.page) == x : op == "wait_mission" ? g.in_mission && g.running : g.in_mission && g.frame >= x)) break;
@@ -154,7 +158,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             if (from.empty() || !fs::copy_file(from, out / to, fs::copy_options::overwrite_existing, ec)) return {false, std::format("line {}: {} does not exist", number, a)};
         } else if (op == "wait_exit") {
             s >> x;
-            const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(x ? x : 20);
+            const auto end = std::chrono::steady_clock::now() + std::chrono::seconds((x ? x : 20) * patience);
             while (!guest::has_exited()) if (std::chrono::steady_clock::now() > end) return {false, std::format("line {}: the game did not exit", number)}; else sleep(20);
             return {true, {}};
         } else if (op == "chord") { // Ctrl+S and the like

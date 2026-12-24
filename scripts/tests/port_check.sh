@@ -15,6 +15,7 @@ mkdir -p "$work/config/hooligans-native" "$work/data/hooligans-native/saves"
 printf '[gameplay]\nskip_intro=true\n' > "$work/config/hooligans-native/config.ini"
 export XDG_CONFIG_HOME=$work/config XDG_DATA_HOME=$work/data XDG_CACHE_HOME=$work/cache XDG_STATE_HOME=$work/state SDL_AUDIODRIVER=dummy
 export HGN_PORT=$mode HGN_PORT_REPORT=$work/report
+[ "$mode" = check ] && export HGN_SCRIPT_PATIENCE=10 # the first calls of every function run twice, which takes long on a busy computer
 timeout "${HGN_TIMEOUT:-1800}" "$program" --skip-launcher --headless --resolution 800x600 --game-dir "$game" --script "$here/tests/saves/scripts/$script.txt" --output "$work" > "$work/log" 2>&1
 status=$?
 grep -oE 'frame [0-9]+ \|.* random [0-9]+' "$work/log" | head -2

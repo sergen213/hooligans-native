@@ -35,7 +35,7 @@ picture rate does not change the speed of the game.
 | `Hooligans.exe` | Game and interface | fixed, 0x400000 |
 | `XIIIGame.dll` | Platform layer: DirectDraw 4, DirectSound, CD audio through MCI, DirectShow films, files, input | 0x10000000 preferred |
 | `Logix.dll` | Simulation | relocated |
-| `XIIIConnection.dll` | Network, Winsock 1.1 | relocated |
+| `XIIIConnection.dll` | Network, Winsock 1.1. Not loaded any more: `src/net` has taken its place | relocated |
 
 The DLLs export decorated C++ names, which name most of the interfaces.
 
@@ -57,6 +57,7 @@ The files of the USA disc are the reference. SHA-256, first 12 digits:
 | `src/win32` | Temporary: native versions of the imported Windows functions |
 | `src/port` | Temporary: `port.h` binds rewritten functions, `journal.h` compares them with the original |
 | `src/base` | Rewritten: classes of the game's own library |
+| `src/net` | Rewritten: network games on Linux sockets; `bindings.cpp` gives them to the program |
 | `src/game` | What is special to this game: settings file, timing (`game.h`) |
 | `src/renderer` | `canvas.h` with Vulkan and OpenGL behind it |
 | `src/audio`, `src/video` | SDL3 mixer; film decoder on FFmpeg |

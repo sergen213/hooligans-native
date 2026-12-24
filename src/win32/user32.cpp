@@ -36,6 +36,9 @@ std::atomic<uint32_t> g_hwnd{0};
 uint32_t g_update = 0;                 // the window needs WM_PAINT
 uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
+std::map<uint32_t, std::function<void()>> g_tasks; // waiting for their message, by wparam
+uint32_t g_next_task = 1;
+constexpr uint32_t kTaskMessage = 0x43f;  // free for our use: the network library of the game had 0x400 to 0x43f
 uint32_t g_capture = 0;
 std::atomic<uint32_t> g_cursor{0x7f00};
 std::array<std::atomic<bool>, 256> g_keys{}, g_toggles{};
@@ -109,6 +112,12 @@ uint32_t WaitMessage() {
 }
 uint32_t TranslateMessage(const Msg* m) { return m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN; } // characters come from post_text
 uint32_t DispatchMessageA(const Msg* m) {
+    if (m->hwnd && m->message == kTaskMessage) {
+        std::unique_lock k(g_mutex);
+        const auto task = g_tasks.extract(m->wparam);
+        k.unlock();
+        if (task) { task.mapped()(); return 0; }
+    }
     const uint32_t r = m->hwnd ? call_proc(m->hwnd, m->message, m->wparam, m->lparam) : 0;
     return r;
 }
@@ -278,6 +287,11 @@ uint32_t GetLastActivePopup(uint32_t hwnd) { return hwnd; }
 } // namespace
 
 void post_message(uint32_t hwnd, uint32_t m, uint32_t w, uint32_t l) { post({hwnd, m, w, l, now_ms(), 0, 0}); }
+void post_task(std::function<void()> task) {
+    uint32_t id;
+    { std::lock_guard k(g_mutex); g_tasks.emplace(id = g_next_task++, std::move(task)); }
+    post_message(g_hwnd, kTaskMessage, id, 0);
+}
 bool window_ready() { std::lock_guard k(g_mutex); return g_window.hwnd && g_window.visible; }
 
 void post_mouse_move(int x, int y) {

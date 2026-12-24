@@ -20,6 +20,7 @@ MODULES = {  # file: (name in the bindings, first function of the C runtime, fir
     "XIIIGame.dll": ("xiiigame", 0x10020230, None),
     "XIIIConnection.dll": ("xiiiconnection", 0x100034D0, None),
 }
+REPLACED = {"xiiiconnection": "part of src/net"}  # the program does not load these files any more: nothing in them is left to rewrite
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -189,6 +190,8 @@ def main():
     o = p.parse_args()
     modules = [Module(o.game, o.lists, f) for f in MODULES]
     bound, compared, different = read_reports(o.report)
+    for m in modules:
+        if m.name in REPLACED: bound.update({(m.name, x): bound.get((m.name, x), (REPLACED[m.name], False)) for x in m.functions})
     groups, signature = group(modules)
     if o.out:
         owners = {m.name: m.owners() for m in modules}
@@ -221,7 +224,7 @@ def main():
             print(f"| `{m.file}` | {c['functions']} | {c['bytes'] / 1000:.0f} | {c['rewritten']} | {c['rewritten bytes'] / 1000:.0f} | {100 * c['rewritten bytes'] / c['bytes']:.1f} % | {c['equal']} | {c['functions'] - c['rewritten']} |")
         print(f"| **Together** | **{total['functions']}** | **{total['bytes'] / 1000:.0f}** | **{total['rewritten']}** | **{total['rewritten bytes'] / 1000:.0f}** | **{100 * total['rewritten bytes'] / total['bytes']:.1f} %** | **{total['equal']}** | **{total['functions'] - total['rewritten']}** |")
         done = sum((x[0].name, x[1]) in bound for x in runtime)
-        print(f"\nC library in the four files: {len(runtime)} functions, {sum(x[2] for x in runtime) / 1000:.0f} KB; {done} replaced so far.")
+        print(f"\nC library in the four files: {len(runtime)} functions, {sum(x[2] for x in runtime) / 1000:.0f} KB; {done} replaced, or gone with a file that is no longer needed.")
     unknown = [k for k in bound if not any(m.name == k[0] and k[1] in m.functions for m in modules)]
     for module, a in unknown: print(f"no function starts at {module} {a:#x} ({bound[(module, a)][0]})", file=sys.stderr)
     return 1 if unknown or any(different.values()) else 0

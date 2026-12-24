@@ -2,6 +2,7 @@
 // Boundary between the guest's Windows API (guest threads) and the application (main thread).
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -42,6 +43,7 @@ void post_text(std::string_view utf8);
 void post_control_char(uint32_t c);                          // Ctrl+letter, 1..26
 void post_focus(bool focused);
 void post_close();
+void post_task(std::function<void()>);                       // runs on the game's thread when it takes this message from its queue
 bool window_ready();
 bool key_down(uint32_t vk);
 
