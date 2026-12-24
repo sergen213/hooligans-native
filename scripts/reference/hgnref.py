@@ -46,11 +46,12 @@ KEYSYMS = {" ": "space", "-": "minus", ".": "period", "/": "slash", ":": "colon"
 
 
 class Player:
-    def __init__(self, out, trace=None, films=True):
+    def __init__(self, out, options):
         self.out = out
-        self.films = films
+        self.offset = tuple(map(int, options.offset.split(",")))
+        self.films = not options.wine_films
         self.out.mkdir(parents=True, exist_ok=True)
-        self.trace = trace
+        self.trace = options.trace
         self.display = display.Display()
         self.root = self.display.screen().root
         self.pointer = None
@@ -206,8 +207,8 @@ class Player:
 
     # input ---------------------------------------------------------------------------------------------------------
     def move(self, x, y):
-        self.pointer = [int(x), int(y)]
-        xtest.fake_input(self.display, X.MotionNotify, x=int(x), y=int(y))
+        self.pointer = [int(x) + self.offset[0], int(y) + self.offset[1]]
+        xtest.fake_input(self.display, X.MotionNotify, x=self.pointer[0], y=self.pointer[1])
         self.display.sync()
 
     def button(self, name, press):
@@ -228,18 +229,30 @@ class Player:
     def do_move(self, x, y):
         self.move(x, y)
 
+    def let_step(self, seconds, steps=2):
+        """Waits, and then until the game's timer has called it some times since the start of the wait.
+
+        The game looks at pointer and keys once per step. On a busy machine a step can take longer than any fixed wait.
+        """
+        seen, last, end = 0, self.timer(), time.monotonic() + 3
+        due = time.monotonic() + seconds
+        while time.monotonic() < due or (seen < steps and time.monotonic() < end):
+            time.sleep(0.005)
+            state = self.timer()
+            if state and state != last:
+                seen, last = seen + 1, state
+
     def do_click(self, x, y, button="left", settle=0.25, hold=0.12):
-        """The game looks at the pointer 12 times per second, so the move, the press and the release are spread out."""
         self.move(x, y)
-        time.sleep(settle)
+        self.let_step(settle)
         self.button(button, True)
-        time.sleep(hold)
+        self.let_step(hold)
         self.button(button, False)
-        time.sleep(settle)
+        self.let_step(settle)
 
     def do_dblclick(self, x, y):
         self.do_click(x, y, hold=0.05)
-        self.do_click(x, y, hold=0.05, settle=0.05)
+        self.do_click(x, y, hold=0.05, settle=0.05)     # Windows allows 500 ms between the clicks
 
     def do_drag(self, x0, y0, x1, y1, button="left", seconds=0.6):
         self.move(x0, y0)
@@ -266,9 +279,9 @@ class Player:
 
     def do_key(self, name, hold=0.1):
         self.key(name, True)
-        time.sleep(hold)
+        self.let_step(hold)
         self.key(name, False)
-        time.sleep(0.1)
+        self.let_step(0.1)
 
     def do_hold(self, name, seconds):
         self.do_key(name, seconds)
@@ -436,7 +449,7 @@ class Player:
         last, memory = self.usage()
         used = [time_ - first.get(task, 0) for task, time_ in last.items()]
         steps = numpy.diff(calls)
-        result = {"seconds": round(elapsed, 2), "timer": self.timer(), "calls": len(calls),
+        result = {"seconds": round(elapsed, 2), "load_average": round(os.getloadavg()[0]), "timer": self.timer(), "calls": len(calls),
                   "changed_pictures_per_second": round(pictures / elapsed, 2),
                   "threads": len(last), "rss_mib": memory, "cpu_percent": round(100 * sum(used) / elapsed, 1),
                   "busiest_threads_percent": sorted((round(100 * t / elapsed, 1) for t in used), reverse=True)[:4]}
@@ -470,6 +483,7 @@ class Player:
         self.note(event="latency", name=name, milliseconds=sorted(times), missed=repeat - len(times))
 
     def region(self, x, y):
+        x, y = x + self.offset[0], y + self.offset[1]
         return self.root.get_image(max(0, x - 8), max(0, y - 8), 48, 48, X.ZPixmap, 0xFFFFFFFF).data
 
     def play(self, steps):
@@ -492,6 +506,8 @@ def main():
     parser.add_argument("mode", choices=["play", "repl"])
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--trace", help="WINEDEBUG channels; the log goes to <out>/wine.log")
+    parser.add_argument("--offset", default="0,0", metavar="X,Y",
+                        help="added to every pointer position; 112,84 centres the menu clicks at 1024x768")
     parser.add_argument("--wine-films", action="store_true",
                         help="leave Wine's film start alone: the game then closes every film at once")
     parser.add_argument("--out", help="folder below .local/Reference/captures for the results, one folder per path in it")
@@ -499,7 +515,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 
     if options.mode == "repl":
-        player = Player(OUT / (options.out or "repl"), options.trace, not options.wine_films)
+        player = Player(OUT / (options.out or "repl"), options)
         player.reset()
         player.start()
         for line in sys.stdin:
@@ -518,7 +534,7 @@ def main():
     status = 0
     for name in options.paths:
         script = json.loads((HERE / "paths" / f"{name}.json").read_text())
-        player = Player(OUT / (f"{options.out}/{name}" if options.out else name), options.trace, not options.wine_films)
+        player = Player(OUT / (f"{options.out}/{name}" if options.out else name), options)
         player.reset()
         try:
             player.put_files(script.get("files", {}))

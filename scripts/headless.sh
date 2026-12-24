@@ -57,7 +57,7 @@ if ! command -v kwin_wayland >/dev/null || ! command -v dbus-run-session >/dev/n
     exec env -u DISPLAY -u WAYLAND_DISPLAY HGN_HEADLESS_ID=offscreen SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy "$@"
 fi
 
-dir=$(mktemp -d "${TMPDIR:-/tmp}/pc2-headless.XXXXXX") || die "no temporary directory"
+dir=$(mktemp -d "${TMPDIR:-/tmp}/hgn-headless.XXXXXX") || die "no temporary directory"
 export HGN_HEADLESS_ID=${dir##*.}
 mkdir -m 700 "$dir/run"
 mkdir "$dir/home"
@@ -100,7 +100,7 @@ sessions_home=(HOME="$dir/home" XDG_CONFIG_HOME="$dir/home/config" XDG_DATA_HOME
 export XDG_RUNTIME_DIR="$dir/run"
 setsid env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u QT_QPA_PLATFORM "${sessions_home[@]}" \
     KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
-    dbus-run-session -- kwin_wayland --virtual --xwayland --socket pc2-headless \
+    dbus-run-session -- kwin_wayland --virtual --xwayland --socket hgn-headless \
     --width "${size%x*}" --height "${size#*x}" \
     --no-lockscreen --no-global-shortcuts --no-kactivities --exit-with-session "$dir/session.sh" \
     > "$dir/kwin.log" 2>&1 < /dev/null &
@@ -115,7 +115,7 @@ if [ ! -f "$dir/env" ]; then
     die "the private KWin did not start"
 fi
 . "$dir/env"
-export WAYLAND_DISPLAY=pc2-headless SDL_VIDEODRIVER=$driver SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
+export WAYLAND_DISPLAY=hgn-headless SDL_VIDEODRIVER=$driver SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
 export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-wayland} XDG_SESSION_TYPE=wayland
 [ "$driver" = x11 ] && XDG_SESSION_TYPE=x11
 

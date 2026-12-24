@@ -1,0 +1,22 @@
+{"about": "start of mission 3, which begins with missing scenery; needs a profile with the whole season open", "files": {"Profiles": "saves/season/Profiles"},
+ "steps": [
+  ["include", "_menu"],
+  ["click", 230, 214],
+  ["stable", 0.4, 5],
+  ["click", 477, 193],
+  ["stable", 0.4, 5],
+  ["shot", "season"],
+  ["click", 511, 438],
+  ["wait_film"],
+  ["wait", 1.5],
+  ["shot", "briefing"],
+  ["click", 511, 438],
+  ["wait", 2],
+  ["skip_film"],
+  ["native", "key Escape"],
+  ["wait_timer", 83],
+  ["native", "wait 9000"],
+  ["shot", "start"],
+  ["wait", 5],
+  ["shot", "later"]
+]}

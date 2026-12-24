@@ -1,0 +1,114 @@
+# Plays mission 1 to victory with a NEW player and gameplay.skip_intro=true, leaves the statistics page and shows that mission 2
+# is open. 800x600. Orders are given at fixed simulation steps. When the computer is overloaded an order can come some steps later;
+# then the fight can go another way and page 14 (lost) follows: repeat it before looking for a fault of the port.
+wait_page 11 120
+wait 2500
+click 512 438
+wait_page 5 60
+wait 1500
+click 230 214
+wait_page 12 30
+wait 1500
+click 512 438
+wait 2500
+click 512 438
+wait_mission 600
+wait_frame 3 60
+wait_frame 143 600
+key F8
+wait_frame 161 600
+drag 520 350 680 470 500
+wait_frame 179 600
+move 515 215
+wait_frame 209 600
+click 515 215 right
+wait_frame 321 600
+move 510 215
+down 510 215 right
+wait_frame 411 600
+up 510 215 right
+wait_frame 553 600
+click 515 215
+wait_frame 648 600
+click 278 570
+wait_frame 738 600
+click 299 569
+wait_frame 829 600
+click 150 528
+wait_frame 846 600
+click 150 528
+wait_frame 869 600
+click 381 587
+wait_frame 887 600
+click 395 551
+wait_frame 905 600
+click 380 330 right
+wait_frame 1133 600
+click 24 522
+wait_frame 1161 600
+click 40 535
+wait_frame 1267 600
+click 24 522
+wait_frame 1274 600
+text ~
+wait_frame 1286 600
+move 480 330
+down 480 330 right
+wait_frame 1359 600
+up 480 330 right
+wait_frame 1474 600
+text 2
+wait_frame 1486 600
+click 480 330 right
+wait_frame 2247 600
+key 2
+wait_frame 2269 600
+click 480 330 right
+wait_frame 2375 600
+click 85 565
+wait_frame 2385 600
+drag 205 225 330 310 400
+wait_frame 2407 600
+click 24 522
+wait_frame 2415 600
+click 480 330 right
+wait_frame 2581 600
+click 85 565
+wait_frame 2590 600
+drag 232 335 335 420 400
+wait_frame 2611 600
+click 24 522
+wait_frame 2618 600
+click 480 330 right
+wait_frame 4208 600
+click 85 565
+wait_frame 4218 600
+drag 200 325 345 430 400
+wait_frame 4245 600
+click 24 522
+wait_frame 4252 600
+click 480 330 right
+wait_frame 4264 600
+key 1
+wait_frame 4270 600
+click 24 522
+wait_frame 4277 600
+click 480 330 right
+wait_frame 4824 600
+key 1
+wait_frame 4830 600
+click 24 522
+wait_frame 4833 600
+click 480 330 right
+wait_frame 5276 600
+click 24 522
+wait_page 13 1200
+wait 1000
+shot end.png
+state
+click 640 505
+wait_page 12 30
+wait 1500
+state
+shot season.png
+quit

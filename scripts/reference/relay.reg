@@ -1,6 +1,8 @@
 Windows Registry Editor Version 5.00
 
-; Limits --trace +relay to the calls into the Win32 API and Bink; the game's own calls have ret=004xxxxx or 005xxxxx.
+; Limits --trace +relay to the Win32 calls around the main loop. Import it once:
+;   scripts/reference/run.sh exec wine reg import 'z:\relay.reg'      (after copying it to .local/Reference)
+; Calls of the program itself have ret=004xxxxx; XIIIGame.dll is loaded at another address in every setup.
 [HKEY_CURRENT_USER\Software\Wine\Debug]
 "RelayFromInclude"=-
-"RelayInclude"="kernel32.*;user32.*;gdi32.*;winmm.*;ole32.*;advapi32.*;ddraw.*;comdlg32.*;comctl32.*;binkw32.*"
+"RelayInclude"="user32.*;gdi32.*;winmm.*;ole32.*;advapi32.*;ddraw.*;dsound.*"
