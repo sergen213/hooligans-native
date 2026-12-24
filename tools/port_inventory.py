@@ -8,7 +8,7 @@ LISTS_DIR   <module>.idx files: "address name size=bytes ..." for each function 
 --report    files written by the program with HGN_PORT=check and HGN_PORT_REPORT=FILE
 --markdown  prints the tables of docs/port-status.md
 
-Functions that are only reached through virtual tables or pointers are added. Functions with the same code count once. The output
+Functions that are only reached through virtual tables or pointers are added. Functions with the same code that call the same functions count once. The output
 contains addresses, sizes and class names, no code. It belongs into .local and is not tracked.
 """
 import argparse, bisect, collections, hashlib, pathlib, re, struct, subprocess, sys
@@ -112,16 +112,32 @@ class Module:
             if a.replace(" ", "") == "push0xffffffff" and (m := re.match(r"push\s+0x([0-9a-f]+)$", b)) and self.runtime < int(m[1], 16) < self.text[1]: found.append(int(m[1], 16))
         return min(found) & ~15
 
-    def kind(self, a): return "helper" if a >= self.helpers else "runtime" if self.runtime <= a < (self.runtime_end or self.helpers) else "game"
+    def kind(self, a): return "helper" if a >= self.helpers or self.is_import(a) else "runtime" if self.runtime <= a < (self.runtime_end or self.helpers) else "game"
 
-    def signature(self, a, size):
-        """Same for two copies of a function: addresses are left out."""
-        lines = []
+    def is_import(self, a):
+        """A jump through the import table."""
+        return bool(re.match(r"jmp\s+DWORD PTR ds:", self.code[bisect.bisect_left(self.at, a)][1]))
+
+    def meaning(self, address):
+        """What a constant points to, as far as copies in other modules can be recognised by it."""
+        if address in self.tables: return "table of " + self.tables[address][0]
+        o = self.offset(address)
+        if o is not None and not self.text[0] <= address < self.text[1] and (m := re.match(rb"[\x20-\x7e]{3,}\0", self.bytes[o:o + 200])): return "text " + m[0][:-1].decode()
+        return "address"
+
+    def shape(self, a, size):
+        """The code of a function without addresses, and the functions it calls."""
+        lines, calls = [], []
         for i in range(bisect.bisect_left(self.at, a), len(self.at)):
             if self.at[i] >= a + size: break
-            lines.append(re.sub(r"0x[0-9a-f]{6,8}", "A", re.sub(r"^(call|j\w+)\s+0x[0-9a-f]+", r"\1 X", self.code[i][1])))
+            line = self.code[i][1]
+            if m := re.match(r"(call|jmp)\s+0x([0-9a-f]+)", line):
+                target = int(m[2], 16)
+                if not a <= target < a + size: calls.append(target); lines.append(m[1] + " function"); continue
+            line = re.sub(r"^(j\w+|loop\w*)\s+0x([0-9a-f]+)", lambda m: f"{m[1]} {int(m[2], 16) - a:+d}", line)
+            lines.append(re.sub(r"0x[0-9a-f]{6,8}", lambda m: self.meaning(int(m[0], 16)), line))
         while lines and re.match(r"nop|int3", lines[-1]): lines.pop()
-        return hashlib.md5("\n".join(lines).encode()).hexdigest()[:12]
+        return "\n".join(lines), calls
 
     def owners(self):
         """The most basic class whose table holds a function."""
@@ -132,6 +148,21 @@ class Module:
                 key = (len(self.bases.get(name, [])), name, slot)
                 if f not in found or key < found[f]: found[f] = key
         return {f: f"{name}[{slot}]" for f, (_, name, slot) in found.items()}
+
+
+def group(modules):
+    """Copies of a function: the same code, and the functions it calls are copies of each other as well."""
+    shapes = {(m.name, a): m.shape(a, n) for m in modules for a, n in m.functions.items()}
+    digest = lambda text: hashlib.md5(text.encode()).hexdigest()[:12]
+    signature, count = {k: digest(code) for k, (code, _) in shapes.items()}, 0
+    fixed = {(m.name, a) for m in modules for a in m.functions if m.kind(a) == "runtime"}  # what the C library calls does not matter
+    while (now := len(set(signature.values()))) != count:  # finer in every round until nothing changes
+        count = now
+        signature = {k: digest(code) if k in fixed else digest(code + "".join(signature.get((k[0], c), "?") for c in calls)) for k, (code, calls) in shapes.items()}
+    groups = collections.defaultdict(list)
+    for m in modules:
+        for a, n in sorted(m.functions.items()): groups[signature[(m.name, a)]].append((m, a, n))
+    return groups, signature
 
 
 def bindings():
@@ -152,16 +183,14 @@ def main():
     for r in o.report:
         for m in re.finditer(r"^(\w+) ([0-9a-f]{8}) .*? compared=(\d+) different=(\d+)", r.read_text(), re.M):
             compared[(m[1], int(m[2], 16))] += int(m[3]); different[(m[1], int(m[2], 16))] += int(m[4])
-    groups = collections.defaultdict(list)
-    for m in modules:
-        for a, n in sorted(m.functions.items()): groups[m.signature(a, n)].append((m, a, n))
+    groups, signature = group(modules)
     if o.out:
         owners = {m.name: m.owners() for m in modules}
         with o.out.open("w") as f:
             f.write("module\taddress\tsize\tkind\tcopies\tclass[slot]\tstatus\tname\tgroup\n")
             for m in modules:
                 for a, n in sorted(m.functions.items()):
-                    key, s = (m.name, a), m.signature(a, n)
+                    key, s = (m.name, a), signature[(m.name, a)]
                     b = bound.get(key)
                     status = "-" if not b else "library" if b[2] else "different" if different[key] else "equal" if compared[key] else "rewritten"
                     f.write(f"{m.name}\t{a:08x}\t{n}\t{m.kind(a)}\t{len(groups[s])}\t{owners[m.name].get(a, '-')}\t{status}\t{b[0] if b else '-'}\t{s}\n")

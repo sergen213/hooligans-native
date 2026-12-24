@@ -8,6 +8,7 @@
 //   HGN_PORT_ONLY=name,name          only these functions
 //   HGN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
 #include "runtime/guest.h"
+#include <new>
 #include <span>
 
 namespace hgn::port {
@@ -81,6 +82,7 @@ template <class R> R answer(const Answer& a) {
     else if constexpr (std::is_floating_point_v<R>) return R(a.st0);
     else if constexpr (std::is_pointer_v<R>) return guest::ptr<std::remove_pointer_t<R>>(a.eax);
     else if constexpr (sizeof(R) == 8) return R(uint64_t(a.edx) << 32 | a.eax);
+    else if constexpr (std::is_same_v<R, bool>) return uint8_t(a.eax) != 0; // the rest of eax is garbage
     else return R(a.eax);
 }
 } // namespace detail
@@ -99,6 +101,22 @@ template <class R, class... A> struct Original<R(A...)> {
         return detail::answer<R>(invoke(function, self ? words[0] : 0, {words + self, p}, std::is_floating_point_v<R>));
     }
 };
+// An object on the guest's stack, for original functions that take the address of a local variable of their caller. Zeroed.
+addr push_stack(uint32_t bytes);                   // returns the new end of the stack
+void pop_stack(uint32_t bytes);
+template <class T> class Temporary {
+    static_assert(alignof(T) <= 4);
+    static constexpr uint32_t kBytes = (sizeof(T) + 15) & ~15u;
+    T* object_ = ::new (guest::ptr(push_stack(kBytes))) T{};
+public:
+    Temporary() = default;
+    ~Temporary() { pop_stack(kBytes); }
+    Temporary(const Temporary&) = delete;
+    Temporary& operator=(const Temporary&) = delete;
+    T& operator*() const { return *object_; }
+    T* operator->() const { return object_; }
+};
+
 // Virtual function in the given slot of the object's table.
 template <class R, class... A> R virtual_call(void* object, uint32_t slot, A... args) {
     const addr table = *static_cast<const addr*>(object);

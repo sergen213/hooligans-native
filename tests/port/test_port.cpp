@@ -103,6 +103,31 @@ TEST_F(Compare, OutsideEffectsHappenOnceAndAreNotCountedAsCompared) {
     EXPECT_EQ(c.compared, 0u);
 }
 
+struct Local { int value[4]; };
+int add_through_local(int* self, int n) {
+    static const addr original = adder();
+    port::Temporary<Local> first, second;
+    first->value[0] = *self;
+    first->value[3] = second->value[1] = 99;
+    const int sum = port::Original<int(int*, int)>::call(original, Convention::Thiscall, first->value, n);
+    EXPECT_EQ(first->value[3], 99);                       // the call did not run over it
+    return *self = sum;
+}
+TEST_F(Compare, LocalsForOriginalFunctionsAreNotADifference) {
+    const addr object = alloc(64);
+    const Counts c = compare<&add_through_local>(adder(), [&](addr f) { for (uint32_t i = 1; i <= 400; ++i) EXPECT_EQ(thiscall(f, object, {i}), i * (i + 1) / 2); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+}
+
+TEST_F(Compare, BoolOfAnOriginalFunctionIsOneByte) {
+    const addr no = code({0xb8, 0x00, 0x34, 0x12, 0x00, 0xc3}), yes = code({0xb8, 0x01, 0x34, 0x12, 0x00, 0xc3}); // mov eax, 0x123400 / 0x123401; ret
+    on_guest([&] {
+        EXPECT_FALSE(port::Original<bool()>::call(no, Convention::Cdecl));
+        EXPECT_TRUE(port::Original<bool()>::call(yes, Convention::Cdecl));
+    });
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});

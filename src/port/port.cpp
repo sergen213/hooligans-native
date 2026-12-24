@@ -99,7 +99,7 @@ void check(Call& c) {
     Thread* nobody = nullptr;
     if (!wanted(e.calls) || !g_checking.compare_exchange_strong(nobody, self)) { e.binding.run(c); return; }
     const HeapMark heap = mark_heap();
-    const Range unused{self->stack_base, c.r.esp - 8};
+    const Range unused{self->stack_base, c.r.esp};         // up to the arguments: the return address is spent
     const uint32_t eax = c.r.eax, edx = c.r.edx;
     g_outside = nullptr;
     g_phase = Phase::Original;
@@ -144,6 +144,9 @@ Answer invoke(addr function, uint32_t ecx, std::span<const uint32_t> args, bool 
     a.edx = uint32_t(r >> 32);
     return a;
 }
+namespace { Regs& interrupted() { return *reinterpret_cast<Regs*>(current()->host_rsp - 48); } }
+addr push_stack(uint32_t bytes) { return interrupted().esp -= bytes; }
+void pop_stack(uint32_t bytes) { interrupted().esp += bytes; }
 addr place(const char* module, addr at) {
     if (!module) return at;
     const Module* const m = find_module(module);
