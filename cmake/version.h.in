@@ -1,0 +1,2 @@
+#pragma once
+#define HGN_VERSION "@PROJECT_VERSION@"

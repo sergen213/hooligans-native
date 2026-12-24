@@ -1,0 +1,111 @@
+# Roadmap
+
+## Milestones
+
+From section 32 of `goal.md`. **open** = not finished; **started** = code or documents exist, the milestone is not proven.
+
+| Milestone | State | Next proof |
+|---|---|---|
+| M0 Project discovery | started | Research documents are written; first commit |
+| M1 Original installation | started | Installation audit and reference pictures from the original program |
+| M2 Permanent media import | started | Import from the USA BIN/CUE through command line and wizard |
+| M3 Native platform foundation | started | All modules build together, unit tests pass |
+| M4 DirectDraw compatibility | started | Menu and a mission equal to reference pictures |
+| M5 Modern rendering | started | The same picture through Vulkan and OpenGL in a real window |
+| M6 Input and camera | open | Scripted selection, orders and scrolling in a mission |
+| M7 Interactive gameplay | open | First mission playable |
+| M8 Simulation and performance | open | Measured steps per second equal to the original at every refresh rate |
+| M9 Audio and multimedia | started | Films with sound in step, music from the imported tracks |
+| M10 Save game compatibility | open | Exchange of saves with the original in both directions |
+| M11 Campaign validation | open | Eleven missions started, played and completed |
+| M12 Multiplayer | open | Two instances finish a game in the same state |
+| M13 Modernisation | open | Profiles that differ only in presentation |
+| M14 Portability and optimisation | open | Wayland and X11, more than one GPU vendor |
+| M15 Release preparation | open | AppImage tested on a clean system |
+
+## Definition of done
+
+Section 35 of `goal.md`. A box is ticked only when the evidence exists, is recorded in [TEST_RESULTS.md](TEST_RESULTS.md) with a
+commit, and was produced by a run of that commit. Until then the point is **unverified**. At present nothing is ticked.
+
+"Reference" means the original program of the same edition, observed in the isolated reference environment.
+
+### Build and import
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | Native Linux executable builds | `scripts/build.sh` from a clean checkout with GCC and with Clang, test summary |
+| [ ] | Runs without Wine or Proton | Process list and open files of a running game show no Wine part; run on a system without Wine |
+| [ ] | Permanent graphical importer works | Wizard run from choosing the disc to the running game, with screenshots |
+| [ ] | ISO import | Import of the ISO made from the USA disc; all files equal to the manifest; note about missing music |
+| [ ] | BIN/CUE import | Import of the USA and the European set; nine music tracks with the right length |
+| [ ] | Import of an existing installation | Import from a copied game folder, including one with other letter case |
+| [ ] | Game data is validated | A changed, a missing and an additional file are each reported by name |
+| [ ] | Game files stay outside | `packaging/check_repository.py` and the content gate pass on repository and image |
+| [ ] | Import is remembered | Second start of the launcher offers "Play" without a question |
+| [ ] | Reimport keeps saves and settings | Hashes of saves and settings before and after are equal |
+| [ ] | Repair works | Damaged and deleted files are restored, everything else is untouched |
+
+### Picture and performance
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | No black screen | Pictures of the start, menu and first mission in a real window on Vulkan and OpenGL, after switching full screen and focus |
+| [ ] | No severe slowness | Frame times in the menu and in a crowded mission, with the measuring rules of [PERFORMANCE.md](PERFORMANCE.md) |
+| [ ] | Isometric rendering is correct | Pixel comparison with the reference for at least one place per mission map |
+| [ ] | Sprite position and drawing order | The same comparison with units in front of, behind and inside objects |
+| [ ] | Vulkan works | Full test run with validation layers and no errors |
+| [ ] | OpenGL fallback works | Same pictures as Vulkan; automatic change when Vulkan is missing |
+| [ ] | Window resizing | Sizes from 640x480 to 4K and 21:9 while playing; pointer hits the same guest pixel |
+| [ ] | Full screen changes | Repeated changes and focus loss in menu, film and mission |
+| [ ] | High-DPI mapping | Pointer test at desktop scales 1, 1.25, 1.5 and 2 |
+
+### Controls and play
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | Main menu fully usable | Script opens every page and uses each control, including profile creation |
+| [ ] | Missions start | Each of the 11 missions reaches its playable state |
+| [ ] | Unit selection | Clicks at the edge of a sprite pick the same unit as the reference |
+| [ ] | Group selection | Box, Shift, Ctrl, double click, number keys and `~` give the same sets as the reference |
+| [ ] | Movement orders | Move, run, queued orders and default actions change the simulation as in the reference |
+| [ ] | Camera scrolling | Speed and limits at each edge and key, compared with the reference |
+| [ ] | Minimap | Left click moves the view and right click sends units to the same place |
+| [ ] | Mouse response | Measured time from event to game, and from event to picture |
+| [ ] | Keyboard | Every key named in the manual; text entry for profile, save name and chat |
+
+### Simulation
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | Original simulation is preserved | `Logix.dll` runs unmodified; list of all hooks with their reason |
+| [ ] | High refresh rates keep the game speed | Steps per minute at 30, 60, 144 and unlimited pictures per second |
+| [ ] | Unit speed | Time for a fixed route of each unit type, equal to the reference |
+| [ ] | Animation timing | Length of selected animations, equal to the reference |
+| [ ] | AI behaviour | Same situations several times in host and reference; differences explained by random numbers |
+| [ ] | Objectives progress | Won and lost mission with the right follow-up |
+| [ ] | Every mission tested | Table with start, objectives, win and loss for all 11 |
+| [ ] | Campaign progress | A profile played from the first to the last mission; the map unlocks as in the reference |
+| [ ] | Long sessions are stable | At least two hours, with memory, handle and thread counts over time |
+
+### Sound, films, saves, network
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | Sound and its timing | Recording from a private audio device compared with the reference; all nine tracks |
+| [ ] | Films | Every film to its end with sound in step, skipped by click and by Esc |
+| [ ] | Original saves can be loaded | Saves made by the reference load and continue |
+| [ ] | Saving and loading | Repeated save and load in each mission; comparison of the state. See the building fault in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
+| [ ] | Multiplayer state is known | Two instances in all four kinds of game, or a documented reason why not |
+
+### Product
+
+| | Point | Evidence needed |
+|---|---|---|
+| [ ] | Classic and Enhanced profiles | Both give the same simulation results; Classic equals the reference picture |
+| [ ] | Automatic regression tests pass | Complete list of passed, failed and skipped tests |
+| [ ] | Known limits are documented | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) reviewed for the release |
+| [ ] | AppImage on a clean system | Start in a fresh container or virtual machine with glibc of the stated minimum |
+| [ ] | Bundled importer needs no tools | Import inside that system from the BIN/CUE set |
+| [ ] | Upgrades keep the import | Older image imports, newer image plays the same installation |
+| [ ] | No game files in the distribution | Content gate on the final image and source archive |
