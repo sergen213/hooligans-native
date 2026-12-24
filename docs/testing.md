@@ -20,6 +20,7 @@ need the game or a GPU report "skipped" without them. Nothing opens a window or 
 ## Sanitizers
 
 `scripts/build.sh --preset linux-asan` and `linux-ubsan`. Guest code runs under both; UBSan stops at the first finding.
+Its alignment check is off: a 32-bit program aligns 64-bit values at 4 bytes and relocations lie anywhere, which x86-64 allows.
 
 ## Headless desktop
 

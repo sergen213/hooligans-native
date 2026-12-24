@@ -41,6 +41,11 @@ class Scripts(unittest.TestCase):
             with self.subTest(script):
                 self.assertEqual(subprocess.run([ROOT / script, "--no-such-option"], capture_output=True).returncode, 2)
 
+    def test_clean_test_refuses_modes_without_media(self):
+        result = subprocess.run([ROOT / "packaging/smoke-test.sh", "--not-playable", "/bin/true"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("need --media", result.stderr)
+
     def test_container_builds_the_sources_that_are_offered(self):
         pins = json.loads((PACKAGING / "sources.json").read_text())
         for name, script in (("ffmpeg", "build-libraries.sh"), ("qt", "setup-noble.sh")):

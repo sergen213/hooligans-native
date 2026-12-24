@@ -67,11 +67,15 @@ Refresh the hashes with `packaging/content_gate.py --write-hashes PATH...`.
 ```sh
 packaging/smoke-test.sh IMAGE.AppImage
 packaging/smoke-test.sh --media 'Disc (USA).cue' IMAGE.AppImage
+packaging/smoke-test.sh --media 'Disc (USA).cue' --upgrade-from OLD.AppImage IMAGE.AppImage
+packaging/smoke-test.sh --media 'Disc (Europe).cue' --not-playable IMAGE.AppImage       # or the RIP archive
 ```
 
-Both unpack a fresh Ubuntu 24.04 without Wine and extraction tools. The second command imports the disc into a home directory
+All of them unpack a fresh Ubuntu 24.04 without Wine and extraction tools. The second command imports the disc into a home directory
 with spaces in its name, verifies the installation, starts the first mission without a display, saves it, starts everything
-again, loads the save, and checks that the installation was not touched. Pictures and logs are in `build/smoke-test`. It uses
+again, loads the save, and checks that the installation and the saves were not changed. The third does the first half with an
+older image. The last one expects imported data, a message that says why the program cannot run, no modified program among the
+imported files, and a refusal to start. Pictures and logs are in `build/smoke-test`. It uses
 the import command; the launcher's import dialog is tested in `tests/launcher`. No window, GPU or sound device takes part.
 
 ## Releases
