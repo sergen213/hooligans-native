@@ -64,6 +64,8 @@ uint32_t pace(uint32_t now) {
     const uint32_t due = ref<uint32_t>(timer + 20);
     const bool fast = g_gate.fast;
     if (const int32_t left = int32_t(due - now); !fast && left > 0 && left < 2000) win32::sleep_until_ms(due);
+    // Before the time is due the engine runs no step, for example when it sets its timer back after a fast part. Such a call must not count.
+    if (const uint32_t t = win32::clock_ms(); !fast && t < due) return t;
     pass_gate();
 
     static clock::time_point window = clock::now();

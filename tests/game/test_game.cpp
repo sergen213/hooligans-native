@@ -1,5 +1,6 @@
 // The first part needs no game data. The second maps the user's own modules (HGN_GAME_DIR) and never starts them.
 #include "game/camera.h"
+#include "game/crash_guards.h"
 #include "game/cursor.h"
 #include "game/patch_set.h"
 #include "game/scenery.h"
@@ -102,6 +103,9 @@ TEST_F(Original, EverythingInstallsWithARelocatedEngine) {
     EXPECT_TRUE(install_camera(s));
     EXPECT_TRUE(install_cursor(s));
     EXPECT_TRUE(install_scenery(s));
+    EXPECT_TRUE(install_crash_guards());
+    EXPECT_EQ(jump_target("hooligans", 0x40efc5), 0x40f960u); // both still call the original's own function
+    EXPECT_EQ(jump_target("hooligans", 0x40f025), 0x40f960u);
     EXPECT_EQ(jump_target("hooligans", 0x43fd0c), 0x446520u); // still asks the original's own picture list
     EXPECT_EQ(jump_target("xiiigame", 0x100055bc), 0x100056deu);
     EXPECT_EQ(bytes("xiiigame", 0x1000dd1d, 4), (std::vector<uint8_t>{0x85, 0xc0, 0xeb, 0x5f}));
@@ -122,6 +126,7 @@ TEST_F(Original, AnUnknownBuildIsLeftAlone) {
     guest::ref<uint8_t>(0x424dba) ^= 1;                // the last place the picture size looks at
     guest::ref<uint8_t>(0x409910) ^= 1;
     guest::ref<uint8_t>(0x43fd30) ^= 1;
+    guest::ref<uint8_t>(0x40f040) ^= 1;
     guest::ref<uint8_t>(mapped("xiiigame", 0x10015015)) ^= 1;
     const auto engine = bytes("xiiigame", 0x10001000, 0x2f000), program = bytes("hooligans", 0x401000, 0xb8000);
     Settings s = enhanced();
@@ -130,6 +135,7 @@ TEST_F(Original, AnUnknownBuildIsLeftAlone) {
     EXPECT_FALSE(install_camera(s));
     EXPECT_FALSE(install_cursor(s));
     EXPECT_FALSE(install_scenery(s));
+    EXPECT_FALSE(install_crash_guards());
     EXPECT_EQ(bytes("xiiigame", 0x10001000, 0x2f000), engine);
     EXPECT_EQ(bytes("hooligans", 0x401000, 0xb8000), program);
 }
