@@ -60,7 +60,7 @@ template <class S, class V> void visit(S& s, V&& f) {
     f("game.directory", s.game_dir); f("game.saves", s.save_dir);
     f("display.renderer", s.renderer); f("display.window_mode", s.window_mode);
     f("display.width", s.width, 0, 16384); f("display.height", s.height, 0, 16384); f("display.display", s.display, 0, 64);
-    f("display.aspect", s.aspect); f("display.game_height", s.game_height, 480, 960); f("display.filter", s.filter);
+    f("display.aspect", s.aspect); f("display.game_height", s.game_height, 480, 960); f("display.filter", s.filter); f("display.repair_scenery", s.repair_scenery);
     f("display.vsync", s.vsync); f("display.fps_limit", s.fps_limit, 0, 1000); f("display.background_fps", s.background_fps, 1, 1000);
     f("audio.master", s.master_volume, 0, 100); f("audio.music", s.music_volume, 0, 100); f("audio.effects", s.effects_volume, 0, 100); f("audio.device", s.audio_device);
     f("input.cursor", s.cursor); f("input.confine_cursor", s.confine_cursor);
@@ -114,8 +114,8 @@ bool Settings::save(const fs::path& p) const {
     return ini.save(p);
 }
 void Settings::apply_classic() {
-    aspect = Aspect::Original; game_height = 600; filter = Filter::Nearest;
+    aspect = Aspect::Original; game_height = 600; filter = Filter::Nearest; repair_scenery = false;
     cursor = Cursor::Original; edge_scroll = true; scroll_speed = 100;
 }
-void Settings::apply_enhanced() { aspect = Aspect::Wide; game_height = 720; filter = Filter::Smooth; cursor = Cursor::Native; }
+void Settings::apply_enhanced() { aspect = Aspect::Wide; game_height = 720; filter = Filter::Smooth; repair_scenery = true; cursor = Cursor::Native; }
 } // namespace hgn

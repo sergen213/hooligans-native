@@ -70,7 +70,27 @@ The host must not change the first four. For the last one see section 4.
 **highest open mission (0 to 10)**, two volumes, three speeds, two switches, network speed, list of network addresses; the
 index of the current player ends the file.
 
-## 5. Results
+## 5. Scenery missing after loading (fault of the original)
+
+After loading, one or more pieces of scenery can be invisible: a roof tile of the station, a bench. The file is not damaged.
+
+* Each piece of scenery starts, at random, a short idle action (number 14) of up to about 50 steps. In mission 1 about 5 % of
+  them are in it at any time (13 to 19 of 294 in six saves). In the save, the record `ThingInfo` holds the action and its step
+  counter (`Logix`: object + 0x32 and + 0x2d; see `docs/simulation-analysis.md`).
+* Most scenery has pictures for action 0 only. In play this does no harm: the picture of action 0 stays. After loading there is no
+  earlier picture, so the sprite gets none (`Hooligans.exe` 0x43fcb0), and 0x43f5c0 switches on only sprites that have one.
+* When the action ends, the sprite gets its picture, but nothing switches it on. It stays invisible until it leaves the view and
+  comes back.
+* The level files of missions 3 and 8 contain 30 things in action 14 each, so these missions can start with such gaps.
+
+| Evidence | Result |
+|---|---|
+| Same save in the original under Wine | same two gaps, roof tile and bench |
+| Action 14 set back to 0 in copies of a faulty save | both gaps gone |
+| Action 14 set for the two things in a clean save | both gaps appear |
+| Other part of the map and back | gap gone |
+
+## 6. Results
 
 | Check | Result |
 |---|---|

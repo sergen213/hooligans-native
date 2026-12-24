@@ -2,6 +2,7 @@
 #include "game/camera.h"
 #include "game/cursor.h"
 #include "game/patch_set.h"
+#include "game/scenery.h"
 #include "game/viewport.h"
 #include <array>
 #include <cstdlib>
@@ -100,6 +101,8 @@ TEST_F(Original, EverythingInstallsWithARelocatedEngine) {
     EXPECT_TRUE(install_viewport(s));
     EXPECT_TRUE(install_camera(s));
     EXPECT_TRUE(install_cursor(s));
+    EXPECT_TRUE(install_scenery(s));
+    EXPECT_EQ(jump_target("hooligans", 0x43fd0c), 0x446520u); // still asks the original's own picture list
     EXPECT_EQ(jump_target("xiiigame", 0x100055bc), 0x100056deu);
     EXPECT_EQ(bytes("xiiigame", 0x1000dd1d, 4), (std::vector<uint8_t>{0x85, 0xc0, 0xeb, 0x5f}));
 }
@@ -109,7 +112,7 @@ TEST_F(Original, ClassicChangesNothing) {
     const auto engine = bytes("xiiigame", 0x10001000, 0x2f000), program = bytes("hooligans", 0x401000, 0xb8000);
     Settings s;
     s.apply_classic();
-    EXPECT_TRUE(install_viewport(s) && install_camera(s) && install_cursor(s));
+    EXPECT_TRUE(install_viewport(s) && install_camera(s) && install_cursor(s) && install_scenery(s));
     EXPECT_EQ(bytes("xiiigame", 0x10001000, 0x2f000), engine);
     EXPECT_EQ(bytes("hooligans", 0x401000, 0xb8000), program);
 }
@@ -118,6 +121,7 @@ TEST_F(Original, AnUnknownBuildIsLeftAlone) {
     if (!load(false)) GTEST_SKIP() << kNeeds;
     guest::ref<uint8_t>(0x424dba) ^= 1;                // the last place the picture size looks at
     guest::ref<uint8_t>(0x409910) ^= 1;
+    guest::ref<uint8_t>(0x43fd30) ^= 1;
     guest::ref<uint8_t>(mapped("xiiigame", 0x10015015)) ^= 1;
     const auto engine = bytes("xiiigame", 0x10001000, 0x2f000), program = bytes("hooligans", 0x401000, 0xb8000);
     Settings s = enhanced();
@@ -125,6 +129,7 @@ TEST_F(Original, AnUnknownBuildIsLeftAlone) {
     EXPECT_FALSE(install_viewport(s));
     EXPECT_FALSE(install_camera(s));
     EXPECT_FALSE(install_cursor(s));
+    EXPECT_FALSE(install_scenery(s));
     EXPECT_EQ(bytes("xiiigame", 0x10001000, 0x2f000), engine);
     EXPECT_EQ(bytes("hooligans", 0x401000, 0xb8000), program);
 }

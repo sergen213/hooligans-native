@@ -4,6 +4,7 @@
 #include "game/cursor.h"
 #include "game/game.h"
 #include "game/saves.h"
+#include "game/scenery.h"
 #include "game/state.h"
 #include "game/viewport.h"
 #include "runtime/guest.h"
@@ -61,6 +62,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_viewport(o.settings);
     game::install_camera(o.settings);
     game::install_cursor(o.settings);
+    game::install_scenery(o.settings);
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

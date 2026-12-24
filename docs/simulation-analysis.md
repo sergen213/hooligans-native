@@ -87,3 +87,12 @@ Other values, matched with the lines of the statistics page (table 0x4d5850): 2 
 ## 6. Not verified
 
 Comparison with the original under Wine; long runs; missions with many people; behaviour after several hours.
+
+### Record of a thing
+
+`ThingInfo` (`Logix`, method table 0x1008a704) is saved in this order, numbers with the high byte first except the health: x + 0xc,
+y + 0x10, z + 0x14, status + 8, direction + 0x18 (byte), health + 0x19 (float, low byte first), armour + 0x1d, number + 0x21,
+owner + 0x25, picture + 0x29, step of the action + 0x2d (byte, 255 = stands still), kind of building + 0x36, action (number,
++ 0x32), ground map + 0x2e. Writing and reading: pairs of functions at places 35 to 62 of the method table, for the step
+0x10057ee0/0x10057f00 and for the action 0x1005cb50/0x1005cb30. Scenery is moved on by 0x10026580: from action 0 to 14 with a
+chance of 0.0015 per step, back to 0 after the last step.

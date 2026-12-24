@@ -86,7 +86,7 @@ TEST_F(Core, ProfilesLeaveOtherSettingsAlone) {
     s.apply_classic();
     EXPECT_EQ(others(s), before);
     const Settings fresh;
-    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor); };
+    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery); };
     EXPECT_EQ(look(s), look(fresh));
 }
 TEST_F(Core, SettingsKeepDefaultsForGarbage) {
