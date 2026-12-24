@@ -7,7 +7,7 @@ Values: **verified** (evidence in [TEST_RESULTS.md](TEST_RESULTS.md)), **partly*
 
 | Edition | `Hooligans.exe`, SHA-256 | Runs | Import |
 |---|---|---|---|
-| USA disc, English, 1,344,512 bytes | `59688f445ef3bd9de47673c093f1ae2e0c4c684976e9b9f67c6e41c697e88a48` | partly: mission 1 to victory and defeat, all 11 start | verified |
+| USA disc, English, 1,344,512 bytes | `59688f445ef3bd9de47673c093f1ae2e0c4c684976e9b9f67c6e41c697e88a48` | partly: missions 1 to 3 to victory and defeat, all 11 start | verified |
 | European disc, English, 2,327,625 bytes | `dedd406756193009a766bb19706cf35bc870fa5285583c3ce9ecab048dd07f85` | no: SafeDisc | verified, data only |
 | European data completed with the USA program | the USA one | partly: starts, not played | verified |
 | "RIP" version and NoCD file | `0c90bd036ae95291a58a96e2cf60d21e33a51129548f20ab13de58298708c005` | no: patched by third parties | RIP: data only, reported as incomplete; NoCD: refused |
@@ -34,14 +34,16 @@ are in [docs/edition-comparison.md](docs/edition-comparison.md).
 |---|---|---|
 | Processor | x86-64 | one machine, see [TEST_RESULTS.md](TEST_RESULTS.md) |
 | Kernel | `modify_ldt` enabled, the default of the large distributions | verified on Linux 7.4 CachyOS |
-| Wayland | through SDL3 | partly: private KWin session only |
+| Wayland | through SDL3 | partly: private KWin sessions, one short session on a visible desktop |
 | X11 | through SDL3 | partly: renderer tests passed in some runs and failed in others; the game was not run there |
-| Vulkan, OpenGL 3.3 | one of them | partly: menu and mission 1 in a private window |
-| Desktop scale 1.25 and 1.5 | – | partly: main menu |
+| Vulkan, OpenGL 3.3 | one of them | partly: menu and mission 1 in a window |
+| Desktop scale 1.25 and 1.5 | – | partly: main menu at both, mission at 1.5 with an 800x600 picture |
 | NVIDIA | – | one card, GTX 1080 Ti |
 | AMD, Intel | – | unverified |
-| Steam Deck, controllers | – | unverified |
-| Ubuntu 24.04 | glibc 2.38 or newer for the AppImage | partly: AppImage without a window |
+| Controllers | through SDL3 | partly: simulated only |
+| Steam Deck | – | unverified |
+| Sound | through SDL3 | partly: PipeWire was opened in one session; nobody has reported how it sounded |
+| Ubuntu 24.04 | glibc 2.38 or newer for the AppImage | partly: AppImage `3a84db5` without a window, missions 1 to 3 won |
 | Other distributions | – | unverified |
 
 ## Multiplayer

@@ -5,10 +5,10 @@ PASS, FAIL, SKIPPED, BLOCKED or UNVERIFIED. A test that did not run is never PAS
 **Commit column.** Much was tested before it was committed. `→ abc1234` means: run on the working tree before that commit, which is
 the nearest later one. A hash without an arrow means that the source code was that of the commit.
 
-Machine unless a row says otherwise: Ryzen 7 5700X3D, NVIDIA GTX 1080 Ti (580.196.11), CachyOS, Linux 7.4.0-2. Date: 2026-12-23. The
+Machine unless a row says otherwise: Ryzen 7 5700X3D, NVIDIA GTX 1080 Ti (580.196.11), CachyOS, Linux 7.4.0-2. Dates: 2026-12-23 and 24. The
 USA edition was used unless a row names another. "Headless" = no window, pictures taken from the game itself. "Private window" = a real
-window in a private KWin session, never on a visible desktop. **Every run had a sound device without a loudspeaker.** Evidence is in
-`.local/`, which is not tracked.
+window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
+loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
 ## Builds and automated tests
 
@@ -16,13 +16,14 @@ window in a private KWin session, never on a visible desktop. **Every run had a 
 |---|---|---|---|
 | Build with GCC 16.2, all targets, warnings as errors | PASS, from a copy of the working tree, not a clean checkout | → `ecaa750` | `lead/evidence/vol.txt` |
 | Build with Clang, all targets, warnings as errors | PASS; not repeated on later commits | → `8440798` | `report-Packaging.md` |
-| Test suite without the renderer tests, with game, discs and saves, GCC | 166 PASS, 1 SKIPPED (Turkish locale not installed), of 167 | → `ecaa750` | `lead/evidence/ctest-full.txt` |
+| Test suite without the renderer tests, with game, discs and saves, GCC | 176 PASS, 1 SKIPPED (Turkish locale not installed), of 177 | → `b6ff54b` | `lead/evidence/ctest-full.txt` |
 | Complete test suite with Clang | UNVERIFIED: an earlier tree passed, but two test programs were missing from it | → `90f6b1a` | `report-Packaging.md` |
-| Runtime, exception, blit and film tests with Clang, address and undefined behaviour sanitizers | PASS: 41 of 41 each | → `90f6b1a` | the same |
+| Test suite without the renderer tests, address and undefined behaviour sanitizers | PASS: 143 each, 3 of them SKIPPED | `3a84db5` | `report-Packaging-final.md` |
+| Missions 1 to 3 played with both sanitizers | PASS: no report, same result as without. Leaks and data races are not covered | `3a84db5` | the same |
 | Tests without game files | UNVERIFIED for the whole suite; single groups skipped as intended | | |
 | Renderer tests (9 groups, private window) | **Not stable.** In order: 8 of 9 (OpenGL without persistent buffers ran into the time limit); 3 of 4 repeated ones (OpenGL on X11 failed its vsync test); 9 of 9; 7 of 9 (both X11 groups failed: Vulkan could not create a device, `VkResult -3`, and the X connection broke). Other programs occupied the graphics card and the processor | → `ecaa750` | `build/leadq/rend*.txt`, session log |
 | Repository check | PASS | `90f4697` | `packaging/check_repository.py` |
-| Content gate on package directory and image; planted originals | PASS; all planted files refused | → `90f6b1a` | `report-Packaging.md` |
+| Content gate on package directory and image; planted originals | PASS on image `3a84db5`; all planted files refused in an earlier test | `3a84db5`; planted → `90f6b1a` | `report-Packaging-final.md` |
 | GitHub workflows | UNVERIFIED: never run, only linted | | |
 
 ## Import
@@ -38,11 +39,12 @@ window in a private KWin session, never on a visible desktop. **Every run had a 
 | NoCD ZIP | PASS: refused | → `f750cde` | the same |
 | Cancelled import | PASS: nothing left behind | → `f750cde` | the same |
 | Damaged images and setup headers, full disk | PASS with made-up files only | → `ecaa750` | test suite |
-| Verification | PASS: a changed and a missing file are named. **An additional file is not reported** | `90f4697` | `Research/logs` |
+| Verification | PASS: a changed, a missing and an additional file are each named. The additional one is only a note | `8e28710` | `Research/logs` |
 | Repair | PASS: both files restored, an extra file, saves and settings untouched | `90f4697` | the same |
 | Reimport with `--replace` | PASS: player file, save and settings unchanged | `90f4697` | the same |
 | Import wizard: USA ISO with cancel and added music, RIP, Europe, Europe completed from the USA disc | PASS, driven by a test program without a window | → `72216a5` | `report-Launcher.md` |
 | Launcher starts the completed European copy | PASS: intro film seen, exit code 0; started with `--skip-launcher`, not with the button | → `72216a5` | the same |
+| Launcher on a visible desktop: USA ZIP imported, game started | PASS: import complete, see the desktop session below | build not recorded | log files of the program |
 | Native file dialogs, repair and "Import again" by mouse with real media, real saves | UNVERIFIED | | |
 | CD-ROM drive | UNVERIFIED: none available | | |
 
@@ -56,6 +58,7 @@ window in a private KWin session, never on a visible desktop. **Every run had a 
 | Player page against the original | 225 different pixels; the pointer starts at another place | → `d2df2b3` | `report-Reference.md` |
 | Every control of every menu page | UNVERIFIED | | |
 | Wide pictures 1280x720, 1720x720, 2096x590 and 1280x960: menu, briefing, film, mission 1 | PASS by looking at the pictures, headless | → `4c5baa0` | [docs/rendering-analysis.md](docs/rendering-analysis.md) |
+| All 11 missions at 1064x600, map edges on all sides; mission 11 also up to 1704x960 and 2120x888 | PASS by looking at the pictures, headless | → `65801c4` | `report-Viewport2.md` |
 
 ## Missions
 
@@ -63,16 +66,19 @@ Details: [docs/campaign-compatibility.md](docs/campaign-compatibility.md).
 
 | Mission | Starts | Goal page | Won | Lost | Saved and loaded | Commit |
 |---|---|---|---|---|---|---|
-| 1 | PASS | PASS | PASS, mission 2 opens and stays open after a restart | PASS, mission 2 stays closed | PASS | → `f750cde`; won and lost → `88c9220` |
-| 2 | PASS | PASS | UNVERIFIED: two attempts were lost, more are running | PASS, mission 3 stays closed | works, state only roughly compared | → `f750cde`; lost and saved → `88c9220` |
-| 3 to 11 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
+| 1 | PASS | PASS | PASS, mission 2 opens and stays open after a restart | PASS, mission 2 stays closed | PASS | won `8e28710`; lost → `88c9220` |
+| 2 | PASS | PASS | PASS, mission 3 opens and stays open after a restart | PASS, mission 3 stays closed | works, state only roughly compared | won `8e28710`; lost and saved → `88c9220` |
+| 3 | PASS | PASS | PASS, mission 4 opens, loads and runs | PASS, mission 4 stays closed | UNVERIFIED | won `8e28710`; lost → `493ce4d` |
+| 4 to 11 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
 
-"Starts" = about 20 seconds without orders, headless. Missions 3 to 11 were opened with a changed player file. That proves loading,
-not that the campaign can be played through.
+"Starts" = about 20 seconds without orders, headless. Missions 4 to 11 were opened with a changed player file. That proves
+loading, not that the campaign can be played through. Missions 1 to 3 were won one after the other by one player with ordinary orders.
 
 | Test | Result | Commit | Evidence |
 |---|---|---|---|
-| Script that wins mission 1 (`tests/saves/scripts/victory.txt`) | Won 3 of 4 finished runs. The reason for the lost one was not traced | → `ecaa750` | `Gameplay/play` |
+| Scripts that win missions 1, 2 and 3 with ordinary orders | PASS: 21 of 21, 5 of 5 and 5 of 5 runs, each ending at the same step with the same random number | → `493ce4d` | [docs/campaign-compatibility.md](docs/campaign-compatibility.md) |
+| The same as one campaign, `scripts/tests/campaign.sh` | PASS with default settings, and with native pointer and scenery repair: identical results, 4:3 picture | `8e28710`; second → `3a84db5` | `lead/evidence/camp.txt` |
+| Missions 1 to 3 played to an end in the original, for comparison | UNVERIFIED | | |
 | Mission 1 against the original, still pictures | 0.15 to 1.3 % different pixels; two runs of the original differ by 0.25 to 0.83 %. In three pictures examined closely only moving things differ | → `d2df2b3` | [docs/reference-baseline.md](docs/reference-baseline.md) |
 | Start of mission 3 against the original | Same scenery in the visible part | → `d2df2b3` | the same |
 
@@ -84,6 +90,7 @@ not that the campaign can be played through.
 | Saves of the original under Wine loaded here, and ours loaded there | PASS for loading, mission 1 only. Both programs show the same missing scenery | → `d2df2b3` | [docs/reference-baseline.md](docs/reference-baseline.md) |
 | Optional repair of missing scenery, two faulty saves | PASS: roof and bench visible | → `d2df2b3` | `lead/evidence/scen.txt` |
 | F3 in a mission | Looks for `save0.x13`, does not find it, the mission goes on | → `c14c6bf` | `lead/run/f3.log` |
+| Player progress after victories and restarts, missions 1 to 3 | PASS | → `493ce4d` | [docs/campaign-compatibility.md](docs/campaign-compatibility.md) |
 | Saves in fights and during events, missions 3 to 11, saves made on Windows | UNVERIFIED | | |
 
 ## Input, display, sound, films
@@ -91,13 +98,24 @@ not that the campaign can be played through.
 | Test | Result | Commit | Evidence |
 |---|---|---|---|
 | Selection by click and box, order, order menu, minimap jump, leader key, Space, Esc, scrolling by key and edge | PASS in mission 1, headless, by looking at the pictures | → `4c5baa0` | [docs/input-analysis.md](docs/input-analysis.md) |
-| Shift, Ctrl, Alt, double click, queued orders, `~`, comparison of the selected units with the original | UNVERIFIED | | |
+| Shift adds, Ctrl removes, Ctrl runs, Shift queues, Alt and digit joins | PASS after a repair: Shift and Ctrl had not worked before. Private window, compared with the memory of the game | → `65801c4` | `report-Viewport2.md` |
+| Key for selecting all units | PASS after a repair: it was never sent before. Takes at least 8 units, the same ones as a box around them, in a private window | → `65801c4` | the same |
+| Double click; comparison of the selected units with the original | UNVERIFIED | | |
+| Click, drag and order in a mission at desktop scale 1.5, after two resizes, in full screen and back, picture 800x600 | PASS: 27 of 27 | → `65801c4` | the same |
+| The same with a 1280x720 picture | UNVERIFIED: no complete run; two orders ended 43 pixels from the target | | the same |
+| Full screen on and off twice, focus loss, confinement and stuck keys in menu, film and mission | PASS: 72 of 72 at scale 1.5, 74 of 74 at scale 1 | → `65801c4` | the same |
+| Pointer drawn by the desktop, scales 1 and 1.5 | PASS: 5 of 5 each, up to 2 pixels off | → `65801c4` | the same |
+| Controller through a simulated joystick | PASS with the native pointer: 16 of 16. With the original pointer one check, removing by the right shoulder button, is UNVERIFIED | → `65801c4` | the same |
+| Real controller, Steam Deck | UNVERIFIED | | |
 | Pointer position with real pointer events, desktop scale 1, 1.25 and 1.5 | PASS: 36 of 36 points each, **main menu only**, private window | → `c14c6bf` | `lead/run/ri-*.txt` |
 | Mission 1 in a private window | PASS with OpenGL and with Vulkan (4:3) | OpenGL → `4b14241`, Vulkan → `d2df2b3` | `gl-play.png`, `ov.png` |
-| Resizing, full screen, focus loss, several monitors, visible desktop | UNVERIFIED | | |
+| Loss of the graphics device, simulated with a debugger, Vulkan and OpenGL | PASS: two forced failures, the third attempt worked, mission 1 went on | → `b6ff54b` | `lead/lostrun` |
+| Real loss of the graphics device with this version | UNVERIFIED; see the window run below | | |
+| Sizes up to 4K and 21:9 while playing, several monitors, real X11 session | UNVERIFIED | | |
+| **First session on a visible desktop**, 2026-12-24 01:52: 2560x1440, Vulkan, sound through PipeWire; intro, briefing and mission film opened, mission 1 ran | PASS as far as the log goes: exit code 0 after 36 seconds. The log does not say who played, and nobody has reported how it looked or sounded | build not recorded | log files of the program |
 | CD music against the disc | PASS for tracks 06 and 09: correlation 0.9999, level 100 %. Mixed output written to a file | → `88c9220` | [docs/audio-analysis.md](docs/audio-analysis.md) |
 | Click at the start of sounds | Fixed; tests for the mixer | `88c9220` | `tests/audio` |
-| Volume sliders of the game | PASS for CD music: level follows the slider and is remembered after a restart | → `ecaa750` | `lead/evidence/vol.txt` |
+| Volume sliders of the game (total, CD music) | PASS for CD music: level follows the slider and is remembered after a restart | → `ecaa750` | `lead/evidence/vol.txt` |
 | Listening to sound and music | UNVERIFIED: nobody has done it | | |
 | All 76 films of both discs through the decoder | PASS: the small FFmpeg build gives the same bytes as FFmpeg 9.1 | → `90f6b1a` | `report-Packaging.md` |
 | Films to their end inside the game, sound in step | UNVERIFIED | | |
@@ -110,7 +128,9 @@ not that the campaign can be played through.
 | Game speed slider, left end | PASS: 6.33 steps per second in both programs | → `ecaa750` | `lead/evidence/speed.txt` |
 | Game speed slider, right end | 38.3 here, 33.0 for the original on a busy machine; the slider was not quite at the end | → `ecaa750` | the same |
 | Same speed at different refresh rates | UNVERIFIED | | |
-| Long session | UNVERIFIED | | |
+| Two hours in a private window, mission 1, Vulkan | **FAIL**: ended after 65 minutes (00:44), when the graphics driver of the whole computer reset. The program could not start its graphics again and stopped. Recovery was added afterwards | → `10213bb` | `lead/evidence/long-window-samples.txt` |
+| Two hours without a window, mission 1 | **Running.** After 58 minutes: 235 MiB of own memory (200 MiB after one minute), 4 threads and 11 open files throughout | → `3a84db5` | `lead/evidence/long-headless-samples.txt` |
+| Processor time in long missions | Grows: a list in the original's own code gets longer. Reduced by 29 % over 16,600 steps, with the same simulation result | → `0d9e3ba` | [PERFORMANCE.md](PERFORMANCE.md) |
 
 ## Multiplayer
 
@@ -129,7 +149,11 @@ Details: [docs/multiplayer-compatibility.md](docs/multiplayer-compatibility.md).
 
 | Test | Result | Commit | Evidence |
 |---|---|---|---|
-| Container build with bubblewrap | PASS | image `0.1.0-dev.c14c6bf-dirty` | `dist/` |
-| Image in a clean Ubuntu 24.04 without Wine: launcher starts, BIN/CUE import, verification, mission 1, save, restart, load | PASS without window, graphics card and sound device | the same image | `build/smoke-test` |
-| Image of a clean commit | UNVERIFIED: none built. Changes after about 22:11 are not in the tested image | | |
-| podman, docker, glibc 2.38, other distributions, upgrade from an older image | UNVERIFIED | | |
+| Container build with bubblewrap from a clean commit | PASS | image `3a84db5` | `dist/` |
+| Clean Ubuntu 24.04 without Wine: USA BIN/CUE import, verification, mission 1, save, restart, load | PASS without window, graphics card and sound device | image `3a84db5` | `report-Packaging-final.md` |
+| Missions 1 to 3 won there with the image and the game it had imported | PASS: same steps and random numbers as on this computer | image `3a84db5` | the same |
+| Upgrade: import and save with image `90f4697`, then play with `3a84db5` | PASS: no new import, player file and save unchanged | image `3a84db5` | the same |
+| European CUE and RIP ZIP: data imported, start refused | PASS | image `3a84db5` | the same |
+| Running game without Wine: process, open files, loaded libraries | PASS: no child process and no part of Wine | → `3a84db5` | `Research/no-wine.txt` |
+| Recovery after a lost graphics device (`b6ff54b`) in an image | UNVERIFIED: newer than the image | | |
+| podman, docker, glibc 2.38, other distributions, image in a window | UNVERIFIED | | |

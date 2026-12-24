@@ -3,10 +3,10 @@
 Runs your own copy of *Hooligans: Storm Over Europe* (2002) on 64-bit Linux without Wine or Proton. The original program
 runs directly on the CPU; the Windows functions it needs are replaced by native ones.
 
-**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Mission 1 was
-won and lost in tests; the other ten start and run, but nobody has completed them here. Nobody has listened to the sound yet, and
-multiplayer was only tried between two programs on one computer. Everything ran on a single computer with an NVIDIA card. Expect
-problems, and read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
+**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Missions 1 to 3 were
+won in tests; the other eight start and run, but nobody has completed them here. There was one short session on a real desktop, and nobody
+has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
+used. A test in a window failed after 65 minutes when the graphics driver crashed, so save often. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
 ## What you need
 
@@ -37,7 +37,8 @@ cd build/linux-release/src/app
 ```
 
 The game and your saves are kept in `~/.local/share/hooligans-native`, settings in `~/.config/hooligans-native`. `--help` lists all
-options. F10 shows measurements, F11 switches full screen, F12 saves a picture.
+options. F10 shows measurements, F11 or Alt+Enter switches full screen, F12 saves a picture. A controller can be switched on in the
+launcher; its keys are in [docs/input-analysis.md](docs/input-analysis.md).
 
 More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.md); making an AppImage:
 [docs/packaging.md](docs/packaging.md).
@@ -49,7 +50,7 @@ More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.
   Menus and films stay centred.
 
 Both keep rules, speed and saves as they are. The game draws 12 pictures per second in a mission, as the original does; a fast screen does
-not change that.
+not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.
 
 ## Documentation
 

@@ -55,5 +55,5 @@ Command: `--benchmark` with `scripts/tests/benchmark-mission.txt`, 20 to 30 seco
 | Processor time in the menu and in the background; the original on the same machine | unverified |
 | Input to game, input to picture | unverified |
 | Start to menu, loading time per mission | unverified |
-| Memory, handles and threads over two hours | unverified |
+| Memory, handles and threads over two hours | in a window: failed after 65 minutes, see above; without a window: running, samples in [TEST_RESULTS.md](TEST_RESULTS.md) |
 | Number of surfaces in a mission | unverified; expected to be thousands, see [docs/external-research.md](docs/external-research.md) |

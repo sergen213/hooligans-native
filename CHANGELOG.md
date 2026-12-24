@@ -15,4 +15,13 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - The game's own sliders for total volume and CD music work and are remembered.
 - Fixed: a short click at the start of sounds when the effects volume was lowered.
 - Fixed: empty menus with an installed copy that has no `XIIIHooligans.ini`.
-- AppImage from a container build.
+- The game speed slider works as in the original.
+- Controllers: the right stick moves the pointer, the left stick scrolls the map. Tested with a simulated controller only.
+- If the graphics driver fails, the game pauses and tries to continue, instead of closing.
+- Checking the installation also lists files that do not belong to the game. Your own badges and levels are fine.
+- When only the European or a RIP copy is imported, the message says why it cannot start and what is missing.
+- Long missions need less processor time, but still get slower after an hour.
+- Fixed: Shift and Ctrl with the mouse now add, remove, queue and run. The key left of 1 selects all units.
+- Fixed: Alt+Tab and Alt+Enter no longer end a film.
+- Fixed: the map no longer keeps scrolling after you leave the window.
+- AppImage from a container build. A newer one keeps your imported game and saves.
