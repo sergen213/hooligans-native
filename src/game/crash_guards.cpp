@@ -1,12 +1,59 @@
 #include "game/crash_guards.h"
 #include "game/patch_set.h"
+#include <cstring>
 
 namespace hgn::game {
+namespace {
+using namespace guest;
+constexpr addr kCopyEnd = 0x480ad9;
+// A plan of the computer opponent owns its list of targets or borrows it (0x52, bit 0). The original copies plans with a borrowed
+// list (0x480a20). When the owner is deleted first, the next planning round reads freed memory (0x47b554) and may crash. Here every
+// copy gets a list of its own, made by the game's functions in the way 0x47b190 does it, and the game deletes it with the plan.
+uint32_t own_targets(uint32_t plan) {
+    const addr from = ref<addr>(plan + 0x5e);
+    if (!from) return 0;
+    const auto game = [](addr a) { return mapped("hooligans", a); };
+    const addr list = call(game(0x49d240), {0x24});             // operator new
+    if (!list) return 0;
+    thiscall(game(0x466c30), list, {0});
+    for (int32_t i = 0; i < ref<int32_t>(from + 0x1c); ++i) {
+        const uint32_t target = ref<uint32_t>(ref<addr>(from + 0x14) + uint32_t(i) * 4);
+        if (thiscall(game(0x448430), list + 8, {list + 0x14, list + 0x18, list + 0x1c, ref<uint32_t>(list + 0x1c) + 1, ref<uint32_t>(list + 0x20), 4}) & 0xff)
+            ref<uint32_t>(ref<addr>(list + 0x14) + ref<uint32_t>(list + 0x1c) * 4 - 4) = target;
+    }
+    ref<addr>(plan + 0x5e) = list;
+    ref<uint32_t>(plan + 0x52) |= 1;
+    return 0;
+}
+// The copy function counts its calls at the end, with the new plan in esi. The load of that counter becomes a call of this.
+addr own_targets_code() {
+    const addr a = alloc_pages(0x1000, true), counter = mapped("hooligans", 0x547f34);
+    if (!a) return 0;
+    uint8_t* p = ptr<uint8_t>(a);
+    *p++ = 0x60; *p++ = 0x56;                                   // pushad; push esi
+    *p++ = 0xe8; const uint32_t to = stdcall_thunk<own_targets>("own_targets") - (a + 7); std::memcpy(p, &to, 4); p += 4;
+    *p++ = 0x61;                                                // popad
+    *p++ = 0xa1; std::memcpy(p, &counter, 4); p += 4;           // mov eax, [counter]
+    *p = 0xc3;
+    return a;
+}
+bool install_target_lists() { // the place has been checked
+    const addr site = mapped("hooligans", kCopyEnd);
+    const addr code = own_targets_code();
+    if (!code) return false;
+    const uint32_t rel = code - (site + 5);
+    uint8_t* p = ptr<uint8_t>(site);
+    p[0] = 0xe8; std::memcpy(p + 1, &rel, 4);
+    return true;
+}
+} // namespace
+
 // The arrows in the panel of a shop act a moment after the click and then look for the panel that is open. When the player has
 // selected something else meanwhile, there is no shop, and the original reads from address 4 (0x40efbb, 0x40f01b). With the check,
 // the late click does nothing.
 bool install_crash_guards() {
-    return apply("the guard for late clicks in shops", {
+    const bool known = apply("the crash guards", {
+        {"hooligans", kCopyEnd, {0xa1, 0x34, 0x7f, 0x54, 0x00}, {}},
         {"hooligans", 0x40efac,
             {0x8b, 0xc8, 0x8a, 0x86, 0x40, 0x01, 0x00, 0x00, 0x83, 0xc4, 0x14, 0x84, 0xc0, 0x74, 0x0c, 0x8b, 0x51, 0x04,
              0x42, 0x52, 0xe8, 0x9b, 0x09, 0x00, 0x00, 0x5e, 0xc3, 0x8b, 0x41, 0x04, 0x48, 0x50, 0xe8, 0x8f, 0x09, 0x00,
@@ -21,5 +68,6 @@ bool install_crash_guards() {
             {0x83, 0xc4, 0x14, 0x85, 0xc0, 0x74, 0x2e, 0x89, 0xc1, 0x8b, 0x41, 0x04, 0x80, 0xbe, 0x40, 0x01, 0x00, 0x00,
              0x00, 0x74, 0x02, 0x40, 0x40, 0x48, 0x50, 0xe8, 0x36, 0x09, 0x00, 0x00, 0xc6, 0x86, 0x41, 0x01, 0x00, 0x00,
              0x01, 0x5e, 0xc3, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}}});
+    return known && install_target_lists();
 }
 } // namespace hgn::game
