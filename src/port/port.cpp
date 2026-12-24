@@ -167,7 +167,7 @@ void install(std::span<const Binding> table, Mode mode) {
     const char* const only = std::getenv("HGN_PORT_ONLY");
     const std::string list = only ? "," + std::string(only) + "," : "";
     for (const Binding& b : table) {
-        if (only && list.find("," + std::string(b.name) + ",") == std::string::npos) continue;
+        if (only && !b.library && list.find("," + std::string(b.name) + ",") == std::string::npos) continue; // both sides need the same library
         const addr where = place(b.module, b.at);
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
         if (g_bound.contains(where)) { log::error(log::Cat::Compat, "{}: {:#x} is bound twice", b.name, b.at); continue; }

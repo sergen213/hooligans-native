@@ -3,6 +3,7 @@
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <gtest/gtest.h>
@@ -141,6 +142,20 @@ TEST_F(Compare, BindingTwiceKeepsTheFirst) {
     const port::Binding b[] = {port::bind<&add>(nullptr, f, "first"), port::bind<&add_wrong_result>(nullptr, f, "second")};
     port::install(b, port::Mode::Native);
     on_guest([&] { EXPECT_EQ(thiscall(f, object, {5}), 5u); });
+}
+
+TEST_F(Compare, SelectionKeepsLibraryFunctions) {
+    const addr chosen = adder(), left_out = adder(), library = adder(), object = alloc(64);
+    const port::Binding b[] = {port::bind<&add_wrong_result>(nullptr, chosen, "chosen"), port::bind<&add_wrong_result>(nullptr, left_out, "left out"),
+                               port::bind_library<&add_wrong_result, Convention::Thiscall>(nullptr, library, "library")};
+    setenv("HGN_PORT_ONLY", "chosen", 1);
+    port::install(b, port::Mode::Native);
+    unsetenv("HGN_PORT_ONLY");
+    on_guest([&] {
+        EXPECT_EQ(thiscall(chosen, object, {1}), 2u);     // replaced: one more than the value
+        EXPECT_EQ(thiscall(left_out, object, {1}), 2u);   // original
+        EXPECT_EQ(thiscall(library, object, {1}), 4u);
+    });
 }
 
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }

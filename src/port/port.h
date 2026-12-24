@@ -5,7 +5,7 @@
 // the running game call them. In check mode both versions run from the same state and everything they changed is compared.
 //
 //   HGN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
-//   HGN_PORT_ONLY=name,name          only these functions
+//   HGN_PORT_ONLY=name,name          only these functions, and all library functions
 //   HGN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
 #include "runtime/guest.h"
 #include <new>
