@@ -11,6 +11,7 @@ enum class Page {
     Players = 11, Season = 12, Won = 13, Lost = 14, Riot = 15, Create = 16, CreateReady = 17, Hosting = 18, Browse = 19, BrowseReady = 20, Joined = 21,
     Disconnected = 22, AddAddress = 23, DisconnectedInGame = 24, Options = 25,
 };
+// Level files can start with any value; it counts when the mission ends.
 enum class Outcome { Lost = 0, Won = 1, Open = 2, Neutral = 3 };
 struct PlayerState { int id = 0, money = 0, units = 0, leaders = 0; Outcome outcome = Outcome::Open; };
 struct GameState {
@@ -22,8 +23,8 @@ struct GameState {
     bool campaign = false, hosting = false, joined = false;
     bool waiting = false;           // for the orders of another computer
     int player = 0;                 // own number: 1, 2, 4 or 5; 3 is the police
-    std::string level;              // "Level1"
-    int frame = 0;                  // steps of the simulation since the mission began; goes on after loading
+    std::string level;              // "Level1"; empty in a match for two or more
+    int frame = 0;                  // steps of the simulation; the level file sets the start, a save goes on where it was
     int ticks = 0;                  // steps since the program started
     int things = 0;                 // people, vehicles, buildings and scenery
     int compute_ms = 0, picture_ms = 0; // last step of the simulation; last whole tick

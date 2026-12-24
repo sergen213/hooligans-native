@@ -1,0 +1,43 @@
+# Mission, save, go on, load again: the last "state" must show the frame, the units and the money of the second one.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 214
+wait_page 12 10
+wait 1000
+click 512 438
+wait 2500
+click 512 438
+wait 4000
+key Escape
+wait_mission 60
+wait 15000
+key Escape
+wait_page 8 10
+state
+wait 500
+click 230 276
+wait_page 10 10
+wait 1000
+text ROUND TRIP
+wait 300
+key Return
+wait_mission 20
+wait 10000
+key Escape
+wait_page 8 10
+state
+wait 500
+click 230 339
+wait_page 9 10
+wait 1000
+click 510 148
+wait 800
+shot load.png
+click 505 440
+wait 1500
+wait_mission 30
+state
+shot loaded.png
+quit

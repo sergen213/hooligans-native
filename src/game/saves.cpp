@@ -131,7 +131,6 @@ bool parse_heading(std::string_view data, SaveInfo& info) {
     SaveTime& t = info.saved;
     t.year = r.le16(); t.month = r.u8(); t.day = r.u8(); r.u8(); t.hour = r.u8(); t.minute = r.u8(); t.second = r.u8(); r.le16();
     if (!r.ok || r.at != data.size()) { info.problem = "damaged heading"; return false; }
-    if (info.level.empty()) { info.problem = "no level name"; return false; }
     if (space == camera.npos || !number(camera.substr(0, space), info.camera_x) || !number(camera.substr(space + 1), info.camera_y)) { info.problem = "damaged map position"; return false; }
     if (t.month < 1 || t.month > 12 || t.day < 1 || t.day > 31 || t.hour > 23 || t.minute > 59 || t.second > 60) { info.problem = "damaged date"; return false; }
     return true;

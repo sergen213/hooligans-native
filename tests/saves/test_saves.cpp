@@ -60,6 +60,14 @@ TEST_F(Saves, EveryCutIsNoticed) {
     }
 }
 
+// In a match for several players the game writes no level name.
+TEST_F(Saves, AcceptsAnEmptyLevelName) {
+    const auto head = heading();
+    const auto s = read_save(put("m.x13", pack({{"logix", object("CLogic")}, {"MasterMind", object("HBMasterMind")}, {"save", head.substr(6)}})));
+    EXPECT_TRUE(s.complete) << s.problem;
+    EXPECT_TRUE(s.level.empty());
+}
+
 TEST_F(Saves, FindsDamage) {
     std::string why;
     EXPECT_FALSE(save_complete(dir / "missing.x13", why));

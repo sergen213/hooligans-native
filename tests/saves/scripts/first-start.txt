@@ -1,0 +1,7 @@
+# Run this once per set of XDG folders: accepts the player that the game proposes, so that the other scripts find one.
+wait_page 11 60
+wait 1500
+click 512 438
+wait_page 5 10
+wait 1000
+quit

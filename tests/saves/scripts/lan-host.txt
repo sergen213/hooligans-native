@@ -1,0 +1,33 @@
+# Host of a match on map 2 for two programs on one computer. Start both at the same time, each with its own XDG folders, in a
+# private network so that nothing reaches the real one:
+#   unshare -Urn sh -c 'ip link set lo up; ip link add d0 type dummy; ip addr add 10.9.0.1/24 brd + dev d0;
+#     ip link set d0 up; ip route add default dev d0; HOST & GUEST & wait'
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 276
+wait_page 15 10
+wait 1000
+click 393 128
+wait_page 16 10
+wait 1500
+click 470 238
+wait_page 17 10
+wait 800
+click 512 438
+wait_page 18 10
+wait 25000
+shot lobby.png
+click 558 301
+wait_mission 60
+wait 5000
+drag 100 40 760 470 600
+wait 800
+click 300 200 right
+wait_frame 500 60
+state
+wait_frame 700 60
+state
+shot match.png
+quit

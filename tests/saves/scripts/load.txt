@@ -1,0 +1,18 @@
+# In a new process after save.txt: loads the first save from the main menu.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 339
+wait_page 9 10
+wait 1500
+click 510 148
+wait 800
+click 505 440
+wait_mission 60
+wait_frame 1 60
+state
+wait 10000
+shot loaded.png
+state
+quit

@@ -16,7 +16,7 @@ struct SaveInfo {
     std::filesystem::path file;
     uint64_t size = 0;
     int profile = -1, number = -1;  // from the name SaveNNNMMM.x13; -1 for other names
-    std::string level, title;       // UTF-8; level is "Level1" and so on, title is what the player typed
+    std::string level, title;       // UTF-8; level is "Level1" and so on, empty in saves of a match for two or more; title is typed by the player
     int mission = -1;               // index of the selected mission, 0 to 10
     int camera_x = 0, camera_y = 0; // map pixels
     SaveTime saved;

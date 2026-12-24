@@ -1,0 +1,30 @@
+# Loads the mission that is selected on the campaign page (the newest open one) and lets it run for 20 seconds.
+# All scripts here: 800x600, run first-start.txt before them, start with --headless --script. Pages: src/game/state.h.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 214
+wait_page 12 10
+wait 1000
+# Other missions, when they are open: click the point on the map first.
+#  1: 514 185   2: 477 219   3: 477 193   4: 470 181   5: 509 194   6: 526 219
+#  7: 543 271   8: 483 254   9: 447 279  10: 470 161  11: 532 207
+shot season.png
+click 512 438
+wait 2500
+shot briefing.png
+click 512 438
+wait 4000
+key Escape
+wait_mission 60
+wait_frame 1 60
+state
+wait 20000
+shot mission.png
+state
+key Escape
+wait_page 8 10
+wait 500
+shot goals.png
+quit

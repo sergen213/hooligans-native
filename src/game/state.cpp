@@ -94,7 +94,7 @@ std::vector<std::string> describe(const GameState& s) {
     if (!s.known) return {"game state: unknown files or not started"};
     std::vector<std::string> out{std::format("page {} | mission {} of {} open | tick {} ({} ms)", page_name(s.page), s.mission + 1, s.unlocked + 1, s.ticks, s.picture_ms)};
     if (!s.in_mission) return out;
-    out.push_back(std::format("{}{} | frame {} | {} things | simulation {} ms{}", s.level, s.hosting ? " (host)" : s.joined ? " (guest)" : "", s.frame, s.things, s.compute_ms, s.waiting ? " | WAITING FOR ORDERS" : s.running ? "" : " | paused"));
+    out.push_back(std::format("{}{} | frame {} | {} things | random {} | simulation {} ms{}", s.level.empty() ? "match" : s.level, s.hosting ? " (host)" : s.joined ? " (guest)" : "", s.frame, s.things, s.random, s.compute_ms, s.waiting ? " | WAITING FOR ORDERS" : s.running ? "" : " | paused"));
     for (const auto& p : s.players)
         out.push_back(std::format("player {}{}: {} units, {} leaders, {} money{}", p.id, p.id == s.player ? " (you)" : p.id == 3 ? " (police)" : "", p.units, p.leaders, p.money, p.outcome == Outcome::Won ? ", won" : p.outcome == Outcome::Lost ? ", lost" : ""));
     return out;
