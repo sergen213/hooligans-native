@@ -58,10 +58,10 @@ int main(int argc, char** argv) {
     if (!cl.error.empty()) { std::cerr << cl.error << "\nTry --help.\n"; return 2; }
     if (cl.help) { std::cout << app::kHelp; return 0; }
     if (cl.version) { std::cout << "hooligans-native " HGN_VERSION "\n"; return 0; }
-    // The launcher reads the same directories; everything else it takes from the configuration file.
+    // The launcher reads the same directories and the language; everything else it takes from the configuration file.
     std::vector<std::string> dirs;
     for (int i = 1; i + 1 < argc; ++i)
-        if (const std::string_view a = argv[i]; a == "--config-dir" || a == "--data-dir") { dirs.emplace_back(a); dirs.emplace_back(argv[i + 1]); }
+        if (const std::string_view a = argv[i]; a == "--config-dir" || a == "--data-dir" || a == "--language") { dirs.emplace_back(a); dirs.emplace_back(argv[i + 1]); }
     if (cl.launcher) { dirs.insert(dirs.begin(), "--launcher"); run_launcher(dirs); return fail("The launcher is not installed next to hooligans-native.", true); }
 
     if (settings.game_dir.empty())

@@ -65,7 +65,6 @@ private:
     void move_guest(double x, double y);
     void button(win32::Button, bool down);
     void pad_update(double dt);
-    void update_scroll();
     void set_fullscreen(bool);
 
     Settings settings_;

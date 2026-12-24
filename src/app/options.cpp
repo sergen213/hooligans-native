@@ -15,6 +15,7 @@ Start
   --config-dir DIR              settings (default $XDG_CONFIG_HOME/hooligans-native)
   --classic | --enhanced        original look, or modern presentation
   --safe-mode                   OpenGL, windowed, original look; ignores the display settings
+  --language auto|en|de|tr      language of the launcher, kept for the next start; the game has the language of its disc
 
 Display
   --renderer auto|vulkan|opengl
@@ -84,6 +85,11 @@ CommandLine parse(int argc, char** argv, Paths& paths, Settings& s) {
         else if (a == "--classic") s.apply_classic();
         else if (a == "--enhanced") s.apply_enhanced();
         else if (a == "--safe-mode") c.safe_mode = true;
+        else if (a == "--language") {
+            const auto v = value(i);
+            if (v == "auto") s.launcher_language.clear(); else if (v == "en" || v == "de" || v == "tr") s.launcher_language = v;
+            else if (c.error.empty()) c.error = "unknown language: " + v;
+        }
         else if (a == "--renderer") {
             const auto v = value(i);
             if (v == "auto") s.renderer = Backend::Auto; else if (v == "vulkan") s.renderer = Backend::Vulkan; else if (v == "opengl") s.renderer = Backend::OpenGL;

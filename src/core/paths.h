@@ -6,7 +6,7 @@
 namespace hgn {
 // XDG locations; environment overrides win, then the documented fallbacks.
 struct Paths {
-    std::filesystem::path data;   // $XDG_DATA_HOME/hooligans-native   (imported game, saves, art packs)
+    std::filesystem::path data;   // $XDG_DATA_HOME/hooligans-native   (imported game, saves)
     std::filesystem::path config; // $XDG_CONFIG_HOME/hooligans-native
     std::filesystem::path cache;  // $XDG_CACHE_HOME/hooligans-native
     std::filesystem::path state;  // $XDG_STATE_HOME/hooligans-native  (logs, diagnostics)

@@ -3,7 +3,7 @@
 #include <algorithm>
 
 namespace hgn::app {
-namespace { constexpr int kW = 400, kH = 200; }
+namespace { constexpr int kW = 640, kH = 220; }
 Overlay::~Overlay() { SDL_DestroyRenderer(renderer_); SDL_DestroySurface(surface_); }
 void Overlay::release(Canvas& c) { if (texture_) c.destroy_texture(texture_); texture_ = 0; }
 void Overlay::update(Canvas& canvas, const std::vector<std::string>& lines, const std::vector<float>& ms) {

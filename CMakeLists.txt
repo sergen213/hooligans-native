@@ -5,6 +5,7 @@ project(hooligans_native VERSION 0.1.0
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # no modules here, and Ninja 1.13.2 can abort while scanning
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # The guest image is mapped at its fixed base 0x400000, so the host must never live there.

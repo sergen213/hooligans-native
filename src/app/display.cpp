@@ -4,6 +4,7 @@
 #include "core/log.h"
 #include "formats/png.h"
 #include "game/game.h"
+#include "game/state.h"
 #include "runtime/guest.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -177,6 +178,7 @@ void Display::draw() {
             std::format("window {}x{}  view {}x{}  scale {:.3f}", win_w_, win_h_, l.view_w, l.view_h, l.scale),
             std::format("mouse {:.0f},{:.0f}  tick rate {:.1f}/s", guest_x_, guest_y_, game::rates().ticks),
             std::format("draws {}  upload {} KiB  textures {} MiB", s.draws, s.uploaded_bytes / 1024, s.texture_bytes >> 20)};
+        for (auto& line : game::describe(game::read_state())) lines.push_back(std::move(line));
         overlay_.update(*canvas_, lines, iv);
         quads.push_back(overlay_.quad(std::max(1.0, std::round(win_h_ / 900.0))));
     }
@@ -199,7 +201,6 @@ void Display::button(win32::Button b, bool down) {
     log::debug(log::Cat::Input, "button {} {} at {:.1f},{:.1f}", int(b), down ? "down" : "up", guest_x_, guest_y_);
     win32::post_mouse_button(b, down, int(guest_x_), int(guest_y_));
 }
-void Display::update_scroll() {}
 void Display::set_fullscreen(bool on) {
     if (on && settings_.window_mode != WindowMode::Fullscreen) SDL_SetWindowFullscreenMode(window_, nullptr);
     SDL_SetWindowFullscreen(window_, on);
@@ -334,7 +335,6 @@ void Display::run(const std::function<bool()>& keep_going, bool uncapped) {
                 else handle(e);
             } while (SDL_PollEvent(&e));
         } else if (overlay_on_) dirty_ = true;
-        update_scroll();
         std::vector<std::function<void()>> todo;
         { std::lock_guard l(tasks_mutex_); todo.swap(tasks_); }
         for (auto& f : todo) f();
