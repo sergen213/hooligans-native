@@ -110,6 +110,7 @@ struct XIIIFileStream : XIIIStream {
     uint32_t file_mode, open_mode, share_mode, system_error;
 
     addr get_handle() { return port::virtual_call<addr>(this, kGetHandle); }
+    addr fetch_handle() { get_handle(); return handle; } // opens the file when that has not happened yet
     addr open_compound(addr archive) { return port::virtual_call<addr>(this, kOpenCompound, archive); }
     bool open(const char* file, uint32_t file_mode, uint32_t open_mode, uint32_t share_mode, uint32_t granularity, uint32_t limit);
     bool open_for_reading(const char* file, uint32_t granularity, uint32_t limit);

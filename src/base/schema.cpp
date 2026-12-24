@@ -7,12 +7,13 @@
 
 namespace hgn::base {
 namespace {
-struct ClassRow { addr setup, object, table; uint32_t version; addr name, base; };
+struct ClassRow { addr setup, object, table; uint32_t version; const char *name, *base; };
 struct PropertyRow {
     addr setup, object, table;
     uint32_t since;
     PropertyType type;
-    addr type_name, name, load;
+    const char *type_name, *name;
+    addr load;
     uint32_t load_slot;
     addr save;
     uint32_t save_slot;
@@ -23,13 +24,27 @@ struct PairRow { addr at, other; };
 template <const Library& L> struct Schema;
 #include "base/schema_table.inc"
 
+} // namespace
+// Original code and ours use the same registry, so its names are the texts in the data of the original module. Each is there once,
+// at a multiple of four. Short ones can look like a number: a name comes behind another text.
+addr text_of_module(const Library& library, std::string_view text) {
+    const guest::Module& m = *guest::find_module(library.module);
+    const std::string_view image(guest::ptr<const char>(m.base), m.size), wanted(text.data(), text.size() + 1);
+    for (size_t at = library.texts - m.preferred; (at = image.find(wanted, at)) != image.npos; ++at) {
+        if (at % 4 || image[at - 1]) continue;
+        const size_t before = image.find_last_not_of('\0', at - 1);
+        if (before + 8 >= at && image[before] >= ' ') return m.base + addr(at);
+    }
+    return 0;
+}
+namespace {
 template <const Library& L, size_t I> void register_class() {
     static constexpr ClassRow row = Schema<L>::classes[I];
     Class* const c = construct_class(L, guest::ptr<Class>(L.at(row.object)));
     c->table = L.at(row.table);
     c->version = row.version;
-    c->name.value = L.at(row.name);
-    c->base_name.value = L.at(row.base);
+    c->name.value = text_of_module(L, row.name);
+    c->base_name.value = text_of_module(L, row.base);
 }
 template <const Library& L, size_t I> void register_property() {
     static constexpr PropertyRow row = Schema<L>::properties[I];
@@ -37,8 +52,8 @@ template <const Library& L, size_t I> void register_property() {
     p->table = L.at(row.table);
     p->since = row.since;
     p->type = row.type;
-    p->type_name.value = L.at(row.type_name);
-    p->name.value = L.at(row.name);
+    p->type_name.value = text_of_module(L, row.type_name);
+    p->name.value = text_of_module(L, row.name);
 }
 // Both functions of a property ask the object, which knows where the member is. `Part` is the offset of the base class with the member.
 template <uint32_t Since, uint32_t Slot, uint32_t Part> bool transfer(Property*, XIIIStream* stream, uint8_t* object) {

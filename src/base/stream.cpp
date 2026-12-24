@@ -1,5 +1,6 @@
 #include "base/stream.h"
 #include "base/debug.h"
+#include "base/platform.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -296,21 +297,6 @@ uint32_t XIIIMemoryStream::Own::set_growth(XIIIMemoryStream* stream, uint32_t gr
 }
 
 // ---- files ---------------------------------------------------------------------------------------------
-namespace {
-constexpr auto kCdecl = port::Convention::Cdecl;
-constexpr port::Original<bool(addr)> kCloseFile{"xiiigame", 0x1001ca90, kCdecl}, kFlushFile{"xiiigame", 0x1001cb40, kCdecl};
-constexpr port::Original<uint32_t()> kGetFileError{"xiiigame", 0x1001cb60, kCdecl};
-constexpr port::Original<addr(const char*, uint32_t, uint32_t, uint32_t)> kOpenFile{"xiiigame", 0x1001c990, kCdecl};
-constexpr port::Original<bool(addr, void*, uint32_t, uint32_t*)> kReadFile{"xiiigame", 0x1001cab0, kCdecl};
-constexpr port::Original<bool(addr, const void*, uint32_t, uint32_t*)> kWriteFile{"xiiigame", 0x1001caf0, kCdecl};
-constexpr port::Original<int32_t(addr, int32_t, SeekFrom)> kSeekFile{"xiiigame", 0x1001cb20, kCdecl};
-constexpr port::Original<addr(addr)> kGetCompoundFile{"xiiigame", 0x1001c790, kCdecl};
-constexpr port::Original<addr()> kGetCompound{"xiiigame", 0x1001a580, kCdecl};
-constexpr port::Original<addr(addr, const char*, int32_t*, uint32_t*)> kLookupCompound{"xiiigame", 0x1001b170, kCdecl};
-constexpr port::Original<bool(const char*, uint32_t, char*)> kRelativeFileName{"xiiigame", 0x10017d20, kCdecl};
-constexpr port::Original<bool(uint32_t, const char*, uint32_t, char*)> kAbsoluteFileName{"xiiigame", 0x10017bf0, kCdecl};
-} // namespace
-
 XIIIFileStream* construct_file_stream(XIIIFileStream* stream) {
     construct_stream(stream);
     stream->table = kProgram.at(0x4f3c3c);
@@ -328,27 +314,27 @@ bool XIIIFileStream::open(const char* file, uint32_t file_mode_, uint32_t open_m
 }
 bool XIIIFileStream::open_for_reading(const char* file, uint32_t granularity_, uint32_t limit_) { return open(file, 2, 2, 0, granularity_, limit_); }
 void XIIIFileStream::Own::do_free(XIIIFileStream* stream) {
-    if (!stream->compound) kCloseFile(stream->handle);
+    if (!stream->compound) platform::close_file(stream->handle);
     stream->compound = stream->handle = 0;
     XIIINode::Own::do_free(stream);
 }
-void XIIIFileStream::Own::catch_error(XIIIFileStream* stream) { stream->system_error = kGetFileError(); }
+void XIIIFileStream::Own::catch_error(XIIIFileStream* stream) { stream->system_error = platform::get_file_error(); }
 void XIIIFileStream::Own::dump_error(XIIIFileStream* stream) { debug(", Error={:X}", stream->system_error); }
 bool XIIIFileStream::Own::do_open(XIIIFileStream* stream) {
     if (stream->compound) return true;
-    const addr handle = kOpenFile(stream->name.get(), stream->file_mode, stream->open_mode, stream->share_mode);
+    const addr handle = platform::open_file(stream->name.get(), stream->file_mode, stream->open_mode, stream->share_mode);
     return port::virtual_call<addr>(stream, kSetHandle, handle) != 0;
 }
 bool XIIIFileStream::Own::do_close(XIIIFileStream* stream) {
     if (stream->compound) stream->compound = 0;
-    else if (stream->handle && !kCloseFile(stream->handle)) return false;
+    else if (stream->handle && !platform::close_file(stream->handle)) return false;
     stream->handle = 0;
     return true;
 }
-bool XIIIFileStream::Own::do_read(XIIIFileStream* stream, void* buffer, uint32_t size, uint32_t* done) { return kReadFile(stream->get_handle(), buffer, size, done); }
-bool XIIIFileStream::Own::do_write(XIIIFileStream* stream, const void* buffer, uint32_t size, uint32_t* done) { return kWriteFile(stream->get_handle(), buffer, size, done); }
-int32_t XIIIFileStream::Own::do_seek(XIIIFileStream* stream, int32_t distance, SeekFrom from) { return kSeekFile(stream->get_handle(), distance, from); }
-bool XIIIFileStream::Own::do_flush(XIIIFileStream* stream) { return kFlushFile(stream->get_handle()); }
+bool XIIIFileStream::Own::do_read(XIIIFileStream* stream, void* buffer, uint32_t size, uint32_t* done) { return platform::read_file(stream->get_handle(), buffer, size, done); }
+bool XIIIFileStream::Own::do_write(XIIIFileStream* stream, const void* buffer, uint32_t size, uint32_t* done) { return platform::write_file(stream->get_handle(), buffer, size, done); }
+int32_t XIIIFileStream::Own::do_seek(XIIIFileStream* stream, int32_t distance, SeekFrom from) { return platform::seek_file(stream->get_handle(), distance, uint32_t(from)); }
+bool XIIIFileStream::Own::do_flush(XIIIFileStream* stream) { return platform::flush_file(stream->get_handle()); }
 namespace {
 uint32_t set_while_closed(XIIIFileStream* stream, uint32_t XIIIFileStream::* member, uint32_t value) {
     if (!stream->is_open) stream->*member = value;
@@ -360,12 +346,12 @@ uint32_t XIIIFileStream::Own::set_file_mode(XIIIFileStream* s, uint32_t mode) { 
 uint32_t XIIIFileStream::Own::set_open_mode(XIIIFileStream* s, uint32_t mode) { return set_while_closed(s, &XIIIFileStream::open_mode, mode); }
 uint32_t XIIIFileStream::Own::set_share_mode(XIIIFileStream* s, uint32_t mode) { return set_while_closed(s, &XIIIFileStream::share_mode, mode); }
 addr XIIIFileStream::Own::get_handle(XIIIFileStream* stream) {
-    if (stream->compound) stream->handle = kGetCompoundFile(stream->compound);
+    if (stream->compound) stream->handle = platform::get_compound_file(stream->compound);
     return stream->handle;
 }
 addr XIIIFileStream::Own::open_compound(XIIIFileStream* stream, addr archive) {
     stream->close();
-    if (archive && (stream->handle = kGetCompoundFile(archive)) != 0) {
+    if (archive && (stream->handle = platform::get_compound_file(archive)) != 0) {
         stream->compound = archive;
         if (!static_cast<XIIIStream*>(stream)->open(0, 0)) stream->handle = stream->compound = 0;
     }
@@ -379,14 +365,14 @@ XIIIObject* load_object_file(uint32_t folder, const char* file, uint32_t base_fo
     construct_file_stream(stream);
     Temporary<std::array<char, 260>> path;
     XIIIObject* object = nullptr;
-    if (stream->open_compound(kGetCompound()) && kRelativeFileName(file, base_folder, path->data())) {
+    if (stream->open_compound(platform::get_compound()) && platform::relative_file_name(file, base_folder, path->data())) {
         const int32_t before = stream->tell();
         Temporary<int32_t> index;
         Temporary<uint32_t> size;
-        if (kLookupCompound(stream->compound, path->data(), &*index, &*size)) object = load_object(kProgram, stream, owner);
+        if (platform::lookup_compound(stream->compound, path->data(), &*index, &*size)) object = load_object(kProgram, stream, owner);
         stream->seek(before);
     }
-    if (!object && kAbsoluteFileName(folder, file, base_folder, path->data()) && stream->open(path->data(), 0, 0, 1, 1, 0)) object = load_object(kProgram, stream, owner);
+    if (!object && platform::absolute_file_name(folder, file, base_folder, path->data()) && stream->open(path->data(), 0, 0, 1, 1, 0)) object = load_object(kProgram, stream, owner);
     destroy_object(stream);
     return object;
 }

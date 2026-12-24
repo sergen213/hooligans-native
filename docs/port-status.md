@@ -7,11 +7,11 @@ State of 2026-12-24, computed by `tools/port_inventory.py`:
 
 | Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3906 | 556 | 838 | 49 | 8.9 % | 543 | 3068 |
-| `Logix.dll` | 2319 | 337 | 987 | 126 | 37.3 % | 965 | 1332 |
-| `XIIIGame.dll` | 443 | 117 | 20 | 1 | 0.8 % | 8 | 423 |
+| `Hooligans.exe` | 3906 | 556 | 1281 | 102 | 18.4 % | 1154 | 2625 |
+| `Logix.dll` | 2319 | 337 | 987 | 126 | 37.3 % | 971 | 1332 |
+| `XIIIGame.dll` | 443 | 117 | 37 | 8 | 6.4 % | 32 | 406 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6729** | **1018** | **1906** | **184** | **18.1 %** | **1516** | **4823** |
+| **Together** | **6729** | **1018** | **2366** | **243** | **23.9 %** | **2157** | **4363** |
 
 C library in the four files: 1299 functions, 245 KB; 219 replaced, or gone with a file that is no longer needed.
 
@@ -34,7 +34,7 @@ class has no original code left. So even a function counted as rewritten does no
 
 | Part | What it does | Comparisons | Not compared yet |
 |---|---|---:|---|
-| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers | 111,292 in mission 1, no difference | functions that read or write files (they cannot run twice), sorting, saving |
+| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers; pictures, animation, drawing, pages, levels and the engine's main loop | no difference in five missions (105,246 comparisons of all parts together) and in 30 unit tests that run both versions | 390 of 724 addresses of the program are not compared in a mission; the largest: making the system font, writing pictures, preloading a level |
 | `src/triggers` | events, conditions, actions and goals of the missions | all 495 functions, no difference: 47,782 comparisons in tests that run both versions on the objects of all 11 levels, and four missions. About 65 of them are reached in the missions | – |
 | `src/net` | network games: searching, hosting, joining, sending; replaces `XIIIConnection.dll`, which is **no longer loaded** | beside the original library in tests, all 26 functions | counted as "rewritten", because calls to the network cannot be compared inside the game |
 

@@ -129,4 +129,24 @@ int32_t Block::resize(int32_t wanted) {
     return 0;
 }
 void Block::clear() { release(&data); size = 0; }
+namespace {
+// The last dot of a name without folders; null when there is none or when nothing comes behind it.
+const char* extension_of(const char* name) {
+    if (!name || std::strlen(name) < 2) return nullptr;
+    for (const char* c = name + std::strlen(name) - 1;; --c) {
+        if (*c == '.') return c[1] ? c : nullptr;
+        if (c == name || *c == ':' || *c == '\\') return nullptr;
+    }
+}
+} // namespace
+bool has_extension(const char* name) { return extension_of(name) != nullptr; }
+bool copy_extension(const char* name, char* extension) {
+    const char* const dot = extension ? extension_of(name) : nullptr;
+    if (dot) std::strcpy(extension, dot + 1);
+    return dot != nullptr;
+}
+bool has_wildcards(const char* name) { return name && std::strpbrk(name, "?*"); }
+GuestText::GuestText(const std::string& text) : block_(guest::alloc(text.size() + 1)) {
+    if (block_) std::memcpy(guest::ptr(block_), text.c_str(), text.size() + 1);
+}
 } // namespace hgn::base

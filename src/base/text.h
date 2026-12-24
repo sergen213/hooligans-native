@@ -11,6 +11,11 @@ int compare_text(const char* a, const char* b);
 char* make_lower(char* text);
 char* make_upper(char* text);
 
+// Names of files.
+bool has_extension(const char* name);
+bool copy_extension(const char* name, char* extension); // without the dot
+bool has_wildcards(const char* name);
+
 // `text` is the address of a pointer to a text on the heap; the old text is given back.
 addr set_text(port::Ptr<char>* text, const char* value);   // the new text; 0 for none or when memory is missing
 addr reserve_text(port::Ptr<char>* text, uint32_t length); // room for `length` characters and the end
@@ -31,6 +36,17 @@ struct Text {
     Text* append(const char* text);
 };
 static_assert(sizeof(Text) == 12);
+
+// A text of ours for functions that need it in the game's memory.
+class GuestText {
+    addr block_;
+public:
+    explicit GuestText(const std::string& text);
+    ~GuestText() { guest::free(block_); }
+    GuestText(const GuestText&) = delete;
+    GuestText& operator=(const GuestText&) = delete;
+    operator const char*() const { return guest::ptr<const char>(block_); }
+};
 
 // A block of bytes that knows its size.
 struct Block {
