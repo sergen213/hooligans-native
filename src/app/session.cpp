@@ -46,7 +46,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     win32::set_commit_check(&game::check_commit);
     win32::install(w, host);
     win32::remove_partial_saves();
-    game::write_configuration(o.save_dir, o.settings, o.screen_width, o.screen_height);
+    game::write_configuration(o.settings.game_dir, o.save_dir, o.settings, o.screen_width, o.screen_height);
 
     const auto load = [&](const char* name, bool dll) -> std::optional<guest::Module> {
         const auto file = resolve_nocase(o.settings.game_dir, name);

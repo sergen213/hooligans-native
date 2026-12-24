@@ -5,8 +5,8 @@
 #include "core/config.h"
 
 namespace hgn::game {
-// config_file.cpp: the engine reads resolution and sound from XIIIHooligans.ini in the save folder.
-void write_configuration(const std::filesystem::path& save_dir, const Settings&, int width, int height);
+// config_file.cpp: the engine reads its settings from XIIIHooligans.ini. Writes a copy of the user's file with our values into the save folder.
+void write_configuration(const std::filesystem::path& game_dir, const std::filesystem::path& save_dir, const Settings&, int width, int height);
 
 // timing.cpp
 void install_timing(const Settings&);
