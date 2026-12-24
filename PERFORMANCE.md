@@ -46,6 +46,14 @@ Command: `--benchmark` with `scripts/tests/benchmark-mission.txt`, 20 to 30 seco
   was lost as well. The program could not start its graphics again and stopped. Until then its own memory had stayed at 255 MB.
 * Import of the USA BIN/CUE set: 2.9 s from one NVMe disk to the same disk.
 
+**Second measurement, quieter machine** (load 14 to 20), AppImage `e919200`, vsync on, 30 seconds each, otherwise as above:
+
+| Place | Renderer | Presented per second | 1 % low | Median ms | 99 % ms | Pictures of the game per second | Load of one core | Peak memory |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Mission 1 | Vulkan | 60.1 | 53.5 | 16.7 | 18.2 | 12.0 | 5.8 % | 315 MiB |
+| Mission 1 | OpenGL | 60.0 | 53.1 | 16.7 | 18.4 | 12.0 | 7.1 % | 453 MiB |
+| Main menu | Vulkan | 60.1 | 48.8 | 16.7 | 18.3 | 24.4 | 2.3 % | 161 MiB |
+
 ## Measurements to make
 
 | Item | Result |
