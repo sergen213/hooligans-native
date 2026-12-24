@@ -108,6 +108,8 @@ TEST_F(Original, EverythingInstallsWithARelocatedEngine) {
     EXPECT_EQ(jump_target("hooligans", 0x40f025), 0x40f960u);
     EXPECT_EQ(bytes("hooligans", 0x480ad9, 1), std::vector<uint8_t>{0xe8});
     EXPECT_EQ(bytes("hooligans", 0x441402, 1), std::vector<uint8_t>{0xe9});
+    EXPECT_EQ(bytes("hooligans", 0x498878, 1), std::vector<uint8_t>{0xe9});
+    EXPECT_EQ(bytes("hooligans", 0x499410, 1), std::vector<uint8_t>{0xe9});
     EXPECT_EQ(jump_target("hooligans", 0x43fd0c), 0x446520u); // still asks the original's own picture list
     EXPECT_EQ(jump_target("xiiigame", 0x100055bc), 0x100056deu);
     EXPECT_EQ(bytes("xiiigame", 0x1000dd1d, 4), (std::vector<uint8_t>{0x85, 0xc0, 0xeb, 0x5f}));

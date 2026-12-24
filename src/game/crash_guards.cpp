@@ -5,7 +5,7 @@
 namespace hgn::game {
 namespace {
 using namespace guest;
-constexpr addr kCopyEnd = 0x480ad9, kPictureMade = 0x441402;
+constexpr addr kCopyEnd = 0x480ad9, kPictureMade = 0x441402, kGoalStep = 0x498878, kGoalDone = 0x499410;
 // A plan of the computer opponent owns its list of targets or borrows it (0x52, bit 0). The original copies plans with a borrowed
 // list (0x480a20). When the owner is deleted first, the next planning round reads freed memory (0x47b554) and may crash. Here every
 // copy gets a list of its own, made by the game's functions in the way 0x47b190 does it, and the game deletes it with the plan.
@@ -32,7 +32,7 @@ struct Writer {
     Writer& word(uint32_t v) { std::memcpy(ptr(at), &v, 4); at += 4; return *this; }
     Writer& to(addr target) { return word(target - (at + 4)); } // operand of a call or jump
 };
-// The places have been checked. Both replace whole instructions, which the code here carries out.
+// The places have been checked. All replace whole instructions, which the code here carries out.
 bool install_detours() {
     const auto game = [](addr a) { return mapped("hooligans", a); };
     const addr page = alloc_pages(0x1000, true);
@@ -46,6 +46,20 @@ bool install_detours() {
     const addr skip = page + 0x40;
     Writer{skip}.bytes({0x85, 0xc0, 0x0f, 0x84}).to(game(0x44152c)).bytes({0x8b, 0x4f, 0x28, 0x8b, 0xf0, 0x8b, 0x47, 0x2c, 0xe9}).to(game(kPictureMade + 8));
     Writer{game(kPictureMade)}.bytes({0xe9}).to(skip).bytes({0x90, 0x90, 0x90});
+    // A goal of the opponent that hands out vehicles and buildings starts in two parts (0x4981c0). When nothing is free, the second part
+    // fails, the first stays, and the next round takes the goal for started and crashes for want of its list (0x49887b). Here the goal
+    // is stopped by its own function (vtable, 0x100) and left out for this round, so that it can start again later:
+    // mov eax, [esi+0x48]; test eax, eax; je none; mov esi, [eax+0x2c]; jmp back
+    // none: mov eax, [esi]; mov ecx, esi; call [eax+0x100]; xor eax, eax; jmp to the function's own "return 0"
+    const addr goal = page + 0x80;
+    Writer{goal}.bytes({0x8b, 0x46, 0x48, 0x85, 0xc0, 0x74, 0x08, 0x8b, 0x70, 0x2c, 0xe9}).to(game(kGoalStep + 6))
+        .bytes({0x8b, 0x06, 0x8b, 0xce, 0xff, 0x90, 0x00, 0x01, 0x00, 0x00, 0x31, 0xc0, 0xe9}).to(game(0x498867));
+    Writer{game(kGoalStep)}.bytes({0xe9}).to(goal).bytes({0x90});
+    // The same goal is asked whether it is finished (0x499410), also without a list. A sister function (0x4976a0) then answers "no":
+    // mov eax, [ecx+0x48]; xor ecx, ecx; test eax, eax; je none; jmp back; none: ret (eax is 0)
+    const addr done = page + 0xc0;
+    Writer{done}.bytes({0x8b, 0x41, 0x48, 0x33, 0xc9, 0x85, 0xc0, 0x74, 0x05, 0xe9}).to(game(kGoalDone + 5)).bytes({0xc3});
+    Writer{game(kGoalDone)}.bytes({0xe9}).to(done);
     return true;
 }
 } // namespace
@@ -58,6 +72,9 @@ bool install_crash_guards() {
         {"hooligans", kCopyEnd, {0xa1, 0x34, 0x7f, 0x54, 0x00}, {}},
         {"hooligans", kPictureMade, {0x8b, 0x4f, 0x28, 0x8b, 0xf0, 0x8b, 0x47, 0x2c, 0x8b, 0x16}, {}},
         {"hooligans", 0x44152c, {0x8b, 0x43, 0x0c, 0x89, 0x45, 0xe4}, {}},
+        {"hooligans", 0x498867, {0x8b, 0x4d, 0xf4, 0x64, 0x89, 0x0d}, {}},
+        {"hooligans", kGoalStep, {0x8b, 0x46, 0x48, 0x8b, 0x70, 0x2c, 0x85, 0xf6}, {}},
+        {"hooligans", kGoalDone, {0x8b, 0x41, 0x48, 0x33, 0xc9, 0x8b, 0x50, 0x28, 0x85, 0xd2}, {}},
         {"hooligans", 0x40efac,
             {0x8b, 0xc8, 0x8a, 0x86, 0x40, 0x01, 0x00, 0x00, 0x83, 0xc4, 0x14, 0x84, 0xc0, 0x74, 0x0c, 0x8b, 0x51, 0x04,
              0x42, 0x52, 0xe8, 0x9b, 0x09, 0x00, 0x00, 0x5e, 0xc3, 0x8b, 0x41, 0x04, 0x48, 0x50, 0xe8, 0x8f, 0x09, 0x00,
