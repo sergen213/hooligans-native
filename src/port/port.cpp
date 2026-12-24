@@ -11,6 +11,7 @@
 #include <deque>
 #include <map>
 #include <string>
+#include <unordered_set>
 
 namespace hgn::port {
 namespace {
@@ -25,6 +26,8 @@ struct Entry {
     std::string first_outside;
 };
 std::deque<Entry> g_entries;                               // stable addresses
+std::unordered_set<addr> g_bound;
+std::unordered_set<const char*> g_names;                   // Call::name of our own entries
 enum class Phase : uint8_t { None, Original, Native };
 Phase g_phase = Phase::None;                               // only the thread that checks changes it
 std::atomic<Thread*> g_checking{nullptr};
@@ -38,11 +41,13 @@ bool harmless(std::string_view name) {
         "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "GetACP", "GetOEMCP", "GetCPInfo"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
-bool ours(const char* name) { // one of our own entries
-    return std::ranges::any_of(g_entries, [&](const Entry& e) { return e.name.data() == name; });
+// A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
+bool changed(addr where) {
+    if (ref<uint8_t>(where) != 0xe9) return false;
+    return module_at(where + 5 + ref<uint32_t>(where + 1)) != module_at(where);
 }
 void on_host_call(const char* name) {
-    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase != Phase::Original || harmless(name) || ours(name)) return;
+    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase != Phase::Original || harmless(name) || g_names.contains(name)) return;
     g_outside = name;                                      // before the call: it may write to guest memory from the kernel, and it cannot be undone
     Journal::stop();
     g_phase = Phase::None;
@@ -165,11 +170,14 @@ void install(std::span<const Binding> table, Mode mode) {
         if (only && list.find("," + std::string(b.name) + ",") == std::string::npos) continue;
         const addr where = place(b.module, b.at);
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
-        if (ref<uint8_t>(where) == 0xe9) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }
+        if (g_bound.contains(where)) { log::error(log::Cat::Compat, "{}: {:#x} is bound twice", b.name, b.at); continue; }
+        if (changed(where)) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }
         Entry& e = g_entries.emplace_back();
         std::snprintf(e.name.data(), e.name.size(), "%s", b.name);
         e.binding = b;
         e.where = where;
+        g_bound.insert(where);
+        g_names.insert(e.name.data());
         const addr thunk = make_thunk(e.name.data(), mode == Mode::Check && !b.library ? &check : &native, b.convention == Convention::Cdecl ? 0u : b.slots * 4u);
         const uint32_t distance = thunk - (where + 5);
         std::memcpy(e.original.data(), ptr(where), 5);

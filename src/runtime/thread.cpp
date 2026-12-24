@@ -20,7 +20,7 @@ namespace hgn::guest {
 extern "C" { __attribute__((visibility("hidden"))) extern uint32_t hgn_has_fsgsbase; }
 namespace {
 struct ThunkInfo { const char* name; Handler handler; uint32_t arg_bytes; };
-constexpr uint32_t kMaxThunks = 16384;
+constexpr uint32_t kMaxThunks = 32768;
 std::array<ThunkInfo, kMaxThunks> g_thunks;
 std::atomic<uint32_t> g_thunk_count{0};
 addr g_tramp_thunk = 0, g_return_stub = 0;

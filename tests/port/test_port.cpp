@@ -128,6 +128,21 @@ TEST_F(Compare, BoolOfAnOriginalFunctionIsOneByte) {
     });
 }
 
+TEST_F(Compare, OriginalThatBeginsWithAJump) {
+    const addr target = adder(), f = code({0xe9, 0, 0, 0, 0});
+    ref<uint32_t>(f + 1) = target - (f + 5);
+    const addr object = alloc(64);
+    const Counts c = compare<&add>(f, [&](addr at) { for (uint32_t i = 1; i <= 300; ++i) EXPECT_EQ(thiscall(at, object, {i}), i * (i + 1) / 2); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+}
+TEST_F(Compare, BindingTwiceKeepsTheFirst) {
+    const addr f = adder(), object = alloc(64);
+    const port::Binding b[] = {port::bind<&add>(nullptr, f, "first"), port::bind<&add_wrong_result>(nullptr, f, "second")};
+    port::install(b, port::Mode::Native);
+    on_guest([&] { EXPECT_EQ(thiscall(f, object, {5}), 5u); });
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});
