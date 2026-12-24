@@ -1160,8 +1160,8 @@ The earlier folder is no longer there: %2</source>
         <translation>Oyun kumandası kullan</translation>
     </message>
     <message>
-        <source>The left stick moves the pointer. Mouse and keyboard keep working.</source>
-        <translation>Sol çubuk imleci hareket ettirir. Fare ve klavye çalışmaya devam eder.</translation>
+        <source>The right stick moves the pointer, the left stick scrolls the map. Mouse and keyboard keep working.</source>
+        <translation>Sağ çubuk imleci hareket ettirir, sol çubuk haritayı kaydırır. Fare ve klavye çalışmaya devam eder.</translation>
     </message>
     <message>
         <source>Pointer speed</source>

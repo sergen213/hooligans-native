@@ -39,6 +39,8 @@ int32_t g_mouse_x = 0, g_mouse_y = 0;
 uint32_t g_capture = 0;
 std::atomic<uint32_t> g_cursor{0x7f00};
 std::array<std::atomic<bool>, 256> g_keys{}, g_toggles{};
+// The engine learns of Shift and Ctrl only from the flags of a mouse message (MK_SHIFT, MK_CONTROL).
+uint32_t mouse_flags(uint32_t buttons) { return buttons | (g_keys[0x10] ? 4u : 0u) | (g_keys[0x11] ? 8u : 0u); }
 constexpr uint32_t kDesktop = 0x10014, kWindow = 0x20058, kDc = 0x31001;
 
 uint32_t make_lparam(int32_t x, int32_t y) { return uint32_t(uint16_t(x)) | uint32_t(uint16_t(y)) << 16; }
@@ -252,9 +254,10 @@ uint32_t LoadCursorA(uint32_t, uint32_t id) { return id; }
 uint32_t SetCursor(uint32_t c) { const uint32_t old = g_cursor.exchange(c); if (old != c) g_host->set_cursor(c); return old; }
 int32_t ShowCursor(uint32_t show) { static std::atomic<int32_t> n{0}; return show ? ++n : --n; }
 uint32_t SetCursorPos(int32_t x, int32_t y) {
-    { std::lock_guard k(g_mutex); g_mouse_x = x; g_mouse_y = y; }
+    uint32_t b;
+    { std::lock_guard k(g_mutex); g_mouse_x = x; g_mouse_y = y; b = mouse_flags(g_buttons); }
     g_host->warp_mouse(x, y);
-    post({g_hwnd, WM_MOUSEMOVE, g_buttons, make_lparam(x, y), now_ms(), x, y}); // Windows reports programmatic moves too
+    post({g_hwnd, WM_MOUSEMOVE, b, make_lparam(x, y), now_ms(), x, y}); // Windows reports programmatic moves too
     return 1;
 }
 uint32_t GetAsyncKeyState(uint32_t vk) { return vk < 256 && g_keys[vk] ? 0x8000 : 0; }
@@ -279,19 +282,19 @@ bool window_ready() { std::lock_guard k(g_mutex); return g_window.hwnd && g_wind
 
 void post_mouse_move(int x, int y) {
     uint32_t b;
-    { std::lock_guard k(g_mutex); if (x == g_mouse_x && y == g_mouse_y) return; g_mouse_x = x; g_mouse_y = y; b = g_buttons; }
+    { std::lock_guard k(g_mutex); if (x == g_mouse_x && y == g_mouse_y) return; g_mouse_x = x; g_mouse_y = y; b = mouse_flags(g_buttons); }
     post({g_hwnd, WM_MOUSEMOVE, b, make_lparam(x, y), now_ms(), x, y});
 }
 void post_mouse_button(Button b, bool down, int x, int y) {
     constexpr uint32_t masks[] = {1, 2, 0x10}, first[] = {WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN}, vks[] = {1, 2, 4};
     const int i = int(b);
     uint32_t state;
-    { std::lock_guard k(g_mutex); g_buttons = down ? g_buttons | masks[i] : g_buttons & ~masks[i]; state = g_buttons; g_mouse_x = x; g_mouse_y = y; }
+    { std::lock_guard k(g_mutex); g_buttons = down ? g_buttons | masks[i] : g_buttons & ~masks[i]; state = mouse_flags(g_buttons); g_mouse_x = x; g_mouse_y = y; }
     g_keys[vks[i]] = down;
     post({g_hwnd, first[i] + (down ? 0 : 1), state, make_lparam(x, y), now_ms(), x, y});
 }
 void post_mouse_wheel(int delta, int x, int y) {
-    uint32_t b; { std::lock_guard k(g_mutex); b = g_buttons; }
+    uint32_t b; { std::lock_guard k(g_mutex); b = mouse_flags(g_buttons); }
     post({g_hwnd, WM_MOUSEWHEEL, uint32_t(uint16_t(int16_t(delta))) << 16 | b, make_lparam(x, y), now_ms(), x, y});
 }
 void post_key(uint32_t vk, uint32_t scan, bool extended, bool down, bool repeat) {

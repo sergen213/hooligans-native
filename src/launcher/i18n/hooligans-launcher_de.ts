@@ -1168,8 +1168,8 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Controller verwenden</translation>
     </message>
     <message>
-        <source>The left stick moves the pointer. Mouse and keyboard keep working.</source>
-        <translation>Der linke Stick bewegt den Zeiger. Maus und Tastatur funktionieren weiter.</translation>
+        <source>The right stick moves the pointer, the left stick scrolls the map. Mouse and keyboard keep working.</source>
+        <translation>Der rechte Stick bewegt den Zeiger, der linke verschiebt die Karte. Maus und Tastatur funktionieren weiter.</translation>
     </message>
     <message>
         <source>Pointer speed</source>

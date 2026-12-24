@@ -2,6 +2,7 @@
 // The window: presents the newest guest picture, translates input, and runs requests from guest threads that need
 // the main thread. Presentation never blocks the guest.
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <future>
@@ -64,7 +65,12 @@ private:
     void pointer(double window_x, double window_y);   // physical pixels
     void move_guest(double x, double y);
     void button(win32::Button, bool down);
+    void send_alt();
+    void leave_edges();                               // takes the game's pointer off the strips that scroll the map
     void pad_update(double dt);
+    void pad_button(int button, bool down);
+    void pad_hold(uint32_t input, bool down);         // one of PadInput; repeated calls change nothing
+    void pad_release();
     void set_fullscreen(bool);
 
     Settings settings_;
@@ -79,15 +85,18 @@ private:
     FrameStats stats_;
     int win_w_ = 0, win_h_ = 0;
     bool focused_ = true, visible_ = true, dirty_ = true, overlay_on_ = false;
-    double guest_x_ = 400, guest_y_ = 300;            // may be fractional while scrolling
+    double guest_x_ = 400, guest_y_ = 300;            // fractional: a stick moves it by less than a pixel at a time
     double pointer_px_ = 0, pointer_py_ = 0;          // last real position, physical pixels
     bool pointer_inside_ = false;
-    bool relative_ = false;
+    int shortcut_ = 0;                                // scancode of our own shortcut being held; the game never hears of it
+    bool alt_waits_ = false;                          // Alt is held, but the game has not been told
     game::Pointer pointer_image_;                     // native pointer in the game's pixels; empty = the game draws its own
     uint64_t pointer_serial_ = 0;
     double cursor_scale_ = 0;
     SDL_Cursor* native_cursor_ = nullptr;
     SDL_Gamepad* pad_ = nullptr;
+    uint32_t pad_held_ = 0;                           // PadInput bits that the game sees as pressed
+    std::chrono::steady_clock::time_point pad_moved_{}; // last time the stick moved the pointer
     uint32_t wake_event_ = 0;
     std::atomic<bool> wake_pending_{false};
     std::mutex tasks_mutex_;

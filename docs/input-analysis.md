@@ -9,7 +9,9 @@ How the original turns mouse and keys into actions. Same conventions as in [rend
 - A region is a rectangle of a control. A pointer move (engine 0x10003770) first reports *leave* and *enter* for every region it left or entered, whatever lies on top, then *move* from the top region down until one handles it.
 - Buttons (engine 0x100033f0 down, 0x10003580 up) go from the top down in the same way. A click needs press and release in the same region. It is a double click when the press before was made with the same button at most 500 ms before this release. `WM_LBUTTONDBLCLK` is ignored, and the window class does not ask for it.
 - Flags of an event: 1 left, 2 right, 4 Shift, 8 Ctrl, 0x10 middle, 0x20 Alt, 0x40 Windows key.
-- The mouse wheel has no handler.
+- Shift and Ctrl reach a mouse action only through the flags of the mouse message (`MK_SHIFT`, `MK_CONTROL`), not through the key state. The host must set them in every mouse message.
+- Any key that goes down, Alt and Enter included, ends a film or a briefing film.
+- The mouse wheel has no handler, and the Pause key does nothing.
 
 ## Mouse in a mission
 
@@ -19,7 +21,7 @@ How the original turns mouse and keys into actions. Same conventions as in [rend
 | Double click on a unit | Selects its group | 0x408450, `GenerateGroupSelectionOrder` |
 | Left drag | Rectangle with a one pixel frame. Selects every own unit whose rectangle touches it; Shift adds, Ctrl removes. Both sides must be longer than 3 pixels | 0x46c7b0, 0x46c8a0, 0x444320, 0x409340 |
 | Left click on a building or a foreign unit | Shows it in the info box | 0x408450 |
-| Right click | Default command for the target, or move. Ctrl runs, Shift appends to the orders | 0x4082c0, 0x409570 |
+| Right click | Default command for the target, or move. Ctrl runs, Shift appends to the orders. The marker lies on the centre of the cell at (x + 10) / 20, (y + 5) / 10 | 0x4082c0, 0x409570 |
 | Right button held | Command menu around the pointer after 3 steps; release over an icon chooses it | 0x409e80 |
 | Left click on the mini map | Centres the view there | 0x40afa0 |
 | Right click on the mini map | Moves the selection there | 0x40afa0 |
@@ -55,7 +57,7 @@ Exe 0x408cf0; the table is at 0x409288.
 
 `src/game/camera.cpp`: with edge scrolling off, *enter* does nothing; the keys still work. The speed in percent scales the value the level method returns; seen: 200 % moves 124 pixels per step.
 
-A pointer that leaves the window while it is on a strip never sends *leave*. The host therefore posts one move away from the edge when the pointer leaves an unconfined window.
+A pointer that leaves the window while it is on a strip never sends *leave*. The host therefore posts one move away from the edge when the pointer leaves an unconfined window, when the window loses the focus, and while the pointer passes over a window without focus.
 
 ## Pointer
 
@@ -66,9 +68,38 @@ There are two pointers, both drawn into the picture once per step:
 
 `src/game/cursor.cpp` hands both to the desktop as pictures with their hot spot: it skips the engine's drawing (engine 0x1000dd1f) and sets the "do not draw" flag of the sprite (+0xb8). The text stays in the picture and still follows once per step, as does the selection rectangle.
 
+## Host keys and focus
+
+- F10 (overlay), F11 and Alt+Enter (full screen) and F12 (screenshot) stay in the host: the game sees neither press nor release. Alt is sent only together with the next key or mouse button, so Alt+Tab and Alt+Enter do not end a film.
+- When the window loses the focus, all keys and buttons go up, the pointer leaves the scroll strips and the confinement ends. It starts again with the focus.
+
+## Controller
+
+`src/app/display.cpp`. The original knows no controller; the host turns it into mouse and keys, only while the window has the focus.
+
+| Control | Effect |
+|---|---|
+| Right stick | Pointer |
+| Left stick, D-pad | Arrow keys: scroll |
+| A, right trigger | Left button |
+| B, left trigger | Right button |
+| Left shoulder, right shoulder | Shift (add, append), Ctrl (remove, run) |
+| X | Space: panels |
+| Y | Select all units |
+| Start | Esc |
+| Back / View | On-screen keyboard |
+
+Two controls of the same action count as one press. Focus loss and unplugging let everything go. The buttons can be changed only through SDL's own mapping (`SDL_GAMECONTROLLERCONFIG`). There is no radial menu.
+
 ## Tests
 
 - `tests/app`: window to game and back for 14 window sizes, 8 picture sizes and desktop scales 100 to 200 %.
 - `tests/game`: picture sizes, scroll scaling, pointer enlargement; with `HGN_GAME_DIR` also the changes themselves, with the engine at another address, and that an unknown build stays unchanged.
 
-Seen in the native host: single selection, drag selection, move order, command menu, mini map jump, leader key, Space, Esc, both pointers with their animations, scrolling by key and edge, edge scrolling off, 200 % speed. UNVERIFIED: a real window with fractional desktop scaling, moving between monitors, pointer confinement, controller.
+- `tests/win32/input_test.cpp`: Shift and Ctrl in mouse messages, and their end with the focus.
+
+Seen in the native host, headless: single selection, drag selection, move order, command menu, mini map jump, leader key, Space, Esc, both pointers with their animations, scrolling by key and edge, edge scrolling off, 200 % speed.
+
+Seen in a real window in a private KWin session (Wayland), compared with the state of the game: selection, drag and orders at desktop scale 1.5, after resizing and in full screen; Shift, Ctrl and Alt with mouse and digits; full screen keys, focus changes and confinement in menu, film and mission; the native pointer in a picture taken by the compositor; the controller through SDL's virtual joystick.
+
+UNVERIFIED: a physical controller, the Steam Deck, moving the window between monitors with different scales, a real X11 session.

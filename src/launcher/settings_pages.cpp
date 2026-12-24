@@ -189,7 +189,7 @@ QWidget* make_input_page(Context& context) {
     scroll->add_row(P::tr("Scroll speed"), P::tr("100% is the speed set in the game's own options."), speed);
     page->body->addWidget(scroll);
     auto* pad = new Card(P::tr("Controller"));
-    pad->add_row(P::tr("Use a controller"), P::tr("The left stick moves the pointer. Mouse and keyboard keep working."), bind_toggle(context, &Settings::controller));
+    pad->add_row(P::tr("Use a controller"), P::tr("The right stick moves the pointer, the left stick scrolls the map. Mouse and keyboard keep working."), bind_toggle(context, &Settings::controller));
     auto* pad_speed = bind_slider(context, &Settings::mouse_sensitivity, 10, 400, 10);
     enable_when(context, pad_speed, [](const Settings& s) { return s.controller; });
     pad->add_row(P::tr("Pointer speed"), P::tr("For the controller. The mouse follows your desktop settings."), pad_speed);

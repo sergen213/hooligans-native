@@ -61,4 +61,4 @@ A native renderer must keep this order as it is. It is done in the guest, so the
 
 `tests/app/check_viewport.sh` plays the first minute of level 1 headless at several sizes and saves pictures to look at.
 
-Seen in the native host (USA files, headless, level 1): menus, briefing, film and mission at 1024x768, 1280x720, 1280x960, 1720x720 and 2096x590; in-game menu at 1280x720; scrolling to the edges of the map at 1280x720 and 2096x590. UNVERIFIED: other levels, multiplayer screens, statistics pages, the options page, a real window.
+Seen in the native host (USA files, headless, level 1): menus, briefing, film and mission at 1024x768, 1280x720, 1280x960, 1720x720 and 2096x590; in-game menu at 1280x720; scrolling to the edges of the map at 1280x720 and 2096x590. Levels 1 to 11 at 1064x600 and level 11 also at 1704x960, 1280x960, 2120x888 and 2120x596: start picture looked at, and the view reaches 0,0 and map size minus picture size. UNVERIFIED: multiplayer screens, statistics pages, the options page, a real window.

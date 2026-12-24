@@ -23,6 +23,7 @@ std::optional<WinKey> from_scancode(SDL_Scancode s) {
     case SDL_SCANCODE_BACKSPACE: return WinKey{8, 0x0e, false};
     case SDL_SCANCODE_TAB: return WinKey{9, 0x0f, false};
     case SDL_SCANCODE_SPACE: return WinKey{32, 0x39, false};
+    case SDL_SCANCODE_GRAVE: return WinKey{0xc0, 0x29, false}; // left of 1: selects all units
     case SDL_SCANCODE_LEFT: return WinKey{0x25, 0x4b, true};
     case SDL_SCANCODE_UP: return WinKey{0x26, 0x48, true};
     case SDL_SCANCODE_RIGHT: return WinKey{0x27, 0x4d, true};

@@ -89,8 +89,6 @@ void Display::warp_mouse(int x, int y) {
     script_pointer_warped(x, y);
     on_main([this, x, y] {
         guest_x_ = x; guest_y_ = y;
-        // While scrolling the pointer is locked; otherwise put the real one there too, where the system allows it.
-        if (relative_) return;
         const Layout l = layout();
         const float density = SDL_GetWindowPixelDensity(window_);
         SDL_WarpMouseInWindow(window_, float(l.window_x(x + 0.5) / density), float(l.window_y(y + 0.5) / density));
@@ -195,9 +193,15 @@ void Display::move_guest(double x, double y) {
 void Display::pointer(double px, double py) {
     pointer_px_ = px; pointer_py_ = py; pointer_inside_ = true;
     const Layout l = layout();
-    move_guest(std::floor(l.guest_x(px)), std::floor(l.guest_y(py)));
+    move_guest(l.guest_x(px), l.guest_y(py));
+    if (!focused_) leave_edges();
+}
+// Any key ends a film, so Alt+Tab and Alt+Enter would. The game hears of Alt with the first key or button that it goes with.
+void Display::send_alt() {
+    if (std::exchange(alt_waits_, false)) win32::post_key(0x12, 0x38, false, true, false);
 }
 void Display::button(win32::Button b, bool down) {
+    if (down) send_alt();
     log::debug(log::Cat::Input, "button {} {} at {:.1f},{:.1f}", int(b), down ? "down" : "up", guest_x_, guest_y_);
     win32::post_mouse_button(b, down, int(guest_x_), int(guest_y_));
 }
@@ -205,17 +209,68 @@ void Display::set_fullscreen(bool on) {
     if (on && settings_.window_mode != WindowMode::Fullscreen) SDL_SetWindowFullscreenMode(window_, nullptr);
     SDL_SetWindowFullscreen(window_, on);
 }
-void Display::pad_update(double dt) {
-    if (!pad_) return;
-    const auto axis = [&](SDL_GamepadAxis a) { const double v = SDL_GetGamepadAxis(pad_, a) / 32767.0; const double m = std::abs(v); return m < 0.15 ? 0 : std::copysign(std::pow((m - 0.15) / 0.85, 1.8), v); };
-    const double x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY);
-    if (x || y) {
-        const double speed = 700 * settings_.mouse_sensitivity * dt;
-        move_guest(guest_x_ + x * speed, guest_y_ + y * speed);
-        const Layout l = layout();
-        const float density = SDL_GetWindowPixelDensity(window_);
-        if (!relative_) SDL_WarpMouseInWindow(window_, float(l.window_x(guest_x_) / density), float(l.window_y(guest_y_) / density));
+void Display::leave_edges() {
+    const Layout l = layout();
+    win32::post_mouse_move(std::clamp(int(guest_x_), 8, l.view_w - 9), std::clamp(int(guest_y_), 8, l.view_h - 9));
+}
+
+// ---- controller ----------------------------------------------------------------------------------------------------
+// Right stick: pointer. Left stick and D-pad: scroll the city. A or right trigger: left button, B or left trigger: right
+// button. Shoulders: Shift (add) and Ctrl (remove, run). X: panels, Y: select all units, Start: game menu, View: keyboard.
+namespace {
+enum PadInput : uint32_t { PadLeft = 1, PadRight = 2, PadShift = 4, PadCtrl = 8, PadSpace = 16, PadAll = 32, PadMenu = 64, StickLeft = 128, StickRight = 256, StickUp = 512, StickDown = 1024, TriggerLeft = 2048, TriggerRight = 4096, CrossLeft = 8192, CrossRight = 16384, CrossUp = 32768, CrossDown = 65536 };
+// Two controls may stand for the same key; the game sees it released when both are.
+struct PadTarget { uint32_t inputs; SDL_Scancode key; win32::Button button; };
+constexpr PadTarget kPadTargets[] = {
+    {PadLeft | TriggerRight, SDL_SCANCODE_UNKNOWN, win32::Button::Left}, {PadRight | TriggerLeft, SDL_SCANCODE_UNKNOWN, win32::Button::Right},
+    {PadShift, SDL_SCANCODE_LSHIFT, {}}, {PadCtrl, SDL_SCANCODE_LCTRL, {}}, {PadSpace, SDL_SCANCODE_SPACE, {}}, {PadAll, SDL_SCANCODE_GRAVE, {}}, {PadMenu, SDL_SCANCODE_ESCAPE, {}},
+    {StickLeft | CrossLeft, SDL_SCANCODE_LEFT, {}}, {StickRight | CrossRight, SDL_SCANCODE_RIGHT, {}}, {StickUp | CrossUp, SDL_SCANCODE_UP, {}}, {StickDown | CrossDown, SDL_SCANCODE_DOWN, {}}};
+} // namespace
+void Display::pad_hold(uint32_t input, bool down) {
+    const uint32_t before = std::exchange(pad_held_, down ? pad_held_ | input : pad_held_ & ~input);
+    for (const PadTarget& t : kPadTargets) {
+        const bool now = pad_held_ & t.inputs;
+        if (now == bool(before & t.inputs)) continue;
+        if (t.key == SDL_SCANCODE_UNKNOWN) button(t.button, now);
+        else if (const auto k = from_scancode(t.key)) win32::post_key(k->vk, k->scan, k->extended, now, false);
     }
+}
+void Display::pad_release() { for (uint32_t i = 1; i <= CrossDown; i <<= 1) pad_hold(i, false); }
+void Display::pad_button(int b, bool down) {
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_SOUTH: pad_hold(PadLeft, down); break;
+    case SDL_GAMEPAD_BUTTON_EAST: pad_hold(PadRight, down); break;
+    case SDL_GAMEPAD_BUTTON_WEST: pad_hold(PadSpace, down); break;
+    case SDL_GAMEPAD_BUTTON_NORTH: pad_hold(PadAll, down); break;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: pad_hold(PadShift, down); break;
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: pad_hold(PadCtrl, down); break;
+    case SDL_GAMEPAD_BUTTON_START: pad_hold(PadMenu, down); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: pad_hold(CrossLeft, down); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: pad_hold(CrossRight, down); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: pad_hold(CrossUp, down); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: pad_hold(CrossDown, down); break;
+    case SDL_GAMEPAD_BUTTON_BACK: if (down) { if (SDL_ScreenKeyboardShown(window_)) SDL_StopTextInput(window_); else SDL_StartTextInput(window_); } break;
+    default: break;
+    }
+}
+void Display::pad_update(double dt) {
+    if (!pad_ || !focused_) return;
+    const auto raw = [&](SDL_GamepadAxis a) { return SDL_GetGamepadAxis(pad_, a) / 32767.0; };
+    // Pressed beyond one half, released below 0.4, so that a resting thumb does not flicker.
+    const auto digital = [&](uint32_t input, double v) { pad_hold(input, v > (pad_held_ & input ? 0.4 : 0.5)); };
+    const double sx = raw(SDL_GAMEPAD_AXIS_LEFTX), sy = raw(SDL_GAMEPAD_AXIS_LEFTY);
+    digital(StickLeft, -sx); digital(StickRight, sx); digital(StickUp, -sy); digital(StickDown, sy);
+    digital(TriggerLeft, raw(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)); digital(TriggerRight, raw(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+
+    const auto axis = [&](SDL_GamepadAxis a) { const double v = raw(a), m = std::abs(v); return m < 0.15 ? 0 : std::copysign(std::pow((m - 0.15) / 0.85, 1.8), v); };
+    const double x = axis(SDL_GAMEPAD_AXIS_RIGHTX), y = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+    if (!x && !y) return;
+    const double speed = 700 * settings_.mouse_sensitivity * dt;
+    move_guest(guest_x_ + x * speed, guest_y_ + y * speed);
+    pad_moved_ = clock::now();
+    const Layout l = layout();
+    const float density = SDL_GetWindowPixelDensity(window_);
+    SDL_WarpMouseInWindow(window_, float(l.window_x(guest_x_) / density), float(l.window_y(guest_y_) / density));
 }
 void Display::handle(const SDL_Event& e) {
     const float density = SDL_GetWindowPixelDensity(window_);
@@ -228,25 +283,22 @@ void Display::handle(const SDL_Event& e) {
         break;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE: {
         pointer_inside_ = false;
-        // The edge strips that scroll the map never see the pointer leave the window, so take it off them.
-        const Layout l = layout();
-        win32::post_mouse_move(std::clamp(int(guest_x_), 8, l.view_w - 9), std::clamp(int(guest_y_), 8, l.view_h - 9));
+        leave_edges();                                // the strips never see the pointer leave the window
         break;
     }
     case SDL_EVENT_WINDOW_FOCUS_GAINED: focused_ = true; win32::post_focus(true); dirty_ = true; break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         focused_ = false;
+        pad_release();
+        leave_edges();                                // another window may cover this one without a leave event
         win32::post_focus(false);
         break;
     case SDL_EVENT_MOUSE_MOTION:
-        if (relative_) {
-            const double k = density / layout().scale * settings_.mouse_sensitivity;
-            guest_x_ += e.motion.xrel * k; guest_y_ += e.motion.yrel * k;
-            win32::post_mouse_move(int(guest_x_), int(guest_y_));
-        } else pointer(e.motion.x * density, e.motion.y * density);
+        // The desktop answers every warp with a motion event, late and rounded; the stick knows better.
+        if (clock::now() - pad_moved_ > std::chrono::milliseconds(150)) pointer(e.motion.x * density, e.motion.y * density);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: {
-        if (!relative_) pointer(e.button.x * density, e.button.y * density);
+        pointer(e.button.x * density, e.button.y * density);
         const bool down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
         if (e.button.button == SDL_BUTTON_LEFT) button(win32::Button::Left, down);
         else if (e.button.button == SDL_BUTTON_RIGHT) button(win32::Button::Right, down);
@@ -261,9 +313,13 @@ void Display::handle(const SDL_Event& e) {
     }
     case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: {
         const bool down = e.type == SDL_EVENT_KEY_DOWN;
+        if (shortcut_ && int(e.key.scancode) == shortcut_) { if (!down) shortcut_ = 0; break; }
+        if (e.key.scancode == SDL_SCANCODE_LALT && (down || alt_waits_)) { if (!e.key.repeat) alt_waits_ = down; break; }
         if (down && !e.key.repeat) {
             const bool alt = e.key.mod & SDL_KMOD_LALT;
-            if (e.key.scancode == SDL_SCANCODE_F11 || (alt && e.key.scancode == SDL_SCANCODE_RETURN)) { set_fullscreen(!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN)); break; }
+            const bool screen = e.key.scancode == SDL_SCANCODE_F11 || (alt && e.key.scancode == SDL_SCANCODE_RETURN);
+            if (screen || e.key.scancode == SDL_SCANCODE_F10 || e.key.scancode == SDL_SCANCODE_F12) shortcut_ = e.key.scancode;
+            if (screen) { set_fullscreen(!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN)); break; }
             if (e.key.scancode == SDL_SCANCODE_F10) { overlay_on_ = !overlay_on_; dirty_ = true; break; }
             if (e.key.scancode == SDL_SCANCODE_F12) {
                 char name[64];
@@ -284,6 +340,7 @@ void Display::handle(const SDL_Event& e) {
         }
         const auto k = from_scancode(e.key.scancode);
         if (!k) break;
+        if (down) send_alt();
         win32::post_key(k->vk, k->scan, k->extended, down, e.key.repeat);
         // Ctrl+letter arrives as a control character in Windows; SDL sends no text for it.
         if (down && e.key.mod & SDL_KMOD_CTRL && !(e.key.mod & SDL_KMOD_ALT) && k->vk >= 'A' && k->vk <= 'Z') win32::post_control_char(k->vk - 'A' + 1);
@@ -291,26 +348,10 @@ void Display::handle(const SDL_Event& e) {
     }
     case SDL_EVENT_TEXT_INPUT: win32::post_text(e.text.text); break;
     case SDL_EVENT_GAMEPAD_ADDED: if (!pad_ && settings_.controller) pad_ = SDL_OpenGamepad(e.gdevice.which); break;
-    case SDL_EVENT_GAMEPAD_REMOVED: if (pad_ && SDL_GetGamepadID(pad_) == e.gdevice.which) { SDL_CloseGamepad(pad_); pad_ = nullptr; } break;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: case SDL_EVENT_GAMEPAD_BUTTON_UP: {
-        const bool down = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-        const auto key = [&](uint32_t vk, uint32_t scan, bool ext) { win32::post_key(vk, scan, ext, down, false); };
-        switch (e.gbutton.button) {
-        case SDL_GAMEPAD_BUTTON_SOUTH: button(win32::Button::Left, down); break;
-        case SDL_GAMEPAD_BUTTON_EAST: case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: button(win32::Button::Right, down); break;
-        case SDL_GAMEPAD_BUTTON_START: key(0x13, 0x45, false); break;   // pause dialog
-        case SDL_GAMEPAD_BUTTON_BACK: key(27, 1, false); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_UP: key(0x26, 0x48, true); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: key(0x28, 0x50, true); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: key(0x25, 0x4b, true); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: key(0x27, 0x4d, true); break;
-        case SDL_GAMEPAD_BUTTON_WEST: if (down) win32::post_mouse_wheel(120, int(guest_x_), int(guest_y_)); break;
-        case SDL_GAMEPAD_BUTTON_NORTH: if (down) win32::post_mouse_wheel(-120, int(guest_x_), int(guest_y_)); break;
-        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: if (down) { if (SDL_ScreenKeyboardShown(window_)) SDL_StopTextInput(window_); else SDL_StartTextInput(window_); } break;
-        default: break;
-        }
+    case SDL_EVENT_GAMEPAD_REMOVED: if (pad_ && SDL_GetGamepadID(pad_) == e.gdevice.which) { pad_release(); SDL_CloseGamepad(pad_); pad_ = nullptr; } break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: case SDL_EVENT_GAMEPAD_BUTTON_UP:
+        if (pad_ && SDL_GetGamepadID(pad_) == e.gbutton.which) pad_button(e.gbutton.button, e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
         break;
-    }
     default: break;
     }
 }
