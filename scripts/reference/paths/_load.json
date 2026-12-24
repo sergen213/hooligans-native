@@ -1,0 +1,12 @@
+{"about": "from the main menu into the first save",
+ "steps": [
+  ["click", 230, 339],
+  ["stable", 0.5, 5],
+  ["click", 510, 149],
+  ["wait", 0.7],
+  ["click", 511, 441],
+  ["wait", 1],
+  ["wait_timer", 83],
+  ["native", "wait 9000"],
+  ["wait", 4]
+]}

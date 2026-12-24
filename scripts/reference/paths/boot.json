@@ -1,0 +1,8 @@
+{"about": "start without input: company pages, film, first page",
+ "steps": [
+  ["burst", "start", 70, 0.4, 28],
+  ["wait_pixel", 20, 20, [181, 36, 24], 60, 24],
+  ["native", "wait 20000"],
+  ["stable", 0.6, 20],
+  ["shot", "first-page"]
+]}

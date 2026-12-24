@@ -1,0 +1,10 @@
+{"about": "one save of mission 1, written and loaded",
+ "steps": [
+  ["include", "_menu"],
+  ["include", "_mission1"],
+  ["shot", "before"],
+  ["include", "_save"],
+  ["shot", "after"],
+  ["keep", "save/Save000000.x13", "saves/path/Save000000.x13"],
+  ["keep", "Profiles", "saves/path/Profiles"]
+]}

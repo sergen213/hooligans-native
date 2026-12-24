@@ -1,0 +1,27 @@
+wait 20000
+stable 1000 20000
+shot menu.png
+click 511 438
+wait 1500
+click 230 214
+wait 1500
+click 511 438
+wait 2000
+click 511 438
+wait 3000
+key Escape
+wait 6000
+shot mission.png
+key Escape
+wait 1000
+shot game-menu.png
+click 230 276
+wait 1000
+click 510 361
+wait 300
+text CLEANTEST
+wait 300
+shot save.png
+click 511 441
+wait 2500
+quit

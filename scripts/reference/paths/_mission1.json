@@ -1,0 +1,18 @@
+{"about": "from the main menu into mission 1, without its two films and the tutorial",
+ "steps": [
+  ["click", 230, 214],
+  ["stable", 0.4, 5],
+  ["click", 511, 438],
+  ["wait_film"],
+  ["wait", 1.5],
+  ["click", 511, 438],
+  ["wait", 1],
+  ["skip_film"],
+  ["wait_timer", 83],
+  ["native", "wait 1000"],
+  ["native", "key Escape"],
+  ["native", "wait 9000"],
+  ["wait", 1],
+  ["key", "F8"],
+  ["wait", 2]
+]}

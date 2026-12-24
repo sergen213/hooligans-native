@@ -12,7 +12,7 @@ An AppImage that runs on glibc 2.38 and newer (needs podman, docker or bubblewra
 
 ```sh
 packaging/build-in-container.sh
-packaging/smoke-test.sh dist/hooligans-native-*-x86_64.AppImage
+packaging/smoke-test.sh dist/hooligans-native-linux-x86_64-*.AppImage
 ```
 
 Contents, checks, licences and source code: [docs/packaging.md](docs/packaging.md).

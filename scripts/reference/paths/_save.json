@@ -1,0 +1,13 @@
+{"about": "from a mission to a written save in the first slot",
+ "steps": [
+  ["key", "Escape"],
+  ["wait", 1],
+  ["click", 230, 276],
+  ["wait", 1],
+  ["click", 510, 361],
+  ["wait", 0.3],
+  ["text", "TEST1"],
+  ["wait", 0.3],
+  ["click", 511, 441],
+  ["wait", 3]
+]}

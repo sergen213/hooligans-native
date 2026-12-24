@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sergen213.HooligansNative</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Hooligans: Storm Over Europe Native</name>
+  <summary>Run your own copy of Hooligans: Storm Over Europe without Wine</summary>
+  <description>
+    <p>
+      A native Linux host for the 2002 real-time strategy game Hooligans: Storm Over Europe. It runs the program from
+      your own copy of the game and replaces the Windows services it needs with native ones.
+    </p>
+    <p>
+      No game files are included. You need the original disc, an image of it or an installed copy of the game; the
+      launcher imports it on first start.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/sergen213/hooligans-native</url>
+  <developer id="io.github.sergen213">
+    <name>hooligans-native contributors</name>
+  </developer>
+  <launchable type="desktop-id">hooligans-native.desktop</launchable>
+  <icon type="stock">hooligans-native</icon>
+  <provides>
+    <binary>hooligans-launcher</binary>
+    <binary>hooligans-native</binary>
+  </provides>
+  <categories>
+    <category>Game</category>
+    <category>StrategyGame</category>
+  </categories>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">moderate</content_attribute>
+    <content_attribute id="drugs-alcohol">moderate</content_attribute>
+  </content_rating>
+</component>

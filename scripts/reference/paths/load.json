@@ -1,0 +1,7 @@
+{"about": "loads the save of the path \"saves\"", "files": {"Profiles": "saves/path/Profiles", "save/Save000000.x13": "saves/path/Save000000.x13"},
+ "steps": [
+  ["include", "_start"],
+  ["shot", "main"],
+  ["include", "_load"],
+  ["shot", "loaded"]
+]}

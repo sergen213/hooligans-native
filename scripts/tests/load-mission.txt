@@ -1,0 +1,11 @@
+wait 20000
+stable 1000 20000
+click 230 339
+wait 1500
+click 510 149
+wait 500
+shot list.png
+click 511 441
+wait 6000
+shot loaded.png
+quit

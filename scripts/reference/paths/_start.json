@@ -1,0 +1,7 @@
+{"about": "from the start to the menu, whatever page it opens on",
+ "steps": [
+  ["skip_film"],
+  ["wait_pixel", 20, 20, [181, 36, 24], 60, 24],
+  ["native", "wait 18000"],
+  ["stable", 0.6, 20]
+]}

@@ -1,0 +1,23 @@
+{"about": "every page of the main menu",
+ "steps": [
+  ["include", "_start"],
+  ["shot", "id"],
+  ["click", 511, 438],
+  ["stable", 0.4, 5],
+  ["shot", "main"],
+  ["click", 230, 214],
+  ["stable", 0.4, 5],
+  ["shot", "season"],
+  ["click", 230, 276],
+  ["stable", 0.4, 5],
+  ["shot", "riot"],
+  ["click", 230, 339],
+  ["stable", 0.4, 5],
+  ["shot", "load"],
+  ["click", 230, 402],
+  ["stable", 0.4, 5],
+  ["shot", "options"],
+  ["click", 230, 466],
+  ["stable", 0.4, 5],
+  ["shot", "exit"]
+]}

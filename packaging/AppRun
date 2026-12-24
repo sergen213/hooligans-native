@@ -1,0 +1,13 @@
+#!/bin/sh
+# AppImage entry point.
+#   hooligans-native.AppImage                      launcher (import, settings, play)
+#   hooligans-native.AppImage --launcher [...]     launcher
+#   hooligans-native.AppImage <any other option>   hooligans-native with the same arguments
+# No library path is exported: the executables find usr/lib through their RUNPATH, so programs started from
+# here (file managers, browsers) keep the host's libraries.
+bin="$(dirname "$(readlink -f "$0")")/usr/bin"
+case "${1-}" in
+    '') exec "$bin/hooligans-launcher" ;;
+    --launcher) exec "$bin/hooligans-launcher" "$@" ;;
+esac
+exec "$bin/hooligans-native" "$@"

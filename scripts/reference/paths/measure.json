@@ -1,0 +1,17 @@
+{"about": "timer, pictures, load and pointer delay in the menu and in mission 1",
+ "steps": [
+  ["include", "_menu"],
+  ["measure", "menu", 20],
+  ["include", "_mission1"],
+  ["measure", "mission idle", 20],
+  ["drag", 530, 350, 650, 470],
+  ["click", 520, 250, "right"],
+  ["measure", "mission walking", 10],
+  ["down", 799, 300],
+  ["measure", "mission scrolling", 10],
+  ["up", 400, 300],
+  ["key", "Escape"],
+  ["wait", 1],
+  ["measure", "mission menu", 10],
+  ["click", 230, 152]
+]}

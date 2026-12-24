@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Hooligans: Storm Over Europe Native
+GenericName=Strategy Game
+Comment=Play your own copy of Hooligans: Storm Over Europe without Wine
+Comment[de]=Die eigene Kopie von Hooligans: Storm Over Europe ohne Wine spielen
+Exec=hooligans-launcher
+Icon=hooligans-native
+Terminal=false
+Categories=Game;StrategyGame;
+Keywords=hooligans;football;strategy;rts;
+StartupNotify=true
+StartupWMClass=hooligans-native

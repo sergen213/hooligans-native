@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Starts an AppImage in a clean Ubuntu 24.04 that has none of the bundled libraries, only what a desktop provides.
+#
+# Usage: packaging/smoke-test.sh [options] IMAGE.AppImage
+#   --engine podman|docker|bwrap   (default: the first one that is installed)
+#   --media PATH    your disc image (.cue, .iso), archive or game folder. The test then imports it, verifies the
+#                   installation, starts the first mission without a display and saves it. Then it starts the image
+#                   again and loads that save, without a new import. See scripts/tests/{save,load}-mission.txt
+#   --out DIR       where pictures and logs go  (default: build/smoke-test)
+#
+# Always checked: both programs find their libraries, --version works, and the launcher keeps running on Qt's offscreen platform. No window opens and no sound plays.
+# bwrap reuses the base image cached by build-in-container.sh. All need network access for the desktop libraries.
+set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+engine='' media='' out=$root/build/smoke-test image=''
+while (($#)); do
+    case $1 in
+        --engine) engine=${2:?}; shift 2 ;;
+        --media) media=$(realpath "${2:?}"); shift 2 ;;
+        --out) out=$(realpath -m "${2:?}"); shift 2 ;;
+        -h | --help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
+        -*) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+        *) image=$(realpath "$1"); shift ;;
+    esac
+done
+[[ -x $image ]] || { echo "smoke-test: no executable image '$image' (see --help)" >&2; exit 1; }
+[[ -z $media || -e $media ]] || { echo "smoke-test: $media does not exist" >&2; exit 1; }
+if [[ -z $engine ]]; then
+    for engine in podman docker bwrap none; do command -v "$engine" >/dev/null && break; done
+fi
+rm -rf "$out"
+mkdir -p "$out"
+cp "$root"/scripts/tests/{save,load}-mission.txt "$out"
+
+mounts=("$image:/image.AppImage")
+in_box=''
+if [[ -n $media ]]; then # a CUE sheet needs the files beside it, so its directory is mounted
+    if [[ -d $media ]]; then mounts+=("$media:/media/original"); in_box=/media/original
+    else mounts+=("$(dirname "$media"):/media/original"); in_box=/media/original/$(basename "$media"); fi
+fi
+
+# shellcheck disable=SC2016
+inside='
+set -eu
+media=${1-}
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq >/dev/null
+apt-get install -y -qq --no-install-recommends libstdc++6 libgl1 libegl1 libopengl0 libx11-6 libx11-xcb1 libxcb1 \
+    libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libfreetype6 libdbus-1-3 fonts-dejavu-core \
+    >/dev/null 2>&1
+unset LD_PRELOAD
+export HOME="/tmp/home of a user" QT_QPA_PLATFORM=offscreen SDL_AUDIODRIVER=dummy LANG=C.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1
+mkdir -p "$HOME" && cd /tmp
+fail() { echo "FAIL $*"; exit 1; }
+ldd --version | head -1
+for tool in wine wine64 unshield 7z unrar innoextract bchunk; do ! command -v $tool || fail "$tool is not expected here"; done
+/image.AppImage --appimage-extract >/dev/null
+bin=/tmp/squashfs-root/usr/bin
+for program in $bin/* /tmp/squashfs-root/usr/lib/qt6/plugins/*/*.so; do
+    case $program in *.conf) continue ;; esac
+    if ldd "$program" | grep "not found"; then fail "$program"; fi
+done
+echo "PASS all libraries resolve"
+/image.AppImage --version
+echo "PASS --version"
+status=0
+timeout 8 /tmp/squashfs-root/AppRun >/out/launcher.log 2>&1 || status=$?
+[ $status = 124 ] || { cat /out/launcher.log; fail "the launcher ended with status $status"; }
+echo "PASS launcher keeps running (offscreen)"
+if [ -z "$media" ]; then echo "SKIPPED import and game: no --media"; exit 0; fi
+
+status=0
+/image.AppImage --import-media "$media" >/out/import.log 2>&1 || status=$?
+[ $status = 0 ] || { tail -20 /out/import.log; fail "import, exit status $status"; }
+echo "PASS import"
+again() { # every call is a new process, as after a restart
+    /image.AppImage --list-installations >/out/list.log 2>&1 || { cat /out/list.log; fail "--list-installations"; }
+    /image.AppImage --verify-installation >/out/verify.log 2>&1 || { tail -20 /out/verify.log; fail "--verify-installation"; }
+    /image.AppImage --validate-assets >/out/validate.log 2>&1 || { tail -20 /out/validate.log; fail "--validate-assets"; }
+}
+again
+echo "PASS the installation is listed and verified"
+play() {
+    status=0
+    timeout 300 /image.AppImage --skip-launcher --headless --script "/out/$2-mission.txt" --output "$1" >"$1.log" 2>&1 || status=$?
+    [ $status = 0 ] || { tail -20 "$1.log"; fail "the game ended with status $status"; }
+    small=$(find "$1" -name "*.png" -size -20k)
+    [ -z "$small" ] || fail "empty pictures: $small"
+}
+mkdir -p /out/first /out/second
+saves="$HOME/.local/share/hooligans-native/saves/save"
+play /out/first save
+[ -n "$(find "$saves" -iname "*.x13" 2>/dev/null)" ] || fail "the mission was not saved"
+echo "PASS the first mission runs and is saved"
+again
+state() { find "$HOME/.local/share/hooligans-native/installations" -type f -printf "%p %s %T@\n" | sort | sha256sum; }
+before=$(state)
+play /out/second load
+[ "$(state)" = "$before" ] || fail "the installation was changed or imported again"
+grep -q "game ended with code 0" /out/second.log || fail "the second run did not end normally"
+echo "PASS a second start loads the save and needs no import; compare first/mission.png and second/loaded.png"
+'
+case $engine in
+podman | docker)
+    volumes=(-v "$out:/out")
+    for mount in "${mounts[@]}"; do volumes+=(-v "$mount:ro"); done
+    "$engine" run --rm --security-opt label=disable "${volumes[@]}" ubuntu:24.04 bash -c "$inside" smoke-test "$in_box" ;;
+bwrap)
+    base=${HGN_TOOLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/hooligans-native-packaging}/ubuntu-base-24.04.5-base-amd64.tar.gz
+    preload=$root/build/container/noble/usr/lib/nochown.so
+    [[ -f $base && -f $preload ]] || { echo "smoke-test: run build-in-container.sh --engine bwrap first" >&2; exit 1; }
+    clean=$(mktemp -d "$root/build/container/smoke.XXXXXX")
+    trap 'rm -rf "$clean"' EXIT
+    tar -xzf "$base" -C "$clean" --no-same-owner
+    cp "$preload" "$clean/usr/lib/nochown.so"
+    echo 'APT::Sandbox::User "root";' >"$clean/etc/apt/apt.conf.d/99single-user"
+    mkdir -p "$clean/media/original" "$clean/out"
+    touch "$clean/image.AppImage"
+    volumes=(--bind "$out" /out)
+    for mount in "${mounts[@]}"; do volumes+=(--ro-bind "${mount%:/*}" "/${mount##*:/}"); done
+    bwrap --unshare-user --unshare-pid --uid 0 --gid 0 --bind "$clean" / --proc /proc --dev /dev --tmpfs /tmp "${volumes[@]}" \
+        --clearenv --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin --setenv LD_PRELOAD /usr/lib/nochown.so \
+        --ro-bind /etc/resolv.conf /etc/resolv.conf bash -c "$inside" smoke-test "$in_box" ;;
+*) echo "smoke-test: install podman, docker or bubblewrap" >&2; exit 1 ;;
+esac

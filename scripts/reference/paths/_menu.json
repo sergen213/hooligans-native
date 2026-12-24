@@ -1,0 +1,6 @@
+{"about": "from a first start to the main menu; it opens on the I.D. page, which has to be confirmed",
+ "steps": [
+  ["include", "_start"],
+  ["click", 511, 438],
+  ["stable", 0.4, 5]
+]}
