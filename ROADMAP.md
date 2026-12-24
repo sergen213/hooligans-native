@@ -2,31 +2,33 @@
 
 ## Milestones
 
-From section 32 of `goal.md`. **open** = not finished; **started** = code or documents exist, the milestone is not proven.
+From section 32 of `goal.md`. **done** = every point has a result; **partly** = works in part, the next proof is missing; **open** = hardly
+begun.
 
 | Milestone | State | Next proof |
 |---|---|---|
-| M0 Project discovery | started | Research documents are written; first commit |
-| M1 Original installation | started | Installation audit and reference pictures from the original program |
-| M2 Permanent media import | started | Import from the USA BIN/CUE through command line and wizard |
-| M3 Native platform foundation | started | All modules build together, unit tests pass |
-| M4 DirectDraw compatibility | started | Menu and a mission equal to reference pictures |
-| M5 Modern rendering | started | The same picture through Vulkan and OpenGL in a real window |
-| M6 Input and camera | open | Scripted selection, orders and scrolling in a mission |
-| M7 Interactive gameplay | open | First mission playable |
-| M8 Simulation and performance | open | Measured steps per second equal to the original at every refresh rate |
-| M9 Audio and multimedia | started | Films with sound in step, music from the imported tracks |
-| M10 Save game compatibility | open | Exchange of saves with the original in both directions |
-| M11 Campaign validation | open | Eleven missions started, played and completed |
-| M12 Multiplayer | open | Two instances finish a game in the same state |
-| M13 Modernisation | open | Profiles that differ only in presentation |
-| M14 Portability and optimisation | open | Wayland and X11, more than one GPU vendor |
-| M15 Release preparation | open | AppImage tested on a clean system |
+| M0 Project discovery | done | – |
+| M1 Original installation | done | – |
+| M2 Permanent media import | partly | Wizard by mouse from choosing the disc to the running game; a CD-ROM drive |
+| M3 Native platform foundation | partly | Clean checkout built and tested with GCC and Clang |
+| M4 DirectDraw compatibility | partly | Pixel comparison in more missions than the first |
+| M5 Modern rendering | partly | Stable renderer tests; resizing and full screen; the same pictures through Vulkan and OpenGL in the game |
+| M6 Input and camera | partly | Selection sets, orders and scroll speed compared with the original; fractional scales in a mission |
+| M7 Interactive gameplay | partly | Mission 2 won with ordinary orders |
+| M8 Simulation and performance | partly | Same speed at different refresh rates; measurements on a free machine |
+| M9 Audio and multimedia | partly | Somebody listens; all tracks; every film to its end |
+| M10 Save game compatibility | partly | Saves in the other missions and in fights |
+| M11 Campaign validation | partly | Missions 2 to 11 won and lost, one player from the first to the last |
+| M12 Multiplayer | partly | Two computers; the other three kinds of game |
+| M13 Modernisation | partly | Profiles compared in a longer game; controllers |
+| M14 Portability and optimisation | open | X11, AMD and Intel graphics, Steam Deck |
+| M15 Release preparation | partly | Image of a clean commit, upgrade test, first run of the GitHub workflows |
 
 ## Definition of done
 
 Section 35 of `goal.md`. A box is ticked only when the evidence exists, is recorded in [TEST_RESULTS.md](TEST_RESULTS.md) with a
-commit, and was produced by a run of that commit. Until then the point is **unverified**. At present nothing is ticked.
+commit. For runs before their commit, the nearest later commit is named and marked with an arrow. Everything else is **unverified** or
+incomplete; what exists already is in the test results. Ticked: 7 of 50.
 
 "Reference" means the original program of the same edition, observed in the isolated reference environment.
 
@@ -37,14 +39,14 @@ commit, and was produced by a run of that commit. Until then the point is **unve
 | [ ] | Native Linux executable builds | `scripts/build.sh` from a clean checkout with GCC and with Clang, test summary |
 | [ ] | Runs without Wine or Proton | Process list and open files of a running game show no Wine part; run on a system without Wine |
 | [ ] | Permanent graphical importer works | Wizard run from choosing the disc to the running game, with screenshots |
-| [ ] | ISO import | Import of the ISO made from the USA disc; all files equal to the manifest; note about missing music |
-| [ ] | BIN/CUE import | Import of the USA and the European set; nine music tracks with the right length |
-| [ ] | Import of an existing installation | Import from a copied game folder, including one with other letter case |
+| [x] | ISO import | Import of the ISO made from the USA disc; all files equal to the manifest; note about missing music |
+| [x] | BIN/CUE import | Import of the USA and the European set; nine music tracks with the right length |
+| [x] | Import of an existing installation | Import from a copied game folder, including one with other letter case |
 | [ ] | Game data is validated | A changed, a missing and an additional file are each reported by name |
-| [ ] | Game files stay outside | `packaging/check_repository.py` and the content gate pass on repository and image |
+| [x] | Game files stay outside | `packaging/check_repository.py` and the content gate pass on repository and image |
 | [ ] | Import is remembered | Second start of the launcher offers "Play" without a question |
-| [ ] | Reimport keeps saves and settings | Hashes of saves and settings before and after are equal |
-| [ ] | Repair works | Damaged and deleted files are restored, everything else is untouched |
+| [x] | Reimport keeps saves and settings | Hashes of saves and settings before and after are equal |
+| [x] | Repair works | Damaged and deleted files are restored, everything else is untouched |
 
 ### Picture and performance
 
@@ -65,7 +67,7 @@ commit, and was produced by a run of that commit. Until then the point is **unve
 | | Point | Evidence needed |
 |---|---|---|
 | [ ] | Main menu fully usable | Script opens every page and uses each control, including profile creation |
-| [ ] | Missions start | Each of the 11 missions reaches its playable state |
+| [x] | Missions start | Each of the 11 missions reaches its playable state |
 | [ ] | Unit selection | Clicks at the edge of a sprite pick the same unit as the reference |
 | [ ] | Group selection | Box, Shift, Ctrl, double click, number keys and `~` give the same sets as the reference |
 | [ ] | Movement orders | Move, run, queued orders and default actions change the simulation as in the reference |

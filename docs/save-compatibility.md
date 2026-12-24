@@ -1,8 +1,8 @@
 # Save compatibility
 
 Reference: USA files. "Code" = read in `Hooligans.exe` or `Logix.dll` at the address given; "live" = seen in our native build;
-"inferred" = a conclusion. No save made by the original under Windows or Wine was available, so the comparison with one is
-**UNVERIFIED**. The port runs the original save and load code; the host only stores the files.
+"inferred" = a conclusion. Saves of mission 1 were exchanged with the original under
+Wine in both directions and load ([reference-baseline.md](reference-baseline.md)); Windows is **UNVERIFIED**. The port runs the original save and load code; the host only stores the files.
 
 ## 1. Files
 
@@ -16,7 +16,8 @@ Reference: USA files. "Code" = read in `Hooligans.exe` or `Logix.dll` at the add
   entry on the page SAVE is overwritten and keeps its name.
 * The page LOAD shows only saves whose `NNN` is the index of the current player (0x420b50), newest first.
 * **Saves and `Profiles` belong together.** With another `Profiles` the same saves belong to other players.
-* `save\save0.x13` appears once in the program, as a text without a use that we found. No code path was seen that writes it.
+* `save\save0.x13` belongs to the key F3 in a mission, which loads this file without asking. Nothing writes a file of this name, so the key
+  does nothing: tested, the game looks for the file and goes on. According to the code, a file renamed to it by hand would replace the running mission.
 * In a network match no way to save was found (`docs/multiplayer-compatibility.md`). The level name is empty there, so the check
   accepts a save without one.
 
@@ -98,4 +99,4 @@ After loading, one or more pieces of scenery can be invisible: a roof tile of th
 | All 20 `.x13` files of the game are recognised as "not a save" | PASS (`HGN_GAME_DIR`) |
 | Save in mission 1, go on for 146 frames, load in the same process | PASS live: frame 280, 729 things, money and men as at the save |
 | Load the same save in a new process (`tests/saves/scripts/save.txt`, `load.txt`), save again in a second slot | PASS live: frame 280 → 425, both files complete |
-| Save during movement, fights, goals; all other missions; comparison with the original | UNVERIFIED |
+| Save during movement, fights, goals; all other missions; exchange with the original on Windows | UNVERIFIED |

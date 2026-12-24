@@ -1,6 +1,6 @@
 # Performance
 
-**Nothing has been measured yet.** This file sets the rules and the list of measurements.
+The speed of the game itself is a matter of correctness, not of performance: see [docs/timing-analysis.md](docs/timing-analysis.md).
 
 ## Rules
 
@@ -15,20 +15,39 @@
 
 | Item | Target | Origin |
 |---|---|---|
-| Simulation and drawing by the game | 12 steps per second | `Hooligans.exe` 0x451150 creates its timer with 12 per 1000 ms. Read in the code; measurement of the original pending |
-| Films | 12 pictures per second | Header of the film files |
-| Waiting between steps | hardly any processor time | `XIIIGame.dll` 0x1000d4a0 polls the clock in a loop without a pause, which would keep one core busy |
+| Simulation and drawing in a mission | one step and picture every 83 ms, 12 per second; 158 to 23 ms with the slider GAMESPEED | Measured in the original under Wine, [docs/reference-baseline.md](docs/reference-baseline.md) |
+| Menus and films | one step every 41 ms, 24.4 per second | the same |
+| Film files | 12 pictures per second | Header of the files |
+| Waiting between steps | hardly any processor time | The original asks for the time without a pause (`XIIIGame.dll` 0x1000d4a0). `src/game/timing.cpp` sleeps instead |
+
+## Results
+
+**Preliminary.** Other programs kept the machine very busy (load 22 to 52 on 16 threads). Rates without a limit and the slowest pictures
+are therefore worse than on a free machine and must not be compared between rows. The game's own rate and the processor time are usable.
+
+Ryzen 7 5700X3D, GTX 1080 Ti (580.196.11), CachyOS, private KWin session, window 800x600, `RelWithDebInfo`, commit `10213bb`.
+Command: `--benchmark` with `scripts/tests/benchmark-mission.txt`, 20 to 30 seconds each.
+
+| Place | Renderer | Vsync | Presented per second | Median ms | 95 % ms | Pictures of the game per second | Load of one core |
+|---|---|---|---:|---:|---:|---:|---:|
+| Mission 1 | Vulkan | on | 60.0 | 16.7 | 17.6 | 12.0 | 6.5 % |
+| Mission 1 | OpenGL | on | 55.7 | 16.7 | 19.2 | 12.0 | 8.0 % |
+| Mission 1 | Vulkan | off, no limit | 2641 | 0.21 | 1.3 | 12.0 | 44 % |
+| Mission 1 | OpenGL | off, no limit | 1930 | 0.33 | 1.6 | 12.0 | 66 % |
+
+* The game keeps its 12 pictures per second whether the window shows 60 or 2600.
+* In play the program needs less than a tenth of one core. The original keeps a whole core busy, because it waits in a loop.
+* One earlier run with vsync at load 50 showed 39.9 pictures per second with pauses of 0.1 s. It did not recur at load 22 to 27.
+* Import of the USA BIN/CUE set: 2.9 s from one NVMe disk to the same disk.
 
 ## Measurements to make
 
 | Item | Result |
 |---|---|
-| Steps per second, original and host | unverified |
-| Presentation at 60 and 144 Hz and without a limit, Vulkan and OpenGL | unverified |
+| All results above on a free machine; displays of 144 and 240 Hz | unverified |
 | Picture times in the menu and in a crowded mission | unverified |
-| Processor time in the menu, in a mission, in the background | unverified |
+| Processor time in the menu and in the background; the original on the same machine | unverified |
 | Input to game, input to picture | unverified |
 | Start to menu, loading time per mission | unverified |
 | Memory, handles and threads over two hours | unverified |
 | Number of surfaces in a mission | unverified; expected to be thousands, see [docs/external-research.md](docs/external-research.md) |
-| Import time for the BIN/CUE set | unverified |

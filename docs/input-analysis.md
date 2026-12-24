@@ -39,7 +39,7 @@ Exe 0x408cf0; the table is at 0x409288.
 | Esc | In-game menu |
 | T | Chat, multiplayer only |
 | F8 | Ends the tutorial |
-| F3 | Loads `save\save0.x13` at once, without asking |
+| F3 | Looks for `save\save0.x13` and would load it without asking. The game never writes that name, so nothing happens (tested) |
 | F2 | Only builds the name of that file and does nothing with it |
 | Shift+0 | Debug boxes of the depth order |
 | Ctrl+letters | Typed cheats, single player only |

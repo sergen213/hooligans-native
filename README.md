@@ -3,50 +3,62 @@
 Runs your own copy of *Hooligans: Storm Over Europe* (2002) on 64-bit Linux without Wine or Proton. The original program
 runs directly on the CPU; the Windows functions it needs are replaced by native ones.
 
-**Status: early development, not usable yet.** There is no release. The program of the USA disc starts, plays its intro film
-and reaches the main menu in a test without a window. Missions, saves, sound on a real device, multiplayer and playing in a
-window have not been verified. The current state of every feature is in
-[docs/compatibility-matrix.md](docs/compatibility-matrix.md), test runs are in [TEST_RESULTS.md](TEST_RESULTS.md).
+**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Mission 1 was
+won and lost in tests; the other ten start and run, but nobody has completed them here. Nobody has listened to the sound yet, and
+multiplayer was only tried between two programs on one computer. Everything ran on a single computer with an NVIDIA card. Expect
+problems, and read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
-**No game files are included, and none can be downloaded here.** You need your own disc or disc image.
+## What you need
 
-## Goals
+- **The USA disc** or an image of it. Only its program runs. The BIN/CUE set is best, because an ISO image has no music.
+- The European disc has a protected program that is not supported. Its data can be completed with the program from a USA disc.
+- "RIP" and NoCD versions are refused. Czech, Polish and Russian versions are untested.
+- 64-bit Linux on an x86-64 processor, with a Vulkan or OpenGL 3.3 driver.
 
-- Import from an ISO or BIN/CUE image, a mounted disc or an installed copy, with CD music, once and for good.
-- **Classic**: picture, speed and rules of 2002.
-- **Enhanced**: optional improvements for modern screens that leave rules and speed alone.
-- Vulkan with OpenGL as a fallback, any window size, high refresh rates.
-- Original saves, campaign and LAN play.
+**No game files are included, and none can be downloaded here.**
 
-These are goals, not features. [ROADMAP.md](ROADMAP.md) shows what is done and which proof is still missing.
+## Build and start
 
-## Which copy
-
-| Edition | State |
-|---|---|
-| USA, English | Reference edition |
-| Europe, English | Recognition planned. Its executable has SafeDisc protection, which this project does not remove |
-| "RIP" and NoCD versions | Not supported: patched by third parties, films missing |
-| Czech, Polish, Russian | Unverified, no copy available |
-
-## Build
+There is no download yet. Build the programs:
 
 ```sh
 scripts/install-deps.sh
 scripts/build.sh
+build/linux-release/src/launcher/hooligans-launcher
 ```
 
-Needs x86-64 Linux, CMake 3.30, a C++26 compiler, SDL3, FFmpeg, Qt 6.5 and others: [docs/dependencies.md](docs/dependencies.md).
-More in [BUILDING.md](BUILDING.md). `hooligans-native --help` lists the options.
+The launcher asks for your disc, image, archive or game folder, copies the game once, and starts it. The disc is not needed afterwards.
+The same without the launcher:
+
+```sh
+cd build/linux-release/src/app
+./hooligans-native --import-cue "/path/to/Hooligans (USA).cue"
+./hooligans-native --skip-launcher
+```
+
+The game and your saves are kept in `~/.local/share/hooligans-native`, settings in `~/.config/hooligans-native`. `--help` lists all
+options. F10 shows measurements, F11 switches full screen, F12 saves a picture.
+
+More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.md); making an AppImage:
+[docs/packaging.md](docs/packaging.md).
+
+## Classic and Enhanced
+
+- **Classic**: 4:3 picture and pointer as in 2002.
+- **Enhanced**: the city fills wide windows, the desktop draws the pointer, and scenery that the original loses after loading is shown.
+  Menus and films stay centred.
+
+Both keep rules, speed and saves as they are. The game draws 12 pictures per second in a mission, as the original does; a fast screen does
+not change that.
 
 ## Documentation
 
 [Compatibility](COMPATIBILITY.md) · [Known issues](KNOWN_ISSUES.md) · [Test results](TEST_RESULTS.md) ·
 [Performance](PERFORMANCE.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
-[Working agreement](AGENTS.md)
+[Working agreement](AGENTS.md) · [State of every feature](docs/compatibility-matrix.md)
 
-Research: [our repositories](docs/github-research.md) · [reusable components](docs/reusable-components.md) ·
-[the game and its problems on modern systems](docs/external-research.md)
+How it works: [architecture](docs/architecture-decisions.md) · [timing](docs/timing-analysis.md) · [campaign](docs/campaign-compatibility.md) ·
+[saves](docs/save-compatibility.md) · [multiplayer](docs/multiplayer-compatibility.md)
 
 ## Licence
 
