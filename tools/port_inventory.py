@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Lists every function of the original program and says which ones have been rewritten.
+
+  tools/port_inventory.py GAME_DIR LISTS_DIR [--out inventory.tsv] [--report FILE]... [--markdown]
+
+GAME_DIR    the user's own installation (USA files)
+LISTS_DIR   <module>.idx files: "address name size=bytes ..." for each function a disassembler found
+--report    files written by the program with HGN_PORT=check and HGN_PORT_REPORT=FILE
+--markdown  prints the tables of docs/port-status.md
+
+Functions that are only reached through virtual tables or pointers are added. Functions with the same code count once. The output
+contains addresses, sizes and class names, no code. It belongs into .local and is not tracked.
+"""
+import argparse, bisect, collections, hashlib, pathlib, re, struct, subprocess, sys
+
+MODULES = {  # file: (name in the bindings, first function of the C runtime, first address behind it; None = up to the helpers of the compiler)
+    "Hooligans.exe": ("hooligans", 0x49D180, 0x4B2EE0),
+    "Logix.dll": ("logix", 0x100692F0, None),
+    "XIIIGame.dll": ("xiiigame", 0x10020230, None),
+    "XIIIConnection.dll": ("xiiiconnection", 0x100034D0, None),
+}
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class Module:
+    def __init__(self, game, lists, file):
+        self.file, (self.name, self.runtime, self.runtime_end) = file, MODULES[file]
+        self.bytes = (game / file).read_bytes()
+        pe = self.word(0x3C)
+        count, optional = struct.unpack_from("<H", self.bytes, pe + 6)[0], struct.unpack_from("<H", self.bytes, pe + 20)[0]
+        self.base = self.word(pe + 52)
+        self.sections = []
+        for i in range(count):
+            at = pe + 24 + optional + 40 * i
+            size, rva, raw_size, raw = struct.unpack_from("<IIII", self.bytes, at + 8)
+            self.sections.append((self.base + rva, size, raw_size, raw, bool(self.word(at + 36) & 0x20)))
+        self.text = next((a, a + n) for a, n, _, _, code in self.sections if code)
+        self.data = [(a, a + r, raw) for a, _, r, raw, code in self.sections if r and not code]
+        out = subprocess.run(["objdump", "-d", "-Mintel", "--no-show-raw-insn", game / file], capture_output=True, text=True, check=True).stdout
+        self.code = [(int(m[1], 16), m[2].strip()) for m in re.finditer(r"^\s*([0-9a-f]+):\t(.*)$", out, re.M)]
+        self.at = [a for a, _ in self.code]
+        listed = (re.match(r"([0-9a-f]{8}) \S+ size=(\d+)", line) for line in (lists / (file + ".idx")).open())
+        self.functions = {int(m[1], 16): int(m[2]) for m in listed if m}
+        self.tables, self.bases = self.classes()
+        self.add_unlisted()
+        self.helpers = self.first_helper()
+
+    def word(self, offset): return struct.unpack_from("<I", self.bytes, offset)[0]
+
+    def offset(self, address):
+        for a, _, r, raw, _ in self.sections:
+            if a <= address < a + r: return address - a + raw
+        return None
+
+    def read(self, address):
+        o = self.offset(address)
+        return self.word(o) if o is not None and o + 4 <= len(self.bytes) else None
+
+    def classes(self):
+        """Virtual tables by the type information of the compiler: {table: (class, offset, methods)} and {class: bases}."""
+        def plain(name):
+            m = re.match(r"\.\?A[VUW]4?(.*)@@$", name)
+            name = m[1] if m else name
+            return name if name.startswith("?$") else "::".join(reversed(name.split("@")))
+        types = {}
+        for m in re.finditer(rb"\.\?A[VUW][\w@$?]+@@\0", self.bytes):
+            for lo, hi, raw in self.data:
+                if raw <= m.start() < raw + hi - lo: types[lo + m.start() - raw - 8] = plain(m[0][:-1].decode())
+        locators, tables, bases = {}, {}, {}
+        for lo, hi, _ in self.data:
+            for a in range(lo, hi - 24, 4):
+                if self.read(a) == 0 and self.read(a + 12) in types and self.read(a + 16): locators[a] = (types[self.read(a + 12)], self.read(a + 4), self.read(a + 16))
+        for name, _, hierarchy in locators.values():
+            array, n = self.read(hierarchy + 12), self.read(hierarchy + 8) or 0
+            entries = [self.read(array + 4 * i) for i in range(n)] if array else []
+            bases[name] = [types[t] for e in entries if e and (t := self.read(e)) in types]
+        for lo, hi, _ in self.data:
+            for a in range(lo, hi - 8, 4):
+                if (locator := locators.get(self.read(a))) is None: continue
+                methods, p = [], a + 4
+                while (f := self.read(p)) is not None and self.text[0] <= f < self.text[1]: methods.append(f); p += 4
+                if methods: tables[a + 4] = (locator[0], locator[1], methods)
+        return tables, bases
+
+    def add_unlisted(self):
+        spans = sorted((a, a + n) for a, n in self.functions.items())
+        starts = [s for s, _ in spans]
+        def inside(x):
+            i = bisect.bisect_right(starts, x) - 1
+            return i >= 0 and spans[i][0] < x < spans[i][1]
+        def boundary(x):
+            i = bisect.bisect_left(self.at, x)
+            return x % 16 == 0 and 0 < i < len(self.at) and self.at[i] == x and re.match(r"nop|int3|ret|jmp", self.code[i - 1][1])
+        pointed = {f for _, _, methods in self.tables.values() for f in methods}
+        loose = set()
+        for _, text in self.code:
+            if m := re.search(r"(?:push|,)\s*(0x[0-9a-f]{6,8})$|^call\s+(0x[0-9a-f]+)$", text): loose.add(int(m[1] or m[2], 16))
+        for lo, hi, _ in self.data: loose.update(v for a in range(lo, hi - 4, 4) if (v := self.read(a)))
+        loose = {x for x in loose if self.text[0] <= x < self.text[1] and boundary(x)}
+        every = sorted(set(self.functions) | {x for x in pointed | loose if not inside(x)})
+        for i, a in enumerate(every):
+            if a in self.functions: continue
+            end = every[i + 1] if i + 1 < len(every) else self.text[1]
+            k = bisect.bisect_left(self.at, end) - 1
+            while k >= 0 and self.at[k] > a and re.match(r"nop|int3", self.code[k][1]): k -= 1
+            self.functions[a] = (self.at[k + 1] if k + 1 < len(self.at) else end) - a
+
+    def first_helper(self):
+        """The compiler puts the code that cleans up after exceptions behind everything else."""
+        found = [self.text[1]]
+        for (_, a), (_, b) in zip(self.code, self.code[1:]):
+            if a.replace(" ", "") == "push0xffffffff" and (m := re.match(r"push\s+0x([0-9a-f]+)$", b)) and self.runtime < int(m[1], 16) < self.text[1]: found.append(int(m[1], 16))
+        return min(found) & ~15
+
+    def kind(self, a): return "helper" if a >= self.helpers else "runtime" if self.runtime <= a < (self.runtime_end or self.helpers) else "game"
+
+    def signature(self, a, size):
+        """Same for two copies of a function: addresses are left out."""
+        lines = []
+        for i in range(bisect.bisect_left(self.at, a), len(self.at)):
+            if self.at[i] >= a + size: break
+            lines.append(re.sub(r"0x[0-9a-f]{6,8}", "A", re.sub(r"^(call|j\w+)\s+0x[0-9a-f]+", r"\1 X", self.code[i][1])))
+        while lines and re.match(r"nop|int3", lines[-1]): lines.pop()
+        return hashlib.md5("\n".join(lines).encode()).hexdigest()[:12]
+
+    def owners(self):
+        """The most basic class whose table holds a function."""
+        found = {}
+        for name, offset, methods in self.tables.values():
+            if offset: continue
+            for slot, f in enumerate(methods):
+                key = (len(self.bases.get(name, [])), name, slot)
+                if f not in found or key < found[f]: found[f] = key
+        return {f: f"{name}[{slot}]" for f, (_, name, slot) in found.items()}
+
+
+def bindings():
+    found = {}
+    for file in sorted((ROOT / "src").glob("*/*.cpp")):
+        for m in re.finditer(r'bind(_library)?<[^;]*?>\("(\w+)",\s*(0x[0-9a-f]+),\s*"([^"]+)"\)', file.read_text()):
+            found[(m[2], int(m[3], 16))] = (m[4], file.parent.name, bool(m[1]))
+    return found
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("game", type=pathlib.Path); p.add_argument("lists", type=pathlib.Path)
+    p.add_argument("--out", type=pathlib.Path); p.add_argument("--report", type=pathlib.Path, action="append", default=[]); p.add_argument("--markdown", action="store_true")
+    o = p.parse_args()
+    modules = [Module(o.game, o.lists, f) for f in MODULES]
+    bound, compared, different = bindings(), collections.Counter(), collections.Counter()
+    for r in o.report:
+        for m in re.finditer(r"^(\w+) ([0-9a-f]{8}) .*? compared=(\d+) different=(\d+)", r.read_text(), re.M):
+            compared[(m[1], int(m[2], 16))] += int(m[3]); different[(m[1], int(m[2], 16))] += int(m[4])
+    groups = collections.defaultdict(list)
+    for m in modules:
+        for a, n in sorted(m.functions.items()): groups[m.signature(a, n)].append((m, a, n))
+    if o.out:
+        owners = {m.name: m.owners() for m in modules}
+        with o.out.open("w") as f:
+            f.write("module\taddress\tsize\tkind\tcopies\tclass[slot]\tstatus\tname\tgroup\n")
+            for m in modules:
+                for a, n in sorted(m.functions.items()):
+                    key, s = (m.name, a), m.signature(a, n)
+                    b = bound.get(key)
+                    status = "-" if not b else "library" if b[2] else "different" if different[key] else "equal" if compared[key] else "rewritten"
+                    f.write(f"{m.name}\t{a:08x}\t{n}\t{m.kind(a)}\t{len(groups[s])}\t{owners[m.name].get(a, '-')}\t{status}\t{b[0] if b else '-'}\t{s}\n")
+    # One line for each different function; it belongs to the module that has it first in MODULES.
+    rows = collections.defaultdict(collections.Counter)
+    for members in groups.values():
+        game = [x for x in members if x[0].kind(x[1]) == "game"]
+        if not game: continue
+        m, _, n = game[0]
+        keys = [(x[0].name, x[1]) for x in game]
+        c = rows[m.file]
+        c["functions"] += 1; c["bytes"] += n
+        # A copy counts as rewritten only when every place in the game that has it is connected.
+        if all(k in bound for k in keys): c["rewritten"] += 1; c["rewritten bytes"] += n
+        if all(k in bound for k in keys) and any(compared[k] for k in keys) and not any(different[k] for k in keys): c["equal"] += 1
+    runtime = [x for v in groups.values() for x in v if x[0].kind(x[1]) == "runtime"]
+    if o.markdown:
+        print("| Module | Functions to rewrite | KB | Rewritten | Compared, no difference | Still original |\n|---|---:|---:|---:|---:|---:|")
+        total = collections.Counter()
+        for m in modules:
+            c = rows[m.file]; total.update(c)
+            print(f"| `{m.file}` | {c['functions']} | {c['bytes'] / 1000:.0f} | {c['rewritten']} | {c['equal']} | {c['functions'] - c['rewritten']} |")
+        print(f"| **Together** | **{total['functions']}** | **{total['bytes'] / 1000:.0f}** | **{total['rewritten']}** | **{total['equal']}** | **{total['functions'] - total['rewritten']}** |")
+        done = sum((x[0].name, x[1]) in bound for x in runtime)
+        print(f"\nC library in the four files: {len(runtime)} functions, {sum(x[2] for x in runtime) / 1000:.0f} KB; {done} replaced so far.")
+    unknown = [k for k in bound if not any(m.name == k[0] and k[1] in m.functions for m in modules)]
+    for module, a in unknown: print(f"no function starts at {module} {a:#x} ({bound[(module, a)][0]})", file=sys.stderr)
+    return 1 if unknown or any(different.values()) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

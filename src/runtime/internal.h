@@ -1,7 +1,9 @@
 #pragma once
 #include "runtime/guest.h"
 #include <csignal>
+#include <span>
 #include <ucontext.h>
+#include <vector>
 
 namespace hgn::guest {
 // Layout shared with switch.S.
@@ -48,4 +50,17 @@ void setup_altstack(Thread*);
 void init_seh();                                                 // seh.cpp
 bool dispatch_fault(Thread*, int sig, const siginfo_t*, ucontext_t*); // redirects the guest to its exception handlers
 void report_unhandled(uint32_t code, addr where);
+
+// ---- for the comparison of rewritten functions (src/port) ----
+struct Pages { addr first, last; };
+std::vector<Pages> executable_pages();                           // given out by alloc_pages with execute permission
+constexpr addr arena_end() { return kArenaEnd; }
+void set_write_filter(bool (*)(uint64_t where));                 // asked first about every write fault, on any thread; true = go on. Must not use thread-local data
+void set_host_call_observer(void (*)(const char* name));         // sees every host call before it runs, and page allocations
+struct HeapMark { addr free[64 + 8 * 11], bump, bump_end; };     // what the heap keeps outside guest memory
+HeapMark mark_heap();
+void restore_heap(const HeapMark&);
+void watch_released_blocks(std::vector<Pages>*);                  // while set, collects every block given back to the heap
+bool is_released(addr block);
+uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args); // edx:eax; a float result stays on the x87 stack
 } // namespace hgn::guest

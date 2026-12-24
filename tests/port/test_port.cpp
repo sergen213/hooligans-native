@@ -1,0 +1,130 @@
+// The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
+#include "base/array.h"
+#include "port/port.h"
+#include "runtime/internal.h"
+#include "runtime/sync.h"
+#include <cstring>
+#include <functional>
+#include <gtest/gtest.h>
+using namespace hgn;
+using namespace hgn::guest;
+using port::Convention;
+
+namespace {
+std::function<void()> g_body;
+uint32_t body(uint32_t) { g_body(); return 0; }
+void on_guest(std::function<void()> f) {
+    g_body = std::move(f);
+    static const addr entry = stdcall_thunk<body>("test body");
+    const uint32_t threads[] = {create_thread(entry, 0, 0, false, nullptr)};
+    ASSERT_EQ(wait_objects(threads, false, 20000), 0u);
+}
+addr code(std::initializer_list<uint8_t> bytes) {
+    const addr a = alloc_code(32);
+    std::memset(ptr(a), 0x90, 32);
+    std::memcpy(ptr(a), bytes.begin(), bytes.size());
+    return a;
+}
+class Compare : public testing::Test {
+protected:
+    static void SetUpTestSuite() { init_memory(); init_thunks(); install_signal_handlers(); }
+};
+class Array : public Compare {};
+struct Counts { uint32_t compared, different; };
+template <auto Fn, Convention C = Convention::Thiscall> Counts compare(addr original, std::function<void(addr)> use) {
+    const port::Total before = port::report();
+    const port::Binding b[] = {port::bind<Fn, C>(nullptr, original, "test function")};
+    port::install(b, port::Mode::Check);
+    on_guest([&] { use(original); });
+    const port::Total after = port::report();
+    return {after.compared - before.compared, after.different - before.different};
+}
+
+addr adder() { return code({0x8b, 0x44, 0x24, 0x04, 0x01, 0x01, 0x8b, 0x01, 0xc2, 0x04, 0x00}); } // int add(int n) { return value += n; }
+int add(int* self, int n) { return *self += n; }
+int add_wrong_result(int* self, int n) { return (*self += n) + 1; }
+int add_wrong_state(int* self, int n) { *self += n + 1; return *self - 1; }
+int add_stray(int* self, int n) { self[5000] = 7; return *self += n; }
+int add_nothing(int* self, int n) { return *self + n; }
+
+TEST_F(Compare, EqualFunctionsKeepTheStateOfOneCall) {
+    const addr object = alloc(64);
+    const Counts c = compare<&add>(adder(), [&](addr f) { for (uint32_t i = 1; i <= 1000; ++i) EXPECT_EQ(thiscall(f, object, {i}), i * (i + 1) / 2); });
+    EXPECT_EQ(ref<int>(object), 500500);
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+}
+template <auto Fn> void expect_caught() {
+    const addr object = alloc(40000);
+    const Counts c = compare<Fn>(adder(), [&](addr f) { EXPECT_EQ(thiscall(f, object, {5}), 5u); });
+    EXPECT_EQ(c.different, 1u);
+    EXPECT_EQ(ref<int>(object), 5);                       // the game goes on with what the original did
+    EXPECT_EQ(ref<int>(object + 20000), 0);
+}
+TEST_F(Compare, CatchesWrongResult) { expect_caught<&add_wrong_result>(); }
+TEST_F(Compare, CatchesWrongState) { expect_caught<&add_wrong_state>(); }
+TEST_F(Compare, CatchesWriteElsewhere) { expect_caught<&add_stray>(); }
+TEST_F(Compare, CatchesMissingWrite) { expect_caught<&add_nothing>(); }
+
+float twice(float v) { return v + v; }
+float twice_nearly(float v) { return v * 2.0000002f; }
+TEST_F(Compare, FloatResults) {
+    const auto original = [] { return code({0xd9, 0x44, 0x24, 0x04, 0xd8, 0x44, 0x24, 0x04, 0xc3}); }; // fld [esp+4]; fadd [esp+4]; ret
+    const auto use = [](addr f) { EXPECT_EQ((port::Original<float(float)>::call(f, Convention::Cdecl, 1.375f)), 2.75f); };
+    EXPECT_EQ((compare<&twice, Convention::Cdecl>(original(), use).different), 0u);
+    EXPECT_EQ((compare<&twice_nearly, Convention::Cdecl>(original(), use).different), 1u);
+}
+
+uint32_t block(uint32_t n) { return alloc(n, false); }
+uint32_t block_twice(uint32_t n) { alloc(n, false); return alloc(n, false); }
+TEST_F(Compare, HeapBlocksAreTakenOnlyOnce) {
+    static const addr allocate = stdcall_thunk<block>("HeapAlloc");
+    const auto original = [] {                             // push [esp+4]; mov eax, allocate; call eax; ret
+        const addr a = code({0xff, 0x74, 0x24, 0x04, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0xc3});
+        std::memcpy(ptr(a + 5), &allocate, 4);
+        return a;
+    };
+    addr first = 0, second = 0;
+    const Counts good = compare<&block, Convention::Cdecl>(original(), [&](addr f) { first = call(f, {48}); second = call(f, {48}); });
+    EXPECT_EQ(good.different, 0u);
+    EXPECT_NE(first, second);
+    EXPECT_EQ((compare<&block_twice, Convention::Cdecl>(original(), [&](addr f) { call(f, {48}); }).different), 1u);
+}
+
+int g_beeps = 0;
+void beep() { ++g_beeps; }
+int beep_native() { ADD_FAILURE() << "a call that reaches the outside must not run twice"; return 0; }
+TEST_F(Compare, OutsideEffectsHappenOnceAndAreNotCountedAsCompared) {
+    const addr outside = cdecl_thunk<beep>("Beep");
+    const addr f = code({0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0xc3});
+    std::memcpy(ptr(f + 1), &outside, 4);
+    const Counts c = compare<&beep_native, Convention::Cdecl>(f, [](addr at) { call(at); });
+    EXPECT_EQ(g_beeps, 1);
+    EXPECT_EQ(c.compared, 0u);
+}
+
+uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
+TEST_F(Compare, RecursiveOriginal) {
+    const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});
+    std::memcpy(ptr(f + 12), &f, 4);
+    EXPECT_EQ((compare<&factorial, Convention::Cdecl>(f, [](addr at) { for (int i = 0; i < 3; ++i) EXPECT_EQ(call(at, {6}), 720u); }).different), 0u);
+}
+
+TEST_F(Array, GrowsInStepsAndClears) {
+    on_guest([] {
+        base::Array& a = ref<base::Array>(alloc(sizeof(base::Array)));
+        a.step = 16;
+        ASSERT_TRUE(a.resize(3, 4));
+        EXPECT_EQ(a.capacity, 16);
+        const auto item = [&](int i) -> uint32_t& { return reinterpret_cast<uint32_t*>(a.data.get())[i]; };
+        for (int i = 0; i < 3; ++i) { EXPECT_EQ(item(i), 0u); item(i) = uint32_t(i + 1); }
+        EXPECT_TRUE(a.remove(0, 1, 4));
+        EXPECT_EQ(a.count, 2);
+        EXPECT_EQ(item(0), 2u); EXPECT_EQ(item(1), 3u); EXPECT_EQ(item(2), 0u);
+        EXPECT_FALSE(a.remove(1, 2, 4));
+        EXPECT_FALSE(a.reserve(0, 4));
+        EXPECT_FALSE(bool(a.data));
+        EXPECT_EQ(a.capacity, 0);
+    });
+}
+} // namespace

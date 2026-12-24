@@ -8,6 +8,7 @@
 #include "game/viewport.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
+#include "port/port.h"
 #include "runtime/guest.h"
 #include "version.h"
 #include <SDL3/SDL.h>
@@ -161,6 +162,7 @@ int main(int argc, char** argv) {
     uint32_t code = 0;
     guest::has_exited(&code);
     if (script.joinable()) script.join();
+    if (port::report().different) result = 1;
     if (guest::crashed()) {
         // The report is written after the exit flag; give the faulting thread a moment.
         std::this_thread::sleep_for(std::chrono::milliseconds(50));

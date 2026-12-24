@@ -1,9 +1,27 @@
 # hooligans-native: working agreement
 
-Native Linux x86-64 host for the user's own copy of *Hooligans: Storm Over Europe* (2002). No Wine or Proton at run time, no
-game files in the repository. `goal.md` is the specification.
+Native Linux port of *Hooligans: Storm Over Europe* (2002) for owners of the game. No Wine or Proton at run time, no game files in the
+repository. `goal.md` is the specification; its section 0 overrides everything else.
 
-## Architecture
+**The game is being rewritten in C++, function by function. Until that is done the original program still runs inside ours**, and every
+report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory.py` computes them, nobody writes them by hand.
+
+## Rewriting a function
+1. Pick from `.local/port/inventory.tsv` (address, size, class and slot, copies, status). Take whole classes or files, callees first.
+2. Machine code decides, pseudocode helps (`.local/ghidra`; it misses functions reached only through tables). Check calling convention,
+   signedness, order of evaluation, and which bits of the result callers use.
+3. Write readable C++: real names, small functions, a struct per class with `static_assert` on its size. Never paste pseudocode or keep
+   names like `FUN_` or `param_1`. Say in a comment only what surprises, for example a fault of the original that must stay.
+4. Floats: the original computes with 53 bits and rounds when it stores. Use `double` for intermediate values and `float` for stored ones.
+5. Bind every copy of the function in all modules (`src/<module>/bindings.cpp`). Functions of the C library use `bind_library`.
+6. Compare: `HGN_PORT=check HGN_PORT_REPORT=file` with a recorded mission. Equal means compared at least once and no difference. A function
+   no mission reaches is "rewritten", not "equal"; reach it with a script or a test.
+7. A difference is our fault until the machine code says otherwise. Never exempt bytes to make a comparison pass.
+
+New code must not depend on `src/win32` or on addresses, except in `bindings.cpp` and through `port::Original` for functions that are not
+rewritten yet.
+
+## Architecture today
 The game consists of 32-bit Windows modules. We map them inside our 64-bit process and the CPU runs them directly through a
 32-bit code segment (`src/runtime`). Everything they import from Windows is native C++ (`src/win32`). The guest has its own
 threads; window, canvas, presentation and input run on the main thread through SDL3 (`src/app`, `src/renderer`), so the
@@ -33,7 +51,9 @@ The files of the USA disc are the reference. SHA-256, first 12 digits:
 |---|---|
 | `src/core` | Log, XDG folders, case-insensitive lookup, settings |
 | `src/runtime` | Guest memory, PE loader, calls between 32 and 64 bit, threads, hooks (`guest.h`) |
-| `src/win32` | Native versions of the imported Windows functions |
+| `src/win32` | Temporary: native versions of the imported Windows functions |
+| `src/port` | Temporary: `port.h` binds rewritten functions, `journal.h` compares them with the original |
+| `src/base` | Rewritten: classes of the game's own library |
 | `src/game` | What is special to this game: settings file, timing (`game.h`) |
 | `src/renderer` | `canvas.h` with Vulkan and OpenGL behind it |
 | `src/audio`, `src/video` | SDL3 mixer; film decoder on FFmpeg |

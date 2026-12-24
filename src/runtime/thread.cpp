@@ -36,6 +36,8 @@ bool g_trace = false;
 std::atomic<bool> g_exited{false}, g_crashed{false};
 std::atomic<uint32_t> g_exit_code{0};
 void (*g_crash_hook)(const char*) = nullptr;
+bool (*g_write_filter)(uint64_t) = nullptr;
+void (*g_call_observer)(const char*) = nullptr;
 std::atomic<std::time_t> g_last_fault_time{0};
 
 int set_ldt(int index, addr base) {
@@ -243,6 +245,7 @@ void install_signal_handlers() {
         // The handler is only correct on guest threads; others keep the previous disposition through the wrapper.
         struct sigaction sa{};
         sa.sa_sigaction = [](int s, siginfo_t* i, void* u) __attribute__((no_stack_protector, no_sanitize("address"))) {
+            if (s == SIGSEGV && g_write_filter && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
             const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
             stack_t ss;
             long rc;
@@ -298,6 +301,7 @@ extern "C" uint32_t hgn_dispatch(Thread* t, Regs* r, uint32_t index) {
         exit_thread(t->exit_code);
     }
     Call c{*r, ptr<uint32_t>(r->esp), info.name};
+    if (g_call_observer) [[unlikely]] g_call_observer(info.name);
     if (g_trace) [[unlikely]] {
         const uint32_t from = r->eip;
         std::string args;
@@ -309,13 +313,16 @@ extern "C" uint32_t hgn_dispatch(Thread* t, Regs* r, uint32_t index) {
 }
 
 Thread* current() { return t_thread; }
+void set_page_observer(void (*)(const char*)); // memory.cpp
+void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_page_observer(o); }
+void set_write_filter(bool (*f)(uint64_t)) { g_write_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
 addr caller_address() { return t_thread && t_thread->host_rsp ? reinterpret_cast<const Regs*>(t_thread->host_rsp - 48)->eip : 0; }
 uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
-uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
+uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args) {
     Thread* t = t_thread;
     Regs r{};
     // Below the interrupted guest frame, or at the top of a stack that has not run yet.
@@ -328,8 +335,9 @@ uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
     ref<uint32_t>(sp) = g_return_stub;
     r.esp = sp; r.eip = fn; r.ecx = ecx;
     hgn_enter(t, &r);
-    return r.eax;
+    return uint64_t(r.edx) << 32 | r.eax;
 }
+uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) { return uint32_t(thiscall64(fn, ecx, {args.begin(), args.size()})); }
 uint32_t call(addr fn, std::initializer_list<uint32_t> args) { return thiscall(fn, 0, args); }
 
 uint32_t create_thread(addr entry, addr param, uint32_t stack, bool suspended, uint32_t* id) { return spawn(entry, param, stack, suspended, id, false, {}); }

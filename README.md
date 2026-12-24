@@ -1,7 +1,9 @@
 # Hooligans Native
 
-Runs your own copy of *Hooligans: Storm Over Europe* (2002) on 64-bit Linux without Wine or Proton. The original program
-runs directly on the CPU; the Windows functions it needs are replaced by native ones.
+*Hooligans: Storm Over Europe* (2002) on 64-bit Linux, for owners of the game, without Wine or Proton.
+
+**This is not a finished native port yet: the original Windows program still runs inside ours.** Its Windows functions are replaced by native
+ones, and the game itself is being rewritten in C++, function by function. [docs/port-status.md](docs/port-status.md) says how far that is.
 
 **Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Missions 1 to 5, 8, 9
 and 11 were won in tests; missions 6, 7 and 10 start and run, but nobody has completed them here. There was one short session on a real desktop, and nobody

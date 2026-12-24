@@ -1,5 +1,6 @@
 #include "app/session.h"
 #include "core/log.h"
+#include "base/bindings.h"
 #include "game/camera.h"
 #include "game/cursor.h"
 #include "game/game.h"
@@ -8,7 +9,11 @@
 #include "game/scenery.h"
 #include "game/state.h"
 #include "game/viewport.h"
+#include "logic/bindings.h"
+#include "net/bindings.h"
+#include "port/port.h"
 #include "runtime/guest.h"
+#include "triggers/bindings.h"
 #include "win32/files.h"
 #include <chrono>
 #include <thread>
@@ -65,6 +70,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_cursor(o.settings);
     game::install_scenery(o.settings);
     game::install_crash_guards();
+    for (const auto table : {base::bindings(), logic::bindings(), triggers::bindings(), net::bindings()}) port::install(table, port::mode_from_environment());
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

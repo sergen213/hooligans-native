@@ -1,35 +1,63 @@
 # Architecture decisions
 
-How the original program runs on Linux, and why. Reused code and its licences are listed in
+What the program is today, what it is becoming, and why. Reused code and its licences are listed in
 [reusable-components.md](reusable-components.md), libraries in [dependencies.md](dependencies.md).
 
-## 1. The original modules run directly
+## 1. The game is rewritten in C++ (decided 2026-12-24)
 
-`hooligans-native` is a 64-bit Linux program. It maps the user's own `Hooligans.exe`, `XIIIGame.dll`, `Logix.dll` and
-`XIIIConnection.dll` into the lower 4 GiB of its address space and executes their 32-bit code on the processor. Every Windows
-function they import is implemented by this project. Wine and Proton are not involved.
+The owner wants a true Linux port: the game itself as C++ source code (`goal.md`, section 0). The finished program plays from start to
+end without the original `.exe` and `.dll` files and contains no module loader, no 32-bit code and no emulated Windows or DirectX.
+It reads the user's data files only and behaves like the original: rules, timing, random numbers, opponents and saves.
 
-| Option | Feasible | Compatibility | Speed | Maintenance and rights | Result |
-|---|---|---|---|---|---|
-| Run the original code, replace Windows | yes, proven by pizza2-native | the game's own code decides everything | no translation cost | small set of functions; nothing of the game in this repository | chosen |
-| Static translation to C++ or 64-bit code | large effort | every translation error changes the game | good | the output is a derived work and could not be published | rejected |
-| Rewrite of the game | very large effort | rules, AI and formats would be guesses | good | years | rejected |
-| Wine with wrappers | yes | known black screens and slow drawing | fair | contradicts the goal of a program without Wine | used for reference only |
+**Today the original program still runs.** The decision of the first version was to map the original modules into a 64-bit process, run
+their code on the processor and replace the Windows functions they call. That decision is withdrawn. Its runtime stays as a tool: it
+keeps the game playable while parts are missing, and it is the measure for every new function. It will not be part of the finished
+program. How far the rewrite is: [port-status.md](port-status.md).
 
-Consequences:
+| Way | Result |
+|---|---|
+| Rewrite function by function inside the running original, each compared with it | chosen: always playable, every step can be proven |
+| Rewrite beside the original, compare at the end | rejected: differences would show up late and could not be traced |
+| Translate the machine code automatically, or clean up decompiler output | not a port; excluded by the goal |
 
-* Only x86-64 processors work. ARM would need an emulator.
+### How a function is replaced
+
+1. Read what the original does: machine code first, pseudocode as a help. Type information in the files gives the names of the classes and
+   their inheritance.
+2. Write it again as C++ that a reader can follow, with names for its data. No copied pseudocode.
+3. Connect it in the module's `bindings.cpp` (`src/port/port.h`). The running game then calls the C++ function.
+4. Compare. With `HGN_PORT=check` the original runs first. The memory it wrote is kept as the expected result and undone, then the C++
+   function runs from the same state. Result and every changed byte must be equal; exempt are the unused stack and blocks already given
+   back. A call that reaches the outside (files, sound, window) runs only once and is counted as not compared.
+5. The recorded missions must still end at the same step with the same random number.
+
+The C library inside the four files is not rewritten. Our own functions replace it, beginning with one heap for all modules, which was
+needed first because each file had a private pool for small blocks.
+
+### Order
+
+The simulation (`Logix.dll`) and the shared library classes come first, because everything else uses them. `XIIIGame.dll`, the layer
+on DirectX, is replaced by the platform code that already exists here. When a part has no original code left, its data moves from the
+32-bit layout into ordinary C++ structures. When nothing is left, `src/port`, `src/runtime` and `src/win32` are removed.
+
+Consequences until then:
+
+* Only x86-64 processors work.
 * The program depends on exact builds. Changes to the original code are made in memory, never in files, and only after the bytes at
   every place have been compared (`src/game/patch_set.h`). An unknown build is left alone.
-* Only the USA program is supported. The European one is protected by SafeDisc, which this project does not remove. Editions are
-  compared in [executable-versions.md](executable-versions.md).
+* Only the USA program is supported. The European one is protected by SafeDisc, which this project does not remove. The rewrite will not
+  be a way around registration or disc checks: what the supported program checks stays checked. Editions are compared in
+  [executable-versions.md](executable-versions.md).
+* Rights in reconstructed code are for the owner to decide. Nothing is published before that.
 
 ## 2. Parts
 
 | Directory | Task |
 |---|---|
-| `src/runtime` | memory of the 32-bit side, module loader, calls in both directions, threads, structured exceptions |
-| `src/win32` | the Windows functions the game imports: files, windows, GDI, DirectDraw, DirectSound, CD audio, films, sockets |
+| `src/base` | rewritten: library classes shared by all parts of the game |
+| `src/port` | connects rewritten functions to the running original and compares the two; temporary |
+| `src/runtime` | temporary: memory of the 32-bit side, module loader, calls in both directions, threads, structured exceptions |
+| `src/win32` | temporary: the Windows functions the game imports: files, windows, GDI, DirectDraw, DirectSound, CD audio, films, sockets |
 | `src/game` | everything that knows this game: picture size, camera, pointer, timing, saves, state |
 | `src/renderer`, `src/app` | presentation through Vulkan or OpenGL, window, input, scripts, diagnostics |
 | `src/audio`, `src/video` | mixer on SDL3 audio; film decoding with FFmpeg |
