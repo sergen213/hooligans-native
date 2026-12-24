@@ -14,21 +14,21 @@ begun.
 | M4 DirectDraw compatibility | partly | Pixel comparison in more missions than the first |
 | M5 Modern rendering | partly | Stable renderer tests; large and very wide windows; the same pictures through Vulkan and OpenGL in the game |
 | M6 Input and camera | partly | Selection sets and scroll speed compared with the original; orders in a 1280x720 picture; a real controller |
-| M7 Interactive gameplay | partly | Mission 4 won with ordinary orders |
+| M7 Interactive gameplay | partly | More missions won with ordinary orders |
 | M8 Simulation and performance | partly | Same speed at different refresh rates; two hours without a break; measurements on a free machine |
 | M9 Audio and multimedia | partly | Somebody listens; all tracks; every film to its end |
 | M10 Save game compatibility | partly | Saves in the other missions and in fights |
-| M11 Campaign validation | partly | Missions 4 to 11 won and lost, one player from the first to the last |
+| M11 Campaign validation | partly | Missions 5 to 11 won, one player from the first to the last |
 | M12 Multiplayer | partly | Two computers; the other three kinds of game |
 | M13 Modernisation | partly | Wide Enhanced picture in the campaign test; a real controller |
 | M14 Portability and optimisation | open | X11, AMD and Intel graphics, Steam Deck |
-| M15 Release preparation | partly | Image of the newest commit, glibc 2.38, first run of the GitHub workflows |
+| M15 Release preparation | partly | Image in a window on another distribution, first run of the GitHub workflows |
 
 ## Definition of done
 
 Section 35 of `goal.md`. A box is ticked only when the evidence exists, is recorded in [TEST_RESULTS.md](TEST_RESULTS.md) with a
 commit. For runs before their commit, the nearest later commit is named and marked with an arrow. Everything else is **unverified** or
-incomplete; what exists already is in the test results. Ticked: 12 of 50.
+incomplete; what exists already is in the test results. Ticked: 14 of 50.
 
 "Reference" means the original program of the same edition, observed in the isolated reference environment.
 
@@ -107,7 +107,7 @@ incomplete; what exists already is in the test results. Ticked: 12 of 50.
 | [ ] | Classic and Enhanced profiles | Both give the same simulation results; Classic equals the reference picture |
 | [ ] | Automatic regression tests pass | Complete list of passed, failed and skipped tests |
 | [ ] | Known limits are documented | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) reviewed for the release |
-| [ ] | AppImage on a clean system | Start in a fresh container or virtual machine with glibc of the stated minimum |
-| [ ] | Bundled importer needs no tools | Import inside that system from the BIN/CUE set |
+| [x] | AppImage on a clean system | Start in a fresh container or virtual machine with glibc of the stated minimum |
+| [x] | Bundled importer needs no tools | Import inside that system from the BIN/CUE set |
 | [x] | Upgrades keep the import | Older image imports, newer image plays the same installation |
 | [ ] | No game files in the distribution | Content gate on the final image and source archive |

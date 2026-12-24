@@ -3,8 +3,8 @@
 Runs your own copy of *Hooligans: Storm Over Europe* (2002) on 64-bit Linux without Wine or Proton. The original program
 runs directly on the CPU; the Windows functions it needs are replaced by native ones.
 
-**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Missions 1 to 3 were
-won in tests; the other eight start and run, but nobody has completed them here. There was one short session on a real desktop, and nobody
+**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Missions 1 to 4 were
+won in tests; the other seven start and run, but nobody has completed them here. There was one short session on a real desktop, and nobody
 has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
 used. A test in a window failed after 65 minutes when the graphics driver crashed, so save often. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 

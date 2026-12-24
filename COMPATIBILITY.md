@@ -43,7 +43,7 @@ are in [docs/edition-comparison.md](docs/edition-comparison.md).
 | Controllers | through SDL3 | partly: simulated only |
 | Steam Deck | – | unverified |
 | Sound | through SDL3 | partly: PipeWire was opened in one session; nobody has reported how it sounded |
-| Ubuntu 24.04 | glibc 2.38 or newer for the AppImage | partly: AppImage `3a84db5` without a window, missions 1 to 3 won |
+| Ubuntu 24.04 | glibc 2.38 and the C++ runtime (libstdc++) of GCC 14, or newer, for the AppImage | partly: AppImage `3a84db5` without a window, missions 1 to 3 won |
 | Other distributions | – | unverified |
 
 ## Multiplayer

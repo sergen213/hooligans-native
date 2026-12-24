@@ -20,7 +20,8 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - If the graphics driver fails, the game pauses and tries to continue, instead of closing.
 - Checking the installation also lists files that do not belong to the game. Your own badges and levels are fine.
 - When only the European or a RIP copy is imported, the message says why it cannot start and what is missing.
-- Long missions need less processor time, but still get slower after an hour.
+- Long missions need less processor time. They still need more the longer they last, which comes from the original.
+- Fixed: a crash of the original when you click an arrow in a shop and then quickly select something else.
 - Fixed: Shift and Ctrl with the mouse now add, remove, queue and run. The key left of 1 selects all units.
 - Fixed: Alt+Tab and Alt+Enter no longer end a film.
 - Fixed: the map no longer keeps scrolling after you leave the window.

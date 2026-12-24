@@ -69,10 +69,11 @@ Details: [docs/campaign-compatibility.md](docs/campaign-compatibility.md).
 | 1 | PASS | PASS | PASS, mission 2 opens and stays open after a restart | PASS, mission 2 stays closed | PASS | won `8e28710`; lost → `88c9220` |
 | 2 | PASS | PASS | PASS, mission 3 opens and stays open after a restart | PASS, mission 3 stays closed | works, state only roughly compared | won `8e28710`; lost and saved → `88c9220` |
 | 3 | PASS | PASS | PASS, mission 4 opens, loads and runs | PASS, mission 4 stays closed | UNVERIFIED | won `8e28710`; lost → `493ce4d` |
-| 4 to 11 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
+| 4 | PASS | PASS | PASS, mission 5 opens | UNVERIFIED | PASS: saved in the middle, loaded in a new process, won | → `e4f3117` |
+| 5 to 11 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
 
 "Starts" = about 20 seconds without orders, headless. Missions 4 to 11 were opened with a changed player file. That proves
-loading, not that the campaign can be played through. Missions 1 to 3 were won one after the other by one player with ordinary orders.
+loading, not that the campaign can be played through. Missions 1 to 4 were won one after the other by one player with ordinary orders.
 
 | Test | Result | Commit | Evidence |
 |---|---|---|---|
@@ -129,7 +130,7 @@ loading, not that the campaign can be played through. Missions 1 to 3 were won o
 | Game speed slider, right end | 38.3 here, 33.0 for the original on a busy machine; the slider was not quite at the end | → `ecaa750` | the same |
 | Same speed at different refresh rates | UNVERIFIED | | |
 | Two hours in a private window, mission 1, Vulkan | **FAIL**: ended after 65 minutes (00:44), when the graphics driver of the whole computer reset. The program could not start its graphics again and stopped. Recovery was added afterwards | → `10213bb` | `lead/evidence/long-window-samples.txt` |
-| Two hours without a window, mission 1 | **Running.** After 58 minutes: 235 MiB of own memory (200 MiB after one minute), 4 threads and 11 open files throughout | → `3a84db5` | `lead/evidence/long-headless-samples.txt` |
+| 1 hour 58 minutes without a window, mission 1, real time | PASS: ended by the script with code 0, no warning. Own memory 200 MiB after one minute, at most 247 MiB, 221 MiB at the end; 4 threads and 11 open files throughout. Load of one core rose from 6 to about 50 %, the speed stayed the same | → `3a84db5` | `lead/evidence/long-headless-samples.txt` |
 | Processor time in long missions | Grows: a list in the original's own code gets longer. Reduced by 29 % over 16,600 steps, with the same simulation result | → `0d9e3ba` | [PERFORMANCE.md](PERFORMANCE.md) |
 
 ## Multiplayer
@@ -156,4 +157,6 @@ Details: [docs/multiplayer-compatibility.md](docs/multiplayer-compatibility.md).
 | European CUE and RIP ZIP: data imported, start refused | PASS | image `3a84db5` | the same |
 | Running game without Wine: process, open files, loaded libraries | PASS: no child process and no part of Wine | → `3a84db5` | `Research/no-wine.txt` |
 | Recovery after a lost graphics device (`b6ff54b`) in an image | UNVERIFIED: newer than the image | | |
-| podman, docker, glibc 2.38, other distributions, image in a window | UNVERIFIED | | |
+| The same on openSUSE Leap 15.6 with glibc 2.38, the oldest supported: start, import, save, load, missions 1 to 4 won | PASS | image `3a84db5` | [docs/packaging.md](docs/packaging.md) |
+| Ubuntu 23.10: glibc 2.38, but the C++ runtime of GCC 13 | FAIL: does not start. GCC 14's runtime is now a stated requirement | image `3a84db5` | the same |
+| podman, docker, other distributions, image in a window | UNVERIFIED | | |

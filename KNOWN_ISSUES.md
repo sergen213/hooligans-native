@@ -4,13 +4,13 @@
 
 - **Sound and look on a real desktop.** One session of 36 seconds took place. Nobody has reported how it sounded or looked. Two music
   tracks were compared with the disc by computer; effects, speech and distance were not.
-- **Campaign.** Missions 1 to 3 were won. Missions 4 to 11 load and run, but were not completed.
+- **Campaign.** Missions 1 to 4 were won. Missions 5 to 11 load and run, but were not completed.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
 - **Hardware.** Only one computer with an NVIDIA card was used. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.
 - **Display.** Several monitors, a real X11 session, and very large windows.
-- **Two hours without a break.** See the next section.
+- **Two hours without a break in a window.** Without a window, 1 hour 58 minutes were stable. See the next section.
 - Comparison with real Windows. The reference was the original under Wine 11.23.
 - The GitHub workflows have never run.
 
