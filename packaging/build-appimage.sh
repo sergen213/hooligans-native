@@ -9,6 +9,7 @@
 #   --originals DIR    media or extracted game for the content gate, repeatable
 #                      (default: .local/extracted and .local/original when they exist)
 #   --max-glibc V      fail when a bundled file needs a newer glibc than V
+#   --max-cxxabi V     the same for the C++ runtime of the host; 1.3.15 came with GCC 14
 #   -- ARGS...         extra CMake configure arguments
 #
 # The image runs on systems whose glibc and libstdc++ are at least as new as this machine's; the script prints that
@@ -17,7 +18,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-build=$root/build/appimage out=$root/dist bin_dir='' originals=() version='' max_glibc='' cmake_args=()
+build=$root/build/appimage out=$root/dist bin_dir='' originals=() version='' max_glibc='' max_cxxabi='' cmake_args=()
 while (($#)); do
     case $1 in
         --build-dir) build=$(realpath -m "${2:?}"); shift 2 ;;
@@ -26,6 +27,7 @@ while (($#)); do
         --version) version=${2:?}; shift 2 ;;
         --originals) originals+=("$(realpath "${2:?}")"); shift 2 ;;
         --max-glibc) max_glibc=${2:?}; shift 2 ;;
+        --max-cxxabi) max_cxxabi=${2:?}; shift 2 ;;
         --) shift; cmake_args=("$@"); break ;;
         -h | --help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
@@ -117,11 +119,14 @@ for program in hooligans-native hooligans-launcher; do # the loader must accept 
 done
 mapfile -t elf < <(find "$appdir/usr" -type f \( -path '*/bin/*' -o -name '*.so*' \) ! -name '*.conf')
 floor() { objdump -T "${elf[@]}" 2>/dev/null | grep -oE "\($1_[0-9.]+\)" | tr -d '()' | sort -uV | tail -1; }
-glibc=$(floor GLIBC) glibcxx=$(floor GLIBCXX)
+glibc=$(floor GLIBC) glibcxx=$(floor GLIBCXX) cxxabi=$(floor CXXABI)
 isa=$(readelf -nW "${elf[@]}" 2>/dev/null | grep -oE 'x86 ISA needed: .*' | grep -oE 'x86-64-(baseline|v[234])' | sort -u | tail -1 || true)
-echo "floor: ${glibc:-none} ${glibcxx:-none} cpu ${isa:-unmarked}"
+echo "floor: ${glibc:-none} ${glibcxx:-none} ${cxxabi:-none} cpu ${isa:-unmarked}"
 if [[ -n $max_glibc && $(printf '%s\n' "$max_glibc" "${glibc#GLIBC_}" | sort -V | tail -1) != "$max_glibc" ]]; then
     die "needs $glibc, more than the allowed $max_glibc"
+fi
+if [[ -n $max_cxxabi && $(printf '%s\n' "$max_cxxabi" "${cxxabi#CXXABI_}" | sort -V | tail -1) != "$max_cxxabi" ]]; then
+    die "needs $cxxabi, more than the allowed $max_cxxabi"
 fi
 gate=(python3 "$root/packaging/content_gate.py")
 for place in "${originals[@]}"; do gate+=(--originals "$place"); done

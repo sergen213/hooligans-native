@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the AppImage to hand out, inside Ubuntu 24.04, so that it runs on glibc 2.39 and newer.
+# Builds the AppImage to hand out, inside Ubuntu 24.04, so that it runs with glibc 2.38 and the C++ runtime of GCC 14
+# or newer versions.
 #
 # Usage: packaging/build-in-container.sh [--engine podman|docker|bwrap] [build-appimage.sh options]
 #
@@ -18,7 +19,7 @@ state=$root/build/container
 cache=${HGN_TOOLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/hooligans-native-packaging}
 mkdir -p "$state/build" "$cache" "$root/dist"
 describe=$(git -C "$root" describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || echo nogit)
-build=(/src/packaging/build-appimage.sh --build-dir /build --out /src/dist --max-glibc 2.39 "$@")
+build=(/src/packaging/build-appimage.sh --build-dir /build --out /src/dist --max-glibc 2.38 --max-cxxabi 1.3.15 "$@")
 [[ -z ${HGN_SHELL-} ]] || build=(bash)
 
 case $engine in
@@ -34,11 +35,11 @@ podman | docker)
     ;;
 bwrap)
     rootfs=$state/noble
-    stamp=$(cat "$root"/packaging/container/{setup-noble.sh,build-libraries.sh,qt_notices.py} "$0" | sha256sum | cut -c1-16)
+    base=ubuntu-base-24.04.5-base-amd64.tar.gz sum=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
+    stamp=$({ echo $sum; cat "$root"/packaging/container/{setup-noble.sh,build-libraries.sh,qt_notices.py}; } | sha256sum | cut -c1-16)
     box=(bwrap --unshare-user --unshare-pid --uid 0 --gid 0 --bind "$rootfs" / --proc /proc --dev /dev --tmpfs /tmp
         --clearenv --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --setenv LANG C.UTF-8)
     if [[ $(cat "$rootfs/.hooligans-ready" 2>/dev/null) != "$stamp" ]]; then
-        base=ubuntu-base-24.04.5-base-amd64.tar.gz sum=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
         echo "$sum  $cache/$base" | sha256sum --check --status 2>/dev/null ||
             curl --fail --location --proto '=https' -o "$cache/$base" "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$base"
         echo "$sum  $cache/$base" | sha256sum --check --quiet

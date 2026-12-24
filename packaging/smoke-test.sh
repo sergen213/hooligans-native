@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
-# Starts an AppImage in a clean Ubuntu 24.04 that has none of the bundled libraries, only what a desktop provides.
+# Starts an AppImage in a clean system that has none of the bundled libraries, only what a desktop provides.
 #
 # Usage: packaging/smoke-test.sh [options] IMAGE.AppImage
 #   --engine podman|docker|bwrap   (default: the first one that is installed)
+#   --system ubuntu-24.04|leap-15.6   system in the box (default: ubuntu-24.04). openSUSE Leap 15.6 has glibc 2.38, the
+#                   oldest that an image from build-in-container.sh supports
 #   --media PATH    your disc image (.cue, .iso), archive or game folder. The test then imports it, verifies the
 #                   installation, starts the first mission without a display and saves it. Then it starts the image
 #                   again and loads that save, without a new import. See scripts/tests/{save,load}-mission.txt
 #   --not-playable  the program on that medium must not run (EU disc, RIP version): its data must be imported, the message
 #                   must say so, and the game must refuse to start
 #   --upgrade-from OLD.AppImage   import, first mission and save happen with OLD, all later steps with IMAGE
-#   --campaign      also win missions 1 to 3 with the image's program, step for step as recorded (scripts/tests/campaign.sh)
+#   --campaign      also win the first missions with the image's program, step for step as recorded (scripts/tests/campaign.sh)
 #   --out DIR       where pictures and logs go  (default: build/smoke-test)
 #
 # Always checked: both programs find their libraries, --version works, and the launcher keeps running on Qt's offscreen
 # platform. No window opens and no sound plays.
-# bwrap reuses the base image cached by build-in-container.sh. All need network access for the desktop libraries.
+# bwrap needs one earlier run of build-in-container.sh and keeps the base systems in the same cache. All need network access for the desktop libraries.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-engine='' media='' playable=1 old='' campaign=0 out=$root/build/smoke-test image=''
+engine='' media='' playable=1 old='' campaign=0 system=ubuntu-24.04 out=$root/build/smoke-test image=''
 while (($#)); do
     case $1 in
         --engine) engine=${2:?}; shift 2 ;;
+        --system) system=${2:?}; shift 2 ;;
         --media) media=$(realpath "${2:?}"); shift 2 ;;
         --not-playable) playable=0; shift ;;
         --campaign) campaign=1; shift ;;
@@ -31,6 +34,16 @@ while (($#)); do
         *) image=$(realpath "$1"); shift ;;
     esac
 done
+case $system in # the box must have exactly this glibc, or the test would prove something else
+    ubuntu-24.04) glibc=2.39 container=ubuntu:24.04 base=ubuntu-base-24.04.5-base-amd64.tar.gz
+        url=https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$base
+        sum=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86 ;;
+    leap-15.6) glibc=2.38 container=registry.opensuse.org/opensuse/leap:15.6
+        base=opensuse-leap-image.x86_64-15.6.0-lxc-Build19.146.tar.xz
+        url=https://download.opensuse.org/distribution/leap/15.6/appliances/$base
+        sum=90e5eaa92ceb86a1f62f06f7400ca5ddd35c12c7768c0bdf72dc9a2d391df084 ;;
+    *) echo "smoke-test: --system is ubuntu-24.04 or leap-15.6" >&2; exit 2 ;;
+esac
 [[ -x $image ]] || { echo "smoke-test: no executable image '$image' (see --help)" >&2; exit 1; }
 [[ -z $old || -x $old ]] || { echo "smoke-test: no executable image '$old'" >&2; exit 1; }
 [[ -n $media || ( -z $old && $playable$campaign = 10 ) ]] ||
@@ -63,19 +76,24 @@ fi
 # shellcheck disable=SC2016
 inside='
 set -eu
-media=${1-} playable=$2
+media=${1-} playable=$2 glibc=$3
 first=/image.AppImage
 [ ! -s /old.AppImage ] || first=/old.AppImage
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq >/dev/null
-apt-get install -y -qq --no-install-recommends libstdc++6 libgl1 libegl1 libopengl0 libx11-6 libx11-xcb1 libxcb1 \
-    libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libfreetype6 libdbus-1-3 fonts-dejavu-core \
-    >/dev/null 2>&1
+fail() { echo "FAIL $*"; exit 1; }
+. /etc/os-release
+common="libstdc++6 libxcb1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libfreetype6 libdbus-1-3"
+if [ "$ID" = ubuntu ]; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq && apt-get install -y -qq --no-install-recommends $common libgl1 libegl1 libopengl0 \
+        libx11-6 libx11-xcb1 fonts-dejavu-core
+else
+    zypper --non-interactive --gpg-auto-import-keys install --no-recommends $common libglvnd libX11-6 libX11-xcb1 dejavu-fonts
+fi >/out/packages.log 2>&1 || { tail -5 /out/packages.log; fail "the desktop libraries could not be installed"; }
 unset LD_PRELOAD
 export HOME="/tmp/home of a user" QT_QPA_PLATFORM=offscreen SDL_AUDIODRIVER=dummy LANG=C.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1
 mkdir -p "$HOME" && cd /tmp
-fail() { echo "FAIL $*"; exit 1; }
-ldd --version | head -1
+echo "$PRETTY_NAME, $(getconf GNU_LIBC_VERSION)"
+[ "$(getconf GNU_LIBC_VERSION)" = "glibc $glibc" ] || fail "expected glibc $glibc"
 for tool in wine wine64 unshield 7z unrar innoextract bchunk; do ! command -v $tool || fail "$tool is not expected here"; done
 /image.AppImage --appimage-extract >/dev/null
 bin=/tmp/squashfs-root/usr/bin
@@ -160,28 +178,31 @@ echo "PASS a second start loads the save, changes no save and needs no import; c
 folder=$(sed -n "s/^  directory: //p" /out/list.log | head -1)
 bash /out/source/scripts/tests/campaign.sh $bin/hooligans-native "$folder" /out/campaign || fail "the campaign did not end as recorded"
 [ "$(state)" = "$before" ] || fail "the campaign changed the installation"
-echo "PASS missions 1 to 3 are won exactly as recorded"
+echo "PASS the missions are won exactly as recorded"
 '
 case $engine in
 podman | docker)
     volumes=(-v "$out:/out")
     for mount in "${mounts[@]}"; do volumes+=(-v "$mount:ro"); done
-    "$engine" run --rm --security-opt label=disable "${volumes[@]}" ubuntu:24.04 bash -c "$inside" smoke-test "$in_box" $playable ;;
+    "$engine" run --rm --security-opt label=disable "${volumes[@]}" "$container" bash -c "$inside" smoke-test "$in_box" $playable $glibc ;;
 bwrap)
-    base=${HGN_TOOLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/hooligans-native-packaging}/ubuntu-base-24.04.5-base-amd64.tar.gz
+    base=${HGN_TOOLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/hooligans-native-packaging}/$base
     preload=$root/build/container/noble/usr/lib/nochown.so
-    [[ -f $base && -f $preload ]] || { echo "smoke-test: run build-in-container.sh --engine bwrap first" >&2; exit 1; }
+    [[ -f $preload ]] || { echo "smoke-test: run build-in-container.sh --engine bwrap first" >&2; exit 1; }
+    echo "$sum  $base" | sha256sum --check --status 2>/dev/null ||
+        curl --fail --silent --show-error --location --proto '=https' --retry 3 -o "$base" "$url"
+    echo "$sum  $base" | sha256sum --check --quiet
     clean=$(mktemp -d "$root/build/container/smoke.XXXXXX")
-    trap 'rm -rf "$clean"' EXIT
-    tar -xzf "$base" -C "$clean" --no-same-owner
+    trap 'chmod -R u+w "$clean"; rm -rf "$clean"' EXIT # openSUSE has read-only directories
+    tar -xf "$base" -C "$clean" --no-same-owner
     cp "$preload" "$clean/usr/lib/nochown.so"
-    echo 'APT::Sandbox::User "root";' >"$clean/etc/apt/apt.conf.d/99single-user"
+    [[ ! -d $clean/etc/apt ]] || echo 'APT::Sandbox::User "root";' >"$clean/etc/apt/apt.conf.d/99single-user"
     mkdir -p "$clean/media/original" "$clean/out"
     touch "$clean/image.AppImage" "$clean/old.AppImage"
     volumes=(--bind "$out" /out)
     for mount in "${mounts[@]}"; do volumes+=(--ro-bind "${mount%:/*}" "/${mount##*:/}"); done
     bwrap --unshare-user --unshare-pid --uid 0 --gid 0 --bind "$clean" / --proc /proc --dev /dev --tmpfs /tmp "${volumes[@]}" \
         --clearenv --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin --setenv LD_PRELOAD /usr/lib/nochown.so \
-        --ro-bind /etc/resolv.conf /etc/resolv.conf bash -c "$inside" smoke-test "$in_box" $playable ;;
+        --ro-bind /etc/resolv.conf /etc/resolv.conf bash -c "$inside" smoke-test "$in_box" $playable $glibc ;;
 *) echo "smoke-test: install podman, docker or bubblewrap" >&2; exit 1 ;;
 esac

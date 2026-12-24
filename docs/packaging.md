@@ -4,7 +4,7 @@
 |---|---|
 | `build-appimage.sh` | AppImage from this machine's libraries |
 | `build-in-container.sh` | the same inside Ubuntu 24.04: **the image to hand out** |
-| `smoke-test.sh` | starts an image in a clean Ubuntu 24.04; with `--media` the whole way from the disc to a loaded save |
+| `smoke-test.sh` | starts an image in a clean Ubuntu 24.04 or openSUSE Leap 15.6; with `--media` the whole way from the disc to a loaded save |
 | `content_gate.py` | refuses game files and anything unexpected |
 | `bundle_runtime.py` | copies libraries, Qt plugins and their licence texts |
 | `check_repository.py` | refuses game files, images and decompiler output among tracked and new files |
@@ -37,10 +37,19 @@ pictures and sound. libarchive has no libxml2, ACL or encryption support; neithe
 
 ## Which image for whom
 
-| Build | glibc | CPU | Use |
-|---|---|---|---|
-| Container | 2.38; the build fails above 2.39 | x86-64 | distribution |
-| Directly on a rolling distribution | that of the system | that of its packages | this computer |
+| Build | glibc | C++ runtime | CPU | Use |
+|---|---|---|---|---|
+| Container | 2.38 | GCC 14 (`CXXABI_1.3.15`) | x86-64 | distribution |
+| Directly on a rolling distribution | that of the system | that of the system | that of its packages | this computer |
+
+The container build stops when a file needs more than this. Both numbers matter, because libstdc++ comes from the host:
+
+| System | glibc, libstdc++ | Result |
+|---|---|---|
+| Ubuntu 24.04 | 2.39, GCC 14 | tested, see below |
+| openSUSE Leap 15.6 with its updates | 2.38, GCC 15 | tested, see below |
+| Ubuntu 23.10 | 2.38, GCC 13 | does not start: "version `CXXABI_1.3.15' not found" |
+| Debian 13, Fedora 40 and newer | new enough by their version numbers | not tested |
 
 `build-in-container.sh` uses podman, docker or bubblewrap, in this order. The bubblewrap path needs no daemon and no
 root: it unpacks Ubuntu's base image below `build/container` and runs the same `container/setup-noble.sh`. The first run
@@ -68,14 +77,17 @@ Refresh the hashes with `packaging/content_gate.py --write-hashes PATH...`.
 packaging/smoke-test.sh IMAGE.AppImage
 packaging/smoke-test.sh --media 'Disc (USA).cue' [--campaign] IMAGE.AppImage
 packaging/smoke-test.sh --media 'Disc (USA).cue' --upgrade-from OLD.AppImage IMAGE.AppImage
+packaging/smoke-test.sh --system leap-15.6 --media 'Disc (USA).cue' --campaign IMAGE.AppImage     # the oldest glibc
 packaging/smoke-test.sh --media 'Disc (Europe).cue' --not-playable IMAGE.AppImage       # or the RIP archive
 ```
 
-All of them unpack a fresh Ubuntu 24.04 without Wine and extraction tools. The second command imports the disc into a home
-directory with spaces in its name, verifies the installation, starts the first mission without a display, saves it, starts
-everything again, loads the save, and checks that the installation and the saves were not changed. The third does the first
-half with an older image. The last one expects imported data, a message that says why the program cannot run, no modified
-program among the imported files, and a refusal to start. `--campaign` also wins missions 1 to 3 with the program of the
+All of them unpack a fresh system without Wine and extraction tools, Ubuntu 24.04 unless `--system` names another one, and
+check its glibc version first. With bubblewrap, `build-in-container.sh` must have run once; base systems are downloaded once
+and checked by SHA-256. The second command imports the disc into a home directory with spaces in its name, verifies the
+installation, starts the first mission without a display, saves it, starts everything again, loads the save, and checks that
+the installation and the saves were not changed. The third does the first half with an older image. The fourth repeats the
+second with glibc 2.38. The last one expects imported data, a message that says why the program cannot run, no modified
+program among the imported files, and a refusal to start. `--campaign` also wins the first missions with the program of the
 image; each must end at the recorded step with the recorded random number, which shows that the packaged build simulates
 like the one the recording was made with. Pictures and logs are in `build/smoke-test`. It uses the import command; the
 launcher's import dialog is tested in `tests/launcher`. No window, GPU or sound device takes part.
@@ -114,5 +126,5 @@ use. Copyright licences do not cover patents; nobody has examined that question 
 | Symptom | Remedy |
 |---|---|
 | "Cannot mount AppImage" | Install fuse3, or set `APPIMAGE_EXTRACT_AND_RUN=1` |
-| "version `GLIBC_…` not found" | The image was built directly on a newer system; use the container image |
+| "version `GLIBC_…` or `CXXABI_…` not found" | The system is older than the table above allows, or the image was built directly on a newer system; use the container image |
 | `modify_ldt` error | The kernel or a sandbox blocks it; the program needs 32-bit code segments |
