@@ -5,7 +5,7 @@
 namespace hgn::game {
 namespace {
 using namespace guest;
-constexpr addr kCopyEnd = 0x480ad9;
+constexpr addr kCopyEnd = 0x480ad9, kPictureMade = 0x441402;
 // A plan of the computer opponent owns its list of targets or borrows it (0x52, bit 0). The original copies plans with a borrowed
 // list (0x480a20). When the owner is deleted first, the next planning round reads freed memory (0x47b554) and may crash. Here every
 // copy gets a list of its own, made by the game's functions in the way 0x47b190 does it, and the game deletes it with the plan.
@@ -25,25 +25,27 @@ uint32_t own_targets(uint32_t plan) {
     ref<uint32_t>(plan + 0x52) |= 1;
     return 0;
 }
-// The copy function counts its calls at the end, with the new plan in esi. The load of that counter becomes a call of this.
-addr own_targets_code() {
-    const addr a = alloc_pages(0x1000, true), counter = mapped("hooligans", 0x547f34);
-    if (!a) return 0;
-    uint8_t* p = ptr<uint8_t>(a);
-    *p++ = 0x60; *p++ = 0x56;                                   // pushad; push esi
-    *p++ = 0xe8; const uint32_t to = stdcall_thunk<own_targets>("own_targets") - (a + 7); std::memcpy(p, &to, 4); p += 4;
-    *p++ = 0x61;                                                // popad
-    *p++ = 0xa1; std::memcpy(p, &counter, 4); p += 4;           // mov eax, [counter]
-    *p = 0xc3;
-    return a;
-}
-bool install_target_lists() { // the place has been checked
-    const addr site = mapped("hooligans", kCopyEnd);
-    const addr code = own_targets_code();
-    if (!code) return false;
-    const uint32_t rel = code - (site + 5);
-    uint8_t* p = ptr<uint8_t>(site);
-    p[0] = 0xe8; std::memcpy(p + 1, &rel, 4);
+// Writes a short piece of 32-bit code at `at` in our own page.
+struct Writer {
+    addr at;
+    Writer& bytes(std::initializer_list<uint8_t> b) { std::memcpy(ptr(at), b.begin(), b.size()); at += addr(b.size()); return *this; }
+    Writer& word(uint32_t v) { std::memcpy(ptr(at), &v, 4); at += 4; return *this; }
+    Writer& to(addr target) { return word(target - (at + 4)); } // operand of a call or jump
+};
+// The places have been checked. Both replace whole instructions, which the code here carries out.
+bool install_detours() {
+    const auto game = [](addr a) { return mapped("hooligans", a); };
+    const addr page = alloc_pages(0x1000, true);
+    if (!page) return false;
+    // The copy function counts its calls at the end, with the new plan in esi: pushad; push esi; call; popad; mov eax, [counter]; ret
+    Writer{page}.bytes({0x60, 0x56, 0xe8}).to(stdcall_thunk<own_targets>("own_targets")).bytes({0x61, 0xa1}).word(game(0x547f34)).bytes({0xc3});
+    Writer{game(kCopyEnd)}.bytes({0xe8}).to(page);
+    // A see-through copy of a figure is made picture by picture (0x441360). Some pictures are empty, 0 by 0 pixels, and there is no
+    // copy of them. The original goes on with nothing and crashes at 0x44140a; a sister function (0x4411d0) skips them, and so does this:
+    // test eax, eax; je next; mov ecx, [edi+0x28]; mov esi, eax; mov eax, [edi+0x2c]; jmp back
+    const addr skip = page + 0x40;
+    Writer{skip}.bytes({0x85, 0xc0, 0x0f, 0x84}).to(game(0x44152c)).bytes({0x8b, 0x4f, 0x28, 0x8b, 0xf0, 0x8b, 0x47, 0x2c, 0xe9}).to(game(kPictureMade + 8));
+    Writer{game(kPictureMade)}.bytes({0xe9}).to(skip).bytes({0x90, 0x90, 0x90});
     return true;
 }
 } // namespace
@@ -54,6 +56,8 @@ bool install_target_lists() { // the place has been checked
 bool install_crash_guards() {
     const bool known = apply("the crash guards", {
         {"hooligans", kCopyEnd, {0xa1, 0x34, 0x7f, 0x54, 0x00}, {}},
+        {"hooligans", kPictureMade, {0x8b, 0x4f, 0x28, 0x8b, 0xf0, 0x8b, 0x47, 0x2c, 0x8b, 0x16}, {}},
+        {"hooligans", 0x44152c, {0x8b, 0x43, 0x0c, 0x89, 0x45, 0xe4}, {}},
         {"hooligans", 0x40efac,
             {0x8b, 0xc8, 0x8a, 0x86, 0x40, 0x01, 0x00, 0x00, 0x83, 0xc4, 0x14, 0x84, 0xc0, 0x74, 0x0c, 0x8b, 0x51, 0x04,
              0x42, 0x52, 0xe8, 0x9b, 0x09, 0x00, 0x00, 0x5e, 0xc3, 0x8b, 0x41, 0x04, 0x48, 0x50, 0xe8, 0x8f, 0x09, 0x00,
@@ -68,6 +72,6 @@ bool install_crash_guards() {
             {0x83, 0xc4, 0x14, 0x85, 0xc0, 0x74, 0x2e, 0x89, 0xc1, 0x8b, 0x41, 0x04, 0x80, 0xbe, 0x40, 0x01, 0x00, 0x00,
              0x00, 0x74, 0x02, 0x40, 0x40, 0x48, 0x50, 0xe8, 0x36, 0x09, 0x00, 0x00, 0xc6, 0x86, 0x41, 0x01, 0x00, 0x00,
              0x01, 0x5e, 0xc3, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}}});
-    return known && install_target_lists();
+    return known && install_detours();
 }
 } // namespace hgn::game

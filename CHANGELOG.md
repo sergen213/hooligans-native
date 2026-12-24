@@ -23,6 +23,7 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - Long missions need less processor time. They still need more the longer they last, which comes from the original.
 - Fixed: a crash of the original when you click an arrow in a shop and then quickly select something else.
 - Fixed: a crash of the original in longer missions, caused by the computer opponent using memory it had already given back.
+- Fixed: a crash of the original in mission 6 when a figure with an empty picture is drawn see-through.
 - Fixed: Shift and Ctrl with the mouse now add, remove, queue and run. The key left of 1 selects all units.
 - Fixed: Alt+Tab and Alt+Enter no longer end a film.
 - Fixed: the map no longer keeps scrolling after you leave the window.

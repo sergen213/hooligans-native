@@ -70,7 +70,7 @@ Details: [docs/campaign-compatibility.md](docs/campaign-compatibility.md).
 | 2 | PASS | PASS | PASS, mission 3 opens and stays open after a restart | PASS, mission 3 stays closed | works, state only roughly compared | won `8e28710`; lost and saved → `88c9220` |
 | 3 | PASS | PASS | PASS, mission 4 opens, loads and runs | PASS, mission 4 stays closed | UNVERIFIED | won `8e28710`; lost → `493ce4d` |
 | 4 | PASS | PASS | PASS, mission 5 opens | UNVERIFIED | PASS: saved in the middle, loaded in a new process, won | → `e4f3117` |
-| 5 | PASS | PASS | PASS, mission 6 opens | UNVERIFIED | UNVERIFIED | → this row's commit, see `git log tests/saves/scripts/victory5.txt` |
+| 5 | PASS | PASS | PASS, mission 6 opens | UNVERIFIED | UNVERIFIED | → `32f6851` |
 | 6 to 11 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
 
 "Starts" = about 20 seconds without orders, headless. Missions 4 to 11 were opened with a changed player file. That proves
