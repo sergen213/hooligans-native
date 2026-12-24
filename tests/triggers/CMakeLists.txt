@@ -1,0 +1,3 @@
+add_executable(hgn_triggers_tests test_triggers.cpp)
+target_link_libraries(hgn_triggers_tests PRIVATE hgn_triggers hgn_win32 GTest::gtest_main)
+gtest_discover_tests(hgn_triggers_tests TEST_PREFIX triggers. DISCOVERY_MODE PRE_TEST)
