@@ -190,7 +190,12 @@ std::string report(const Settings& s, const Paths& paths) {
     return r;
 }
 
-int print_benchmark(const FrameStats& f, const std::string& renderer, int w, int h, uint64_t game_presents) {
+double cpu_seconds() {
+    rusage u{};
+    getrusage(RUSAGE_SELF, &u);
+    return double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6;
+}
+int print_benchmark(const FrameStats& f, const std::string& renderer, int w, int h, uint64_t game_presents, double cpu) {
     auto v = f.intervals;
     if (v.size() < 10 || f.seconds <= 0) { std::cout << "not enough frames were presented\n"; return 1; }
     std::ranges::sort(v);
@@ -201,10 +206,9 @@ int print_benchmark(const FrameStats& f, const std::string& renderer, int w, int
     };
     rusage u{};
     getrusage(RUSAGE_SELF, &u);
-    const double cpu = double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6;
     std::cout << std::format("renderer             {}\nwindow               {}x{}\npresented            {} frames in {:.1f} s\naverage              {:.1f} FPS\n1% low               {:.1f} FPS\n0.1% low             {:.1f} FPS\n"
-                             "frame time median    {:.3f} ms\nframe time 95%       {:.3f} ms\nframe time 99%       {:.3f} ms\ngame pictures        {:.1f}/s ({:.1f}/s with new content)\ncpu time             {:.1f} s total process\npeak memory          {} MiB\n",
-        renderer, w, h, f.presents, f.seconds, double(f.presents) / f.seconds, low(0.01), low(0.001), at(0.5), at(0.95), at(0.99), double(game_presents) / f.seconds, double(f.content) / f.seconds, cpu, u.ru_maxrss / 1024);
+                             "frame time median    {:.3f} ms\nframe time 95%       {:.3f} ms\nframe time 99%       {:.3f} ms\ngame pictures        {:.1f}/s ({:.1f}/s with new content)\nprocessor load       {:.1f}% of one core\npeak memory          {} MiB\n",
+        renderer, w, h, f.presents, f.seconds, double(f.presents) / f.seconds, low(0.01), low(0.001), at(0.5), at(0.95), at(0.99), double(game_presents) / f.seconds, double(f.content) / f.seconds, 100 * cpu / f.seconds, u.ru_maxrss / 1024);
     std::cout << "Presented frames without new content repeat the last picture; the game itself draws at the rate shown under 'game pictures'.\n";
     return 0;
 }

@@ -40,7 +40,7 @@ Installation
 Diagnostics
   --self-test                   check this computer and the installation
   --self-test-json FILE         also write the results as JSON
-  --benchmark [SECONDS]         measure presentation
+  --benchmark [SECONDS]         measure presentation in the main menu, or where --script FILE leads
   --diagnostics                 print a report
   --export-diagnostics FILE     write a report without personal or game data
   --debug | --log-level trace|debug|info|warn|error

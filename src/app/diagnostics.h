@@ -11,5 +11,6 @@ struct TestResult { std::string name, status, reason; double ms = 0; }; // PASS 
 // Runs the checks that are possible here; prints them and optionally writes JSON. Returns the process exit code.
 int self_test(const Settings&, const Paths&, const std::filesystem::path& json);
 std::string report(const Settings&, const Paths&);     // no personal paths, no game content
-int print_benchmark(const FrameStats&, const std::string& renderer, int w, int h, uint64_t game_presents);
+int print_benchmark(const FrameStats&, const std::string& renderer, int w, int h, uint64_t game_presents, double cpu); // cpu: seconds of processor time in that period
+double cpu_seconds(); // used by this process so far
 } // namespace hgn::app

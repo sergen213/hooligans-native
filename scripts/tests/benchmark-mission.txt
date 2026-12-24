@@ -1,0 +1,20 @@
+# Leads a player who already exists into mission 1 and orders the squad about, for
+#   hooligans-native --skip-launcher --resolution 800x600 --aspect original --benchmark 60 --script scripts/tests/benchmark-mission.txt
+# The measurement begins when this script ends. Click points belong to the 800x600 picture.
+wait_page 5 120
+wait 1000
+click 230 214
+wait_page 12 30
+click 511 438
+wait 2500
+click 511 438
+wait 2500
+key Escape
+wait_mission 120
+wait 1500
+key F8
+wait 1500
+drag 530 350 650 470 500
+wait 500
+click 520 250 right
+wait 3000

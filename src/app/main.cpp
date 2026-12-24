@@ -45,7 +45,7 @@ struct NullHost final : win32::Host {
     void warp_mouse(int x, int y) override { app::script_pointer_warped(x, y); }
     int message_box(std::string_view t, std::string_view, uint32_t) override { log::warn(log::Cat::App, "message box: {}", t); return 1; }
 };
-constexpr const char* kBenchmarkScript = "wait 8000\nmark ready\n";
+constexpr const char* kBenchmarkScript = "wait_page 5 120\nwait 1000\n"; // the main menu; --script leads to another place
 std::string g_crash;
 } // namespace
 
@@ -125,10 +125,17 @@ int main(int argc, char** argv) {
     std::thread script;
     std::atomic<bool> script_ok{true}, bench_ready{false}, script_done{false};
     if (cl.benchmark) {
-        const fs::path f = paths.cache / "benchmark.txt";
-        fs::create_directories(paths.cache);
-        std::ofstream(f) << kBenchmarkScript;
-        script = std::thread([&, f] { if (!app::run_script(f, paths.cache, frames, {}).ok) guest::request_exit(1); bench_ready = true; });
+        fs::path f = cl.script;
+        if (f.empty()) {
+            f = paths.cache / "benchmark.txt";
+            fs::create_directories(paths.cache);
+            std::ofstream(f) << kBenchmarkScript;
+        }
+        script = std::thread([&, f] {
+            const auto r = app::run_script(f, paths.cache, frames, {});
+            if (!r.ok) { log::error(log::Cat::App, "script: {}", r.error); script_ok = false; guest::request_exit(1); }
+            bench_ready = true;
+        });
     } else if (!cl.script.empty()) {
         script = std::thread([&] {
             const auto r = app::run_script(cl.script, cl.output_dir.empty() ? fs::path(".") : cl.output_dir, frames, display ? [&](const fs::path& p) { return display->save_window(p); } : std::function<bool(const fs::path&)>{});
@@ -141,9 +148,10 @@ int main(int argc, char** argv) {
         display->run([&] { return !guest::has_exited() && !bench_ready; });
         display->take_stats();
         const uint64_t before = frames.stored();
+        const double cpu = app::cpu_seconds();
         const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(cl.benchmark_seconds);
         display->run([&] { return !guest::has_exited() && std::chrono::steady_clock::now() < end; }, true);
-        result = app::print_benchmark(display->take_stats(), display->renderer_name(), display->window_width(), display->window_height(), frames.stored() - before);
+        result = app::print_benchmark(display->take_stats(), display->renderer_name(), display->window_width(), display->window_height(), frames.stored() - before, app::cpu_seconds() - cpu);
         guest::request_exit(0);
     } else if (display) display->run([] { return !guest::has_exited(); });
     else while (!guest::has_exited()) std::this_thread::sleep_for(std::chrono::milliseconds(20));
