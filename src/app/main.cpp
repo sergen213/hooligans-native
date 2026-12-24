@@ -80,7 +80,9 @@ int main(int argc, char** argv) {
     installer::remove_stale_staging(paths);
 
     if (settings.game_dir.empty()) {
-        run_launcher(dirs); // opens the import wizard; does not return when it exists
+        if (!cl.headless) run_launcher(dirs); // opens the import wizard; does not return when it exists
+        for (const auto& i : installer::list_installations(paths)) // imported, but its program cannot run
+            return fail("The imported game cannot be started: " + i.version.label + "\n" + i.game_dir.string() + "\nAdd the USA disc with the launcher or --supplement-installation.", !cl.headless);
         return fail("No installation of Hooligans: Storm Over Europe was found. Import your disc image with the launcher or --import-media.", !cl.headless);
     }
     const auto version = installer::identify(settings.game_dir);

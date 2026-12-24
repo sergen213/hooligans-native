@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <deque>
 
 namespace hgn::win32 {
 namespace {
@@ -222,10 +223,11 @@ uint32_t d_ok(ComObject*) { return DD_OK; }
 void unsupported(Call& c) { log::warn(Cat::DirectDraw, "unsupported method {} from {}", c.name, describe(c.r.eip)); c.r.eax = DDERR_UNSUPPORTED; }
 
 template <size_t N> addr table(const char* what, const std::array<uint32_t, N>& arg_counts, std::initializer_list<std::pair<uint32_t, addr>> known) {
+    static auto& names = *new std::deque<std::string>; // never destroyed: guest threads may outlive static objects
     std::array<addr, N> v{};
     for (auto [offset, thunk] : known) v[offset / 4] = thunk;
     for (size_t i = 0; i < N; ++i)
-        if (!v[i]) v[i] = make_thunk((new std::string(std::format("{}+{:#x}", what, i * 4)))->c_str(), &unsupported, arg_counts[i] * 4); // lives as long as the table
+        if (!v[i]) v[i] = make_thunk(names.emplace_back(std::format("{}+{:#x}", what, i * 4)).c_str(), &unsupported, arg_counts[i] * 4);
     return make_vtable(v);
 }
 uint32_t DirectDrawCreate(uint32_t, addr* out, uint32_t) { *out = create_direct_draw(); return DD_OK; }

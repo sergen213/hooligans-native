@@ -74,8 +74,21 @@ void SetLastError(uint32_t e) { set_last_error(e); }
 uint32_t SetErrorMode(uint32_t) { return 0; }
 uint32_t SetUnhandledExceptionFilter(uint32_t) { return 0; }
 uint32_t UnhandledExceptionFilter(uint32_t) { return 1; }
-uint32_t IsBadPtr(uint32_t p, uint32_t) { return p < 0x10000 || p >= 0x7fff0000; }
-uint32_t IsBadCodePtr(uint32_t p) { return IsBadPtr(p, 1); }
+uint32_t IsBadCodePtr(uint32_t p) { return p < 0x10000 || p >= 0x7fff0000; }
+// The same answer for a pointer with a length, as 32-bit code: the game's type checks ask it more than ten thousand times in a
+// step of a long mission, and leaving the guest for it took a quarter of the processor time.
+addr bad_pointer_code() {
+    static constexpr uint8_t code[] = {
+        0x8b, 0x44, 0x24, 0x04,       // mov eax, [esp+4]
+        0x2d, 0x00, 0x00, 0x01, 0x00, // sub eax, 0x10000
+        0x3d, 0x00, 0x00, 0xfe, 0x7f, // cmp eax, 0x7ffe0000
+        0x19, 0xc0,                   // sbb eax, eax   ; -1 inside the range, else 0
+        0x40,                         // inc eax
+        0xc2, 0x08, 0x00};            // ret 8
+    const addr a = alloc_pages(0x1000, true);
+    if (a) std::memcpy(ptr(a), code, sizeof code);
+    return a;
+}
 void GlobalMemoryStatus(uint32_t* m) {
     // Fixed plausible values: the original treats sizes as signed 32-bit numbers.
     constexpr uint32_t MiB = 1u << 20;
@@ -352,7 +365,7 @@ void register_kernel32() {
     HGN_EXPORT(k, GetCurrentProcess); HGN_EXPORT(k, GetCurrentThread); HGN_EXPORT(k, GetCurrentProcessId); HGN_EXPORT(k, GetCurrentThreadId);
     HGN_EXPORT(k, ExitProcess); HGN_EXPORT(k, TerminateProcess); HGN_EXPORT(k, GetLastError); HGN_EXPORT(k, SetLastError); HGN_EXPORT(k, SetErrorMode);
     HGN_EXPORT(k, SetUnhandledExceptionFilter); HGN_EXPORT(k, UnhandledExceptionFilter); HGN_EXPORT(k, IsBadCodePtr);
-    export_symbol(k, "IsBadReadPtr", stdcall_thunk<IsBadPtr>("IsBadReadPtr")); export_symbol(k, "IsBadWritePtr", stdcall_thunk<IsBadPtr>("IsBadWritePtr"));
+    { const addr check = bad_pointer_code(); export_symbol(k, "IsBadReadPtr", check); export_symbol(k, "IsBadWritePtr", check); }
     HGN_EXPORT(k, GlobalMemoryStatus); HGN_EXPORT(k, IsProcessorFeaturePresent);
     HGN_EXPORT(k, HeapCreate); HGN_EXPORT(k, HeapDestroy); HGN_EXPORT(k, HeapAlloc); HGN_EXPORT(k, HeapReAlloc); HGN_EXPORT(k, HeapFree); HGN_EXPORT(k, HeapSize);
     HGN_EXPORT(k, VirtualAlloc); HGN_EXPORT(k, VirtualFree);

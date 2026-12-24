@@ -38,6 +38,12 @@ Command: `--benchmark` with `scripts/tests/benchmark-mission.txt`, 20 to 30 seco
 * The game keeps its 12 pictures per second whether the window shows 60 or 2600.
 * In play the program needs less than a tenth of one core. The original keeps a whole core busy, because it waits in a loop.
 * One earlier run with vsync at load 50 showed 39.9 pictures per second with pauses of 0.1 s. It did not recur at load 22 to 27.
+* **Long missions cost more.** The game's computer opponent keeps adding goals to a list and searches all of it at every step
+  (`Hooligans.exe` 0x47ee20). After an hour in mission 1 a step took about 50 of its 83 ms, at the start 2 to 3 ms. This is the original's code;
+  the original itself was not measured for so long. The pointer check that this search calls most is now answered without leaving the
+  game's code: 29 % less processor time over 16,600 steps, with the same simulation result.
+* **A run in a window ended after 65 minutes** (2026-12-24, 00:44) when the graphics driver of the whole computer reset; the desktop session
+  was lost as well. The program could not start its graphics again and stopped. Until then its own memory had stayed at 255 MB.
 * Import of the USA BIN/CUE set: 2.9 s from one NVMe disk to the same disk.
 
 ## Measurements to make

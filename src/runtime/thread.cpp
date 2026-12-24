@@ -130,12 +130,15 @@ void* thread_main(void* arg) {
         hgn_enter(t, &r);
         if (!t->base_rsp || r.ecx != 0) t->exit_code = r.eax;
     }
-    if (t->is_main) request_exit(t->exit_code);
-    start->object->finish(t->exit_code);
-    start->object->release();
+    const uint32_t code = t->exit_code;
+    const bool main = t->is_main;
     detach(t);
     t_thread = nullptr;
     delete t;
+    // Last, because whoever waits for this may end the process and with it the structures that detach() needs.
+    if (main) request_exit(code);
+    start->object->finish(code);
+    start->object->release();
     return nullptr;
 }
 
