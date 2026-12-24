@@ -19,6 +19,8 @@ report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory
    Recorded missions serve only this comparison. New campaign plays are stopped (owner, 2026-12-24).
    To learn how the original behaves, playing it through Wine is allowed: a private prefix, no window or sound on the user's desktop, never
    the patched executable.
+   **A check run is not enough**: it always goes on with the original's result. Play the missions with `HGN_PORT=native` too; that is where a
+   function that was never compared, or a forgotten result, shows.
 7. A difference is our fault until the machine code says otherwise. Never exempt bytes to make a comparison pass.
 
 New code must not depend on `src/win32` or on addresses, except in `bindings.cpp` and through `port::Original` for functions that are not
@@ -87,6 +89,7 @@ while someone edits them. Make your own copies of game data under `.local/<your 
   that defeats SafeDisc. Download no game files.
 - `.local/original`, `.local/extracted`, `.local/ghidra`, `.local/game` and `.references` are read-only. Never write to the
   user's media.
+- Start builds, game runs and tests through `cpu-slot` (shared queue of all projects on this computer), time limits inside.
 - Never show a window or play sound on the user's desktop: run headless with `SDL_AUDIODRIVER=dummy` or in a private session.
   Never use the default Wine prefix.
 - No fake results. Use PASS, FAIL, SKIPPED, BLOCKED or UNVERIFIED and say what was run. A test that did not run never passed.

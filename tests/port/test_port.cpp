@@ -215,6 +215,21 @@ TEST_F(Compare, FewerSamples) {
     EXPECT_EQ(compared("4"), 16 + 4 * 5 + 3);
 }
 
+void ignores_answer(int* self) { *self += 1; }
+TEST_F(Compare, NoticesAnAnswerThatWasNotDeclared) {
+    // inc dword [ecx]; mov eax, [ecx]; and eax, 1; or eax, 0x5500; ret: al is 0 or 1, the rest garbage
+    const auto original = [] { return code({0xff, 0x01, 0x8b, 0x01, 0x83, 0xe0, 0x01, 0x0d, 0x00, 0x55, 0x00, 0x00, 0xc3}); };
+    const auto garbage = [] { return code({0xff, 0x01, 0x8b, 0x01, 0xc3}); }; // inc dword [ecx]; mov eax, [ecx]; ret
+    const auto undeclared = [](addr f) {
+        const uint32_t before = port::report().undeclared;
+        const Counts c = compare<&ignores_answer>(f, [](addr at) { const addr object = alloc(64); for (int i = 0; i < 20; ++i) thiscall(at, object); });
+        EXPECT_EQ(c.different, 0u);
+        return port::report().undeclared - before;
+    };
+    EXPECT_EQ(undeclared(original()), 1u);
+    EXPECT_EQ(undeclared(garbage()), 0u);
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});

@@ -24,6 +24,9 @@ struct Entry {
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0;
     std::string first_outside;
+    uint64_t answers = 0, yes = 0, no = 0;                 // only without a declared result: runs of the original, and al after them
+    // The original may return a bool that the C++ function does not know about. Garbage would not always be 0 or 1.
+    bool looks_like_bool() const { return answers >= 2 && yes && yes + no == answers; }
 };
 std::deque<Entry> g_entries;                               // stable addresses
 std::unordered_set<addr> g_bound;
@@ -66,6 +69,11 @@ Answer run_original(Entry& e, const Call& c) {
     if (e.running++ == 0) std::memcpy(ptr(e.where), e.original.data(), 5);
     const Answer a = invoke(e.where, c.r.ecx, {c.args, e.binding.slots}, e.binding.result == Result::Float);
     if (--e.running == 0) std::memcpy(ptr(e.where), e.jump.data(), 5);
+    if (e.binding.result == Result::None) {
+        ++e.answers;
+        e.yes += uint8_t(a.eax) == 1;
+        e.no += uint8_t(a.eax) == 0;
+    }
     return a;
 }
 void give(Call& c, const Entry& e, const Answer& a) {
@@ -214,6 +222,10 @@ Total report() {
         t.different += e.different > 0;
         t.never_compared += e.compared == 0;
         t.never_called += e.calls == 0;
+        if (e.looks_like_bool()) {
+            ++t.undeclared;
+            log::warn(log::Cat::Compat, "{} ({:#x}) is declared without a result, but the original left {} times 1 and {} times 0 in al: does a caller use it?", e.name.data(), e.binding.at, e.yes, e.no);
+        }
     }
     if (f) std::fclose(f);
     if (mode_from_environment() == Mode::Check)
