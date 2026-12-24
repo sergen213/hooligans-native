@@ -1,6 +1,6 @@
 find_package(nlohmann_json REQUIRED)
 add_library(hgn_app STATIC display.cpp overlay.cpp options.cpp diagnostics.cpp session.cpp script.cpp frame_store.cpp keys.cpp)
-target_link_libraries(hgn_app PUBLIC hgn_win32 hgn_game hgn_base hgn_logic hgn_triggers hgn_net hgn_port hgn_renderer hgn_audio hgn_formats hgn_installer hgn_core SDL3::SDL3 nlohmann_json::nlohmann_json)
+target_link_libraries(hgn_app PUBLIC hgn_win32 hgn_game hgn_base hgn_ui hgn_logic hgn_triggers hgn_net hgn_port hgn_renderer hgn_audio hgn_formats hgn_installer hgn_core SDL3::SDL3 nlohmann_json::nlohmann_json)
 add_executable(hooligans-native main.cpp)
 target_link_libraries(hooligans-native PRIVATE hgn_app)
 install(TARGETS hooligans-native RUNTIME)

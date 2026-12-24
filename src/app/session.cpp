@@ -14,6 +14,7 @@
 #include "port/port.h"
 #include "runtime/guest.h"
 #include "triggers/bindings.h"
+#include "ui/bindings.h"
 #include "win32/files.h"
 #include <chrono>
 #include <thread>
@@ -73,7 +74,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_cursor(o.settings);
     game::install_scenery(o.settings);
     game::install_crash_guards();
-    for (const auto table : {base::bindings(), logic::bindings(), triggers::bindings()}) port::install(table, port::mode_from_environment());
+    for (const auto table : {base::bindings(), ui::bindings(), logic::bindings(), triggers::bindings()}) port::install(table, port::mode_from_environment());
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;
