@@ -1,0 +1,42 @@
+# Timing analysis
+
+What one step of the simulation contains is described in [simulation-analysis.md](simulation-analysis.md). This document covers
+where the pace comes from.
+
+## 1. The original loop
+
+The main loop is in `XIIIGame.dll` at 0x1000d4a0. It calls `timeGetTime` again and again until the next tick is due, then runs the
+whole game in that tick: input, simulation, drawing and flip. The timer object at 0x10047de4 holds the length of a step and the
+time of the next one.
+
+* One tick is one simulation step and one picture.
+* The waiting is a busy loop. It keeps one processor core fully occupied.
+
+## 2. Measured rates
+
+| Where | Step | Native | Original under Wine |
+|---|---:|---:|---:|
+| Menus and films | 41 ms | 24.39 per second | 24.39 per second |
+| Missions | 83 ms | 12.05 per second | 83 ms step, same rate |
+
+The native values are counted ticks. The values under Wine were read from the memory of the running original. PCGamingWiki reports
+12 pictures per second in missions on Windows XP, so this is how the game was made and not a fault of either system.
+
+In all 11 missions the native program ran at 11.8 to 12.07 steps per second.
+
+## 3. What this program changes
+
+`src/game/timing.cpp` recognises the call of `timeGetTime` inside the main loop, reads when the next tick is due, and sleeps until
+then. The engine sees the same clock values as before. Everything else that asks for the time gets the plain clock.
+
+## 4. Rules
+
+* Never call the timer more often to get more pictures. The game would run faster.
+* Presentation may run at any rate; it only repeats the newest picture and moves the native pointer.
+* Smoother movement would need pictures between two steps. That needs the positions of all sprites and is not implemented.
+
+## 5. Not verified
+
+* Long sessions: whether the clock and the music stay in step for hours.
+* The delay from a click to the first changed picture. By design it is up to one step, 83 ms in a mission, plus the display.
+* Processor load compared with the original. No valid measurement exists yet; see [PERFORMANCE.md](../PERFORMANCE.md).
