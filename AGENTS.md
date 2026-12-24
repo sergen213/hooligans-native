@@ -16,6 +16,9 @@ report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory
 5. Bind every copy of the function in all modules (`src/<module>/bindings.cpp`). Functions of the C library use `bind_library`.
 6. Compare: `HGN_PORT=check HGN_PORT_REPORT=file` with a recorded mission. Equal means compared at least once and no difference. A function
    no mission reaches is "rewritten", not "equal"; reach it with a script or a test.
+   Recorded missions serve only this comparison. New campaign plays are stopped (owner, 2026-12-24).
+   To learn how the original behaves, playing it through Wine is allowed: a private prefix, no window or sound on the user's desktop, never
+   the patched executable.
 7. A difference is our fault until the machine code says otherwise. Never exempt bytes to make a comparison pass.
 
 New code must not depend on `src/win32` or on addresses, except in `bindings.cpp` and through `port::Original` for functions that are not

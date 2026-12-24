@@ -71,13 +71,15 @@ Details: [docs/campaign-compatibility.md](docs/campaign-compatibility.md).
 | 3 | PASS | PASS | PASS, mission 4 opens, loads and runs | PASS, mission 4 stays closed | UNVERIFIED | won `8e28710`; lost → `493ce4d` |
 | 4 | PASS | PASS | PASS, mission 5 opens | UNVERIFIED | PASS: saved in the middle, loaded in a new process, won | → `e4f3117` |
 | 5 | PASS | PASS | PASS, mission 6 opens | PASS | UNVERIFIED | → `32f6851` |
-| 6, 7, 10 | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | → `f750cde` |
+| 6 | PASS | PASS | PASS, mission 7 opens (6 of 6 runs) | UNVERIFIED | UNVERIFIED | program of `c5c3d46` |
+| 7 | PASS | PASS | PASS, mission 8 opens (2 of 2 runs) | partly | UNVERIFIED | program of `c5c3d46` |
+| 10 | PASS | PASS | not won | partly | UNVERIFIED | program of `c5c3d46` |
 | 8 | PASS | PASS | PASS, mission 9 opens | PASS | UNVERIFIED | won `c5c3d46`; lost `e919200` |
 | 9 | PASS | PASS | PASS, mission 10 opens | PASS | UNVERIFIED | `e919200` |
 | 11 | PASS | PASS | PASS, end films and credits | PASS | UNVERIFIED | won `c5c3d46`; lost `e919200` |
 
 "Starts" = about 20 seconds without orders, headless. Missions 4 to 11 were opened with a changed player file. That proves
-loading, not that the campaign can be played through. Missions 1 to 5 were won one after the other by one player with ordinary orders. Missions 8, 9 and 11
+loading, not that the campaign can be played through. Missions 1 to 5 were won one after the other by one player with ordinary orders. Missions 6 to 9 and 11
 were won with ordinary orders too, but each from such a changed player file.
 
 | Test | Result | Commit | Evidence |

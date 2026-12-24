@@ -4,7 +4,8 @@
 
 - **Sound and look on a real desktop.** One session of 36 seconds took place. Nobody has reported how it sounded or looked. Two music
   tracks were compared with the disc by computer; effects, speech and distance were not.
-- **Campaign.** Missions 1 to 5 were won. Missions 6 to 11 load and run, but were not completed.
+- **Campaign.** Missions 1 to 9 and 11 were won in tests, not all by the same player. Mission 10 loads and runs, but was not completed. In mission 6
+  the original can still crash when a unit acts in a building that is gone (seen once); save often.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.

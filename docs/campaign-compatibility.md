@@ -37,11 +37,11 @@ or three briefing pictures, title, text, goals, briefing film, intro, subtitles)
 | 3 | England | 2 of 3 | 15 | 75 × 37 | 32 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | UNVERIFIED |
 | 4 | England | 5 | 12 | 74 × 35 | 78 | PASS | PASS | PASS | 12.1 | PASS, UNVERIFIED | PASS | PASS |
 | 5 | Holland | 3 | 16 | 58 × 29 | 26 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | UNVERIFIED |
-| 6 | Germany | 2 | 19 | 100 × 49 | 22 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| 7 | Italy | 3 of 5 | 9 | 100 × 49 | 33 | PASS | PASS | PASS | 11.8 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| 6 | Germany | 2 | 19 | 100 × 49 | 22 | PASS | PASS | PASS | 12.0 | PASS, UNVERIFIED | PASS | UNVERIFIED |
+| 7 | Italy | 3 of 5 | 9 | 100 × 49 | 33 | PASS | PASS | PASS | 11.8 | PASS, partly | PASS | UNVERIFIED |
 | 8 | France | 1 of 3 | 9 | 75 × 36 | 10 | PASS | PASS | PASS | 11.9 | PASS, PASS | PASS | UNVERIFIED |
 | 9 | Spain | 3 | 12 | 64 × 27 | 18 | PASS | PASS | PASS | 11.8 | PASS, PASS | PASS | UNVERIFIED |
-| 10 | Great Britain | 2 | 7 | 90 × 45 | 20 | PASS | PASS | PASS | 11.8 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| 10 | Great Britain | 2 | 7 | 90 × 45 | 20 | PASS | PASS | PASS | 11.8 | not won, partly | UNVERIFIED | UNVERIFIED |
 | 11 | Germany | 2 | 11 | 53 × 24 | 18 | PASS | PASS | PASS | 12.0 | PASS, PASS | end films, credits, main menu | UNVERIFIED |
 
 "Loads" = the mission ran for about 20 s without orders: map, people, vehicles, panel and small map were there, no crash. All
@@ -78,8 +78,9 @@ in both. Supporters count in neither. The goal text is only a picture; the origi
 
 The scripts `tests/saves/scripts/victory*.txt` play the missions to victory with normal orders. They stop the game at a step
 (`stop_at`) while orders are given, so an order never arrives a step earlier or later. Each starts from the `Profiles` file of the
-one before; `victory.txt` needs a new player. `scripts/tests/campaign.sh` plays missions 1 to 5 in a chain. Missions 8, 9 and 11 were
-played from a changed copy of `Profiles` in which that mission is the newest open one, because missions 6, 7 and 10 are not won yet. All runs beside heavy other work:
+one before; `victory.txt` needs a new player. `scripts/tests/campaign.sh` plays missions 1 to 5 in a chain. Missions 6 to 9 and 11 were
+played from a changed copy of `Profiles` in which that mission is the newest open one. No single player has gone through all of them.
+Since 2026-12-24 the recordings only serve to compare rewritten functions with the original (`scripts/tests/port_check.sh`). All runs beside heavy other work:
 
 | Script | Runs won and identical | Step and random number when won | Then |
 |---|---|---|---|
@@ -88,6 +89,8 @@ played from a changed copy of `Profiles` in which that mission is the newest ope
 | `victory3.txt` | 5 of 5 at once | 11333, 13701084 | mission 4 open |
 | `victory4.txt` | 5 of 5 at once | 33003, 13150746 | mission 5 open |
 | `victory5.txt` | 5 of 5 at once | 27565, 6977441 | mission 6 open |
+| `victory6.txt` | 6 of 6, one after the other | 9313, 11203719 | mission 7 open |
+| `victory7.txt` | 2 of 2; a third was cut off at its start | 37652, 272134 | mission 8 open |
 | `victory8.txt` | 5 of 5 (4 at once, then 1) | 7402, 7968664 | mission 9 open |
 | `victory9.txt` | 5 of 5 (4 at once, then 1) | 14403, 1944429 | mission 10 open |
 | `victory11.txt` | 5 of 5, three at once | 4503, 10746369 | end films, credits, main menu |
@@ -157,6 +160,52 @@ What decides the mission:
 * A Bulch pushes the fence at (10, 90) aside; behind it the brothel heals selected men for 25 euros each.
 * The last greenhouse calls 9 and later 8 more opponents, so one man breaks it while the others already stand at the bus stop.
 
+### Mission 6 played to the end
+
+| Run | Result |
+|---|---|
+| `victory6.txt` | **won** at step 9313: page 13, highest open mission 5 → 6 |
+
+Conditions in the level file: two pubs of the opponents must be destroyed, and more than 19 men (supporters do not count) must be in the
+tram (393) at the same time, counted from step 7510 on. The tram comes at steps 7500, 8820 and 10140; at step 5100 it brings 16 men, 8 of
+them supporters.
+
+The way: rob the weapon shop, which arms most of the men with level 3; take the pub in the south-west by walking in, beat two waves with
+grenades from inside it and hire there; join the men who come with the tram; rob the shops at the tram stop and two pubs of the opponents.
+Twelve men board the first tram and eight more the second.
+
+### Mission 7 played to the end
+
+| Run | Result |
+|---|---|
+| A leader shot, arrested, or inside the brothel when it breaks | lost: outcome 0 |
+| `victory7.txt` | **won** at step 37652 with the two leaders alive: page 13, highest open mission 6 → 7 |
+
+Conditions in the level file:
+
+1. The bank (309) must be empty. Whoever empties it carries the money (bit 0x100 in the status of the man) and must not die or be arrested.
+2. The carrier enters the brothel (716). 2160 steps later the man with the tickets comes from (200, 182) and walks in. From then on the
+   mission is lost when he dies or when the brothel is destroyed (action 2). Broken open (action 1, health below 0.4) is allowed.
+3. A leader (922 or 923) enters the brothel and gets the tickets.
+4. Both leaders stand in sector 10, the way between the two basins with the boat, about (12, 57).
+
+It is lost at any time with fewer than two leaders. There is no time limit.
+
+What decides the mission:
+
+* Only a hitman opens the bank. The hotel (706) sells him for 5000 euros; one man inside is enough to buy. He takes the money without a fight.
+  When he goes back into the hotel he leaves the player's side, with the money.
+* Houses and shops without an armed owner give about 4400 euros in 3600 steps, as long as the men leave when the riot police come near.
+* The robbery brings 50 more riot police. While the hitman walked a long way round and waited near the hotel, they arrested the opponents in
+  town: 59 → 4 in about 5000 steps. That depends on his way; in other runs 16 to 30 were left.
+* When the carrier enters the brothel, 10 opponents with weapons of level 2 start at (127, 196) and 4 at (200, 80). The four want to buy a
+  hitman in the hotel. In the runs with a man of the player in the hotel they bought none and stayed there.
+* The weapon shop (840) sells grenades for one Hooligan for 2500 euros (250 + 750 + 1500). Three grenades and nine men with their fists killed
+  6 of the 10; riot police arrested most of the rest.
+* After such a fight police come into the brothel and arrest whoever is inside. So both leaders wait near the boat and one comes for the tickets later.
+* Looting the weapon shop with all men at the start gives those inside weapons of level 3 for free and costs 3 to 5 men. Not used in the script.
+* Men in an intact building are in the selection of the key left of 1 as well, so their pictures count when a picture in the panel is clicked.
+
 ### Mission 8 played to the end
 
 | Run | Result |
@@ -217,6 +266,34 @@ What decides the mission:
 * The brothel (128) heals for 25 euros a man, far cheaper than new men.
 * Opponents above the edge of the map, as at (80, -1), cannot be clicked.
 
+### Mission 10: read and played, not won
+
+Conditions in the level file:
+
+* Won with more than 99 own men inside the stadium entrances (things 898 at (144, 14) and 347 at (177, 16)), counted together every 10
+  steps. Supporters do not count. Lost when more than 149 opponents are inside.
+* Lost as well when no own man is left **outside**: whoever enters leaves the player's list of men and cannot come out again. One man
+  has to stay outside until the last ones enter.
+* From step 200 on, eight opponents appear every 500 steps at one of the pubs 5, 10, 204, 293, 305, 314 and 1061 and walk to entrance 898.
+  A pub that is destroyed or owned by the player is not used (`Logix.dll` 0x10031e90). At step 4600 a vehicle brings 8 own men and
+  10 supporters to about (140, 93).
+
+What the runs showed (one run each unless a number is given):
+
+* With nobody inside, the opponents reach 150 between steps 11968 and 15669 (3 runs). With 13 to 22 own men inside early they got
+  stuck at the crowded entrance: 75 to 147 at about step 22000 (6 runs).
+* The north-west corner around (20, 21) was quiet in nearly every run. The houses 137, 75, 66, 804 and 55 there bring about 2300 euros.
+* A looted pub is repaired after about 1500 to 1700 steps, then belongs to nobody and can be entered. Pub 10 and pub 1061 were taken this way.
+  Pub 1061 has ten men of every kind, pub 5 only five ravers.
+* Grenades of level 3 beat a standing crowd when they are thrown from the north, at (62, 20); from the south the crowd attacks.
+* Best run: step 13955 with 68 men, 13 of them inside, 2841 euros and 77 opponents inside. It hired nobody after that and was stopped at
+  step 25767 with 37 men inside against 96.
+
+| Run | Result |
+|---|---|
+| No orders | lost at step 2807, page 14; the player file was not looked at |
+| All 14 men sent into the stadium | lost as soon as nobody was outside |
+
 ### Mission 11 played to the end
 
 | Run | Result |
@@ -249,14 +326,12 @@ itself. Page 13 stays set meanwhile. Escape skips one film at a time. The highes
 
 ## 3. Open
 
-* Playing missions 6, 7 and 10 to victory, and missions 4, 6, 7 and 10 to defeat, with a look at `Profiles`.
-* Mission 6 was played with normal orders, without a victory. Read in the level file: two pubs of the opponents must be destroyed, and
-  more than 19 men (supporters do not count) must be in the tram (393) at the same time, counted from step 7510 on. The tram comes at
-  steps 7500, 8820 and 10140; at step 5100 it brings 16 men, 8 of them supporters. Best run: step 3945 with 7 men, 55 opponents
-  beaten, about 3100 euros and no pub destroyed. What helped: fireworks thrown from inside the weapon shop, then looting the
-  damaged shop, which gave most of the men weapons of level 3.
+* Dropped by the owner on 2026-12-24, because the game is being rewritten: winning mission 10, defeats in missions 4, 6, 7 and 10 with a look at
+  `Profiles`, and one player from the first mission to the last.
 * Four faults in the original's own code crashed the game during these runs: at `Hooligans.exe` 0x40efbb (shop panel), 0x47b554 (mission 5),
-  0x44140a (mission 6) and 0x49887b with 0x499415 (mission 7). All are guarded now (`src/game/crash_guards.cpp`); others may exist.
+  0x44140a (mission 6) and 0x49887b with 0x499415 (mission 7). These are guarded (`src/game/crash_guards.cpp`).
+* A fifth fault is known and **not guarded yet**: `Logix.dll` 0x10007ed1, seen once in mission 6, when a unit acts in a building that is gone. It is
+  to go away when that function (0x10007df0) is rewritten. Others may exist.
 * Buttons in the panels of buildings act after a delay in real time. In a stopped game a script must wait with `stable` after them;
   changing `pace` there shifts the run by a few steps.
 * Missions 1 to 3 to an end in the original, for comparison; RESTART on the statistics page.
