@@ -54,13 +54,13 @@ void Mixer::set_volumes(int master, int music, int effects) {
     volumes_[int(Group::Music)] = float(master * music) / 10000.f;
     volumes_[int(Group::Effects)] = float(master * effects) / 10000.f;
 }
+void Mixer::set_device_volume(float v) { std::lock_guard l(mutex_); device_volume_ = std::clamp(v, 0.f, 1.f); }
 void Mixer::set_paused(bool p) { std::lock_guard l(device_mutex_); paused_ = p; if (stream_) { if (p) SDL_PauseAudioStreamDevice(stream_); else SDL_ResumeAudioStreamDevice(stream_); } }
 void Mixer::add(Voice* v) { std::lock_guard l(mutex_); voices_.push_back(v); }
 void Mixer::remove(Voice* v) { std::lock_guard l(mutex_); std::erase(voices_, v); }
 
 void Mixer::start(Voice& v) const {
-    const float volume = v.gain * volumes_[int(v.group)];
-    v.ramp_left = volume * v.left; v.ramp_right = volume * v.right;
+    v.ramp_left = volume(v) * v.left; v.ramp_right = volume(v) * v.right;
     v.playing = true;
 }
 
@@ -80,8 +80,7 @@ void Mixer::mix(float* out, int frames) {
     std::lock_guard l(mutex_);
     mixed_ += uint64_t(frames);
     for (Voice* v : voices_) {
-        const float volume = v->gain * volumes_[int(v->group)];
-        const float tl = v->playing ? volume * v->left : 0, tr = v->playing ? volume * v->right : 0;
+        const float tl = v->playing ? volume(*v) * v->left : 0, tr = v->playing ? volume(*v) * v->right : 0;
         if (!v->playing) { v->ramp_left = v->ramp_right = 0; continue; }
         const int frame_bytes = v->format.channels * v->format.bits / 8;
         const uint32_t total = v->bytes / uint32_t(frame_bytes);

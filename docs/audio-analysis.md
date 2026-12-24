@@ -24,12 +24,18 @@ The music is on audio tracks of the disc. The engine plays them through MCI, the
 * Track 08 of the USA image is silent from beginning to end. The European one has sound. Whether every USA disc is like that is
   unknown.
 * Track 02 starts after its silent lead-in of 2 seconds, which is not imported.
-* The game finds no Windows mixer device, so its own music slider has no effect. The launcher has a volume for music.
 
 ## 3. Volumes
 
-The launcher has volumes for everything, music and effects. They are applied in the mixer after the game's own values. Films count
-as music.
+The options page of the game has sliders for everything, CD music and effects. The game sets the first two through the Windows mixer
+device. `src/win32/mixer.cpp` provides such a device with exactly these two volumes. They act on this program's own sound only and
+never on the volume of the desktop. Windows remembers them between two starts, and the game relies on that, so they are kept in
+`volume.txt` beside the saves.
+
+The launcher has the same three volumes. Both sets multiply. Films count as music there.
+
+A starting sound has its full level from the first sample. An earlier version ignored the user's volume for the first 10 ms, which was
+audible as a click; `tests/audio` guards this.
 
 ## 4. Films
 
@@ -40,7 +46,18 @@ current picture on every tick. `src/win32/amstream.cpp` provides these objects, 
 * Subtitles are separate films of 640x40 pixels that run beside the main film.
 * 184 of 1212 packets in `subtitlvl1.m13` contain no new picture. The previous one stays, as intended by the format.
 
-## 5. Not verified
+## 5. Comparison with the disc
+
+The mixed output of a mission was written to a file and compared with the imported tracks. Effects were switched off for this.
+
+| Track | Correlation with the file | Level |
+|---|---:|---:|
+| 06 | 0.9999 | 100.1 % |
+| 09 | 0.9999 | 100.2 % |
+
+Neither recording has a gap: track 09 was compared second by second for 12 seconds. The other tracks were not played in these runs.
+
+## 6. Not verified
 
 * Nobody has listened to the result yet. All runs used an output without a loudspeaker.
 * Comparison of the 3D loudness with the original.

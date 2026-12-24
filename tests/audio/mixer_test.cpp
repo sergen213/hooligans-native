@@ -44,6 +44,18 @@ TEST(Mixer, GroupsHaveTheirOwnVolume) {
     m.remove(&music.voice);
 }
 
+TEST(Mixer, TheGamesOwnVolumeMultipliesTheUsers) {
+    Mixer m;
+    Sound music(kLoud);
+    music.voice.group = Group::Music;
+    m.set_volumes(100, 50, 100);
+    m.set_device_volume(0.5f);
+    m.add(&music.voice);
+    { auto l = m.lock(); m.start(music.voice); }
+    EXPECT_NEAR(peak(mix(m, 480)), 0.125f, 1e-4);
+    m.remove(&music.voice);
+}
+
 TEST(Mixer, ASoundEndsAndALoopGoesOn) {
     Mixer m;
     Sound once(std::vector<int16_t>(100, 16384)), loop(std::vector<int16_t>(100, 8192));

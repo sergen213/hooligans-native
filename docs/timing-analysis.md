@@ -17,7 +17,12 @@ time of the next one.
 | Where | Step | Native | Original under Wine |
 |---|---:|---:|---:|
 | Menus and films | 41 ms | 24.39 per second | 24.39 per second |
-| Missions | 83 ms | 12.05 per second | 83 ms step, same rate |
+| Missions, speed slider as delivered | 83 ms | 12.07 per second | 83 ms step, same rate |
+| Missions, slider at the left end | 158 ms | 6.33 per second | 6.33 per second |
+| Missions, slider at the right end | 23 ms | 38.3 per second, slider not quite at the end | 33 per second on a busy machine |
+
+The slider GAMESPEED on the options page changes the length of a mission step. This program reads the length from the engine at every
+step, so it follows the slider by itself.
 
 The native values are counted ticks. The values under Wine were read from the memory of the running original. PCGamingWiki reports
 12 pictures per second in missions on Windows XP, so this is how the game was made and not a fault of either system.

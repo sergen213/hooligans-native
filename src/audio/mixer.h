@@ -34,6 +34,7 @@ public:
     bool open(const std::string& device_name, std::string& error); // empty = system default
     void close();
     void set_volumes(int master, int music, int effects);          // percent
+    void set_device_volume(float);                                 // 0 to 1, set by the game itself; applies to everything
     void set_paused(bool);
 
     void add(Voice*);
@@ -55,6 +56,8 @@ private:
     uint32_t device_ = 0;                             // chosen physical device; 0 = SDL follows the default itself
     bool paused_ = false;
     float volumes_[2] = {1, 1};
+    float device_volume_ = 1;
+    float volume(const Voice& v) const { return v.gain * volumes_[int(v.group)] * device_volume_; }
     uint64_t mixed_ = 0;
 };
 } // namespace hgn::audio

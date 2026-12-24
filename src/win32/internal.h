@@ -21,6 +21,7 @@ void register_user32();
 void register_gdi32();
 void register_misc();        // ole32, version, mpr, shell32
 void register_winmm();
+void register_mixer();       // the volume controls in winmm
 void register_winsock();
 void register_ddraw();
 addr create_direct_draw();

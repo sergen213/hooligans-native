@@ -1,5 +1,5 @@
 // winmm: the multimedia file API (every file the game opens goes through it), CD audio from imported tracks, and
-// honest "not present" answers for joysticks and mixer devices.
+// honest "not present" answers for joysticks. The mixer device is in mixer.cpp.
 #include "win32/internal.h"
 #include "win32/files.h"
 #include "win32/pacing.h"
@@ -258,14 +258,6 @@ uint32_t mciGetErrorStringA(uint32_t code, char* out, uint32_t n) { if (out && n
 // ---- devices that do not exist ------------------------------------------------------------------------------------------
 uint32_t joyGetDevCapsA(uint32_t, uint32_t, uint32_t) { return 6; }  // MMSYSERR_NODRIVER; controllers act as mouse and keyboard
 uint32_t joyGetPos(uint32_t, uint32_t) { return 6; }
-uint32_t mixerGetNumDevs() { return 0; }
-uint32_t mixerOpen(uint32_t* out, uint32_t, uint32_t, uint32_t, uint32_t) { if (out) *out = 0; return 2; }
-uint32_t mixerClose(uint32_t) { return 0; }
-uint32_t mixerGetDevCapsA(uint32_t, uint32_t, uint32_t) { return 2; }
-uint32_t mixerGetLineInfoA(uint32_t, uint32_t, uint32_t) { return 2; }
-uint32_t mixerGetLineControlsA(uint32_t, uint32_t, uint32_t) { return 2; }
-uint32_t mixerGetControlDetailsA(uint32_t, uint32_t, uint32_t) { return 2; }
-uint32_t mixerSetControlDetails(uint32_t, uint32_t, uint32_t) { return 2; }
 std::atomic<TimeHook> g_time_hook{nullptr};
 uint32_t timeGetTime() { const uint32_t now = now_ms(); const TimeHook h = g_time_hook.load(std::memory_order_relaxed); return h ? h(now) : now; }
 } // namespace
@@ -279,7 +271,6 @@ void register_winmm() {
     HGN_EXPORT(w, timeGetTime); HGN_EXPORT(w, mciSendCommandA); HGN_EXPORT(w, mciGetErrorStringA); HGN_EXPORT(w, joyGetDevCapsA); HGN_EXPORT(w, joyGetPos);
     HGN_EXPORT(w, mmioOpenA); HGN_EXPORT(w, mmioClose); HGN_EXPORT(w, mmioRead); HGN_EXPORT(w, mmioWrite); HGN_EXPORT(w, mmioSeek); HGN_EXPORT(w, mmioFlush);
     HGN_EXPORT(w, mmioGetInfo); HGN_EXPORT(w, mmioSetInfo); HGN_EXPORT(w, mmioAdvance); HGN_EXPORT(w, mmioDescend); HGN_EXPORT(w, mmioAscend);
-    HGN_EXPORT(w, mixerGetNumDevs); HGN_EXPORT(w, mixerOpen); HGN_EXPORT(w, mixerClose); HGN_EXPORT(w, mixerGetDevCapsA); HGN_EXPORT(w, mixerGetLineInfoA);
-    HGN_EXPORT(w, mixerGetLineControlsA); HGN_EXPORT(w, mixerGetControlDetailsA); HGN_EXPORT(w, mixerSetControlDetails);
+    register_mixer();
 }
 } // namespace hgn::win32
