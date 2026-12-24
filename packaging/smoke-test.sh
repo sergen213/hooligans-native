@@ -9,6 +9,7 @@
 #   --not-playable  the program on that medium must not run (EU disc, RIP version): its data must be imported, the message
 #                   must say so, and the game must refuse to start
 #   --upgrade-from OLD.AppImage   import, first mission and save happen with OLD, all later steps with IMAGE
+#   --campaign      also win missions 1 to 3 with the image's program, step for step as recorded (scripts/tests/campaign.sh)
 #   --out DIR       where pictures and logs go  (default: build/smoke-test)
 #
 # Always checked: both programs find their libraries, --version works, and the launcher keeps running on Qt's offscreen
@@ -16,12 +17,13 @@
 # bwrap reuses the base image cached by build-in-container.sh. All need network access for the desktop libraries.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-engine='' media='' playable=1 old='' out=$root/build/smoke-test image=''
+engine='' media='' playable=1 old='' campaign=0 out=$root/build/smoke-test image=''
 while (($#)); do
     case $1 in
         --engine) engine=${2:?}; shift 2 ;;
         --media) media=$(realpath "${2:?}"); shift 2 ;;
         --not-playable) playable=0; shift ;;
+        --campaign) campaign=1; shift ;;
         --upgrade-from) old=$(realpath "${2:?}"); shift 2 ;;
         --out) out=$(realpath -m "${2:?}"); shift 2 ;;
         -h | --help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
@@ -31,7 +33,9 @@ while (($#)); do
 done
 [[ -x $image ]] || { echo "smoke-test: no executable image '$image' (see --help)" >&2; exit 1; }
 [[ -z $old || -x $old ]] || { echo "smoke-test: no executable image '$old'" >&2; exit 1; }
-[[ -n $media || ( -z $old && $playable = 1 ) ]] || { echo "smoke-test: --not-playable and --upgrade-from need --media" >&2; exit 2; }
+[[ -n $media || ( -z $old && $playable$campaign = 10 ) ]] ||
+    { echo "smoke-test: --not-playable, --upgrade-from and --campaign need --media" >&2; exit 2; }
+[[ $playable$campaign != 01 ]] || { echo "smoke-test: --campaign needs a playable game" >&2; exit 2; }
 [[ -z $media || -e $media ]] || { echo "smoke-test: $media does not exist" >&2; exit 1; }
 if [[ -z $engine ]]; then
     for engine in podman docker bwrap none; do command -v "$engine" >/dev/null && break; done
@@ -39,6 +43,11 @@ fi
 rm -rf "$out"
 mkdir -p "$out"
 cp "$root"/scripts/tests/{save,load}-mission.txt "$out"
+if ((campaign)); then # campaign.sh finds its scripts by their place in the source tree
+    mkdir -p "$out/source/scripts/tests" "$out/source/tests/saves"
+    cp "$root/scripts/tests/campaign.sh" "$out/source/scripts/tests"
+    cp -R "$root/tests/saves/scripts" "$out/source/tests/saves"
+fi
 
 mounts=("$image:/image.AppImage")
 [[ -z $old ]] || mounts+=("$old:/old.AppImage")
@@ -147,6 +156,11 @@ cmp /out/saves-before.txt /out/saves-after.txt || fail "the second run changed s
 grep -q "game ended with code 0" /out/second.log || fail "the second run did not end normally"
 [ $first = /image.AppImage ] || echo "PASS upgrade: the new image used the data of the old one"
 echo "PASS a second start loads the save, changes no save and needs no import; compare first/mission.png and second/loaded.png"
+[ -d /out/source ] || exit 0
+folder=$(sed -n "s/^  directory: //p" /out/list.log | head -1)
+bash /out/source/scripts/tests/campaign.sh $bin/hooligans-native "$folder" /out/campaign || fail "the campaign did not end as recorded"
+[ "$(state)" = "$before" ] || fail "the campaign changed the installation"
+echo "PASS missions 1 to 3 are won exactly as recorded"
 '
 case $engine in
 podman | docker)
