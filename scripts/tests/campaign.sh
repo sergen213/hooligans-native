@@ -6,7 +6,8 @@
 # Runs without a window, a graphics card or sound. The game is stopped for every order, so each run must end at exactly the same step
 # with the same random number. Exit status: 0 all three are identical, 1 otherwise.
 set -u
-program=$(realpath "$1") game=$(realpath "$2") work=${3:-$(mktemp -d)}
+program=$(realpath "$1") game=$(realpath "$2") work=$(realpath -m "${3:-$(mktemp -d)}") # absolute: relative XDG folders are ignored, and the user's own would be used
+[ ! -e "$work/data" ] || { echo "campaign: $work already holds a player; choose an empty folder" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$work/config/hooligans-native"
 printf '[gameplay]\nskip_intro=true\n%s' "${HGN_EXTRA_CONFIG:-}" > "$work/config/hooligans-native/config.ini"
