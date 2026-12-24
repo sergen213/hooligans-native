@@ -169,7 +169,7 @@ struct sigaction g_previous[65];
 
 // Runs with the guest's FS base when the fault happened in guest code, so nothing here may touch TLS
 // (including the stack protector) until the host base is back.
-__attribute__((no_stack_protector, no_sanitize("address"))) void on_signal(int sig, siginfo_t* info, void* uc_void) {
+__attribute__((no_stack_protector, no_sanitize("address"))) bool on_signal(int sig, siginfo_t* info, void* uc_void) {
     Thread* t = *reinterpret_cast<Thread**>(reinterpret_cast<uintptr_t>(__builtin_frame_address(0)) & ~(kAltSize - 1));
     asm volatile("syscall" : : "a"(158), "D"(0x1002), "S"(t->host_fs) : "rcx", "r11", "memory");
     auto* uc = static_cast<ucontext_t*>(uc_void);
@@ -203,10 +203,9 @@ __attribute__((no_stack_protector, no_sanitize("address"))) void on_signal(int s
         static std::atomic<int> count{0};
         if (count.fetch_add(1) < 50) log::warn(log::Cat::Compat, "the game raised a fault: {}", report);
         g_last_fault_time = std::time(nullptr);
-        asm volatile("syscall" : : "a"(158), "D"(0x1002), "S"(t->teb) : "rcx", "r11", "memory");
-        return;
+        return true;
     }
-    if (g_crashed.exchange(true)) { signal(sig, SIG_DFL); return; }
+    if (g_crashed.exchange(true)) { signal(sig, SIG_DFL); return false; }
     log::error(log::Cat::Compat, "guest process fault: {}", report);
     if (g_crash_hook) g_crash_hook(report.c_str());
     if (cs == 0x23) { // stop this guest thread, keep the host alive to show the message and exit cleanly
@@ -216,12 +215,14 @@ __attribute__((no_stack_protector, no_sanitize("address"))) void on_signal(int s
         for (;;) sigsuspend(&none);
     }
     sigaction(sig, &g_previous[sig], nullptr); // a host bug: let the default action produce a core
+    return false;
 }
 } // namespace
 
 void report_unhandled(uint32_t code, addr where) {
     const std::string report = std::format("unhandled exception {:#x} at {}", code, describe(where));
     log::error(log::Cat::Compat, "{}", report);
+    g_exit_code = code; // request_exit() keeps the code of a crash
     g_crashed = true;
     if (g_crash_hook) g_crash_hook(report.c_str());
 }
@@ -244,7 +245,12 @@ void install_signal_handlers() {
             long rc;
             asm volatile("syscall" : "=a"(rc) : "0"(131L), "D"(0L), "S"(&ss) : "rcx", "r11", "memory");
             const auto lo = reinterpret_cast<uintptr_t>(ss.ss_sp);
-            if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) on_signal(s, i, u);
+            if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) {
+                if (on_signal(s, i, u)) { // after on_signal's locals are gone: their destructors need the host's TLS
+                    const Thread* t = *reinterpret_cast<Thread**>(sp & ~(kAltSize - 1));
+                    asm volatile("mov %0, %%fs" : : "r"(t->selector)); // ARCH_SET_FS cleared the selector; the LDT entry has the TEB's base
+                }
+            }
             else sigaction(s, &g_previous[s], nullptr);
         };
         sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_NODEFER;

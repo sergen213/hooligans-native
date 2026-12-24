@@ -12,7 +12,6 @@ using namespace guest;
 namespace {
 constexpr addr kTimer = 0x10047de4;                 // tTimer*: function, frequency, period, step, last, next due, running
 std::atomic<double> g_ticks{0}, g_tick_ms{0};
-addr g_tick = 0;                                    // the game's callback, replaced by ours while a timer exists
 
 using clock = std::chrono::steady_clock;
 // Called for every timeGetTime. In the main loop the caller's next tick is known, so sleep until then.
@@ -28,11 +27,10 @@ uint32_t pace(uint32_t now) {
     const uint32_t due = ref<uint32_t>(timer + 20);
     if (const int32_t left = int32_t(due - now); left > 0 && left < 2000) win32::sleep_until_ms(due);
 
-    static clock::time_point window = clock::now(), tick_start{};
+    static clock::time_point window = clock::now();
     static int ticks = 0;
     const auto t = clock::now();
     ++ticks;
-    tick_start = t;
     if (const double s = std::chrono::duration<double>(t - window).count(); s >= 1) {
         g_ticks = ticks / s;
         log::trace(log::Cat::Timing, "{:.2f} ticks per second, step {} ms", ticks / s, ref<uint32_t>(timer + 12));

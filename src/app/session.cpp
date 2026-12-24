@@ -4,12 +4,33 @@
 #include "game/cursor.h"
 #include "game/game.h"
 #include "game/saves.h"
+#include "game/state.h"
 #include "game/viewport.h"
 #include "runtime/guest.h"
 #include "win32/files.h"
+#include <chrono>
+#include <thread>
 
 namespace fs = std::filesystem;
 namespace hgn::app {
+namespace {
+// Presses Escape, as a player would, until the logos and the first film are over.
+void skip_start() {
+    using namespace std::chrono_literals;
+    const auto end = std::chrono::steady_clock::now() + 60s;
+    while (!guest::has_exited() && std::chrono::steady_clock::now() < end) {
+        const game::GameState s = game::read_state();
+        if (s.known && int(s.page) >= int(game::Page::Main)) return;
+        if (s.known && s.page != game::Page::None) {
+            win32::post_key(27, 1, false, true, false);
+            std::this_thread::sleep_for(50ms);
+            win32::post_key(27, 1, false, false, false);
+        }
+        std::this_thread::sleep_for(50ms);
+    }
+}
+} // namespace
+
 bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) {
     if (!guest::init_memory()) { error = "The memory below 4 GiB that the game needs is not available."; return false; }
     std::error_code ec;
@@ -40,6 +61,8 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_viewport(o.settings);
     game::install_camera(o.settings);
     game::install_cursor(o.settings);
-    return guest::start_main(*game, 0x100000, error);
+    if (!guest::start_main(*game, 0x100000, error)) return false;
+    if (o.settings.skip_intro) std::thread(skip_start).detach();
+    return true;
 }
 } // namespace hgn::app

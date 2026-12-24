@@ -49,7 +49,8 @@ void pixel_format(uint32_t* pf, int bpp) {
 void present(const Surface& s) { g_host->present({ptr<uint8_t>(s.pixels), s.w, s.h, s.pitch(), s.bpp}); }
 
 addr new_surface(int w, int h, uint32_t caps, bool primary) {
-    auto* s = new Surface{.w = w, .h = h, .bpp = g_bpp, .caps = caps, .primary = primary};
+    auto* s = new Surface;
+    s->w = w; s->h = h; s->bpp = g_bpp; s->caps = caps; s->primary = primary;
     s->pixels = primary || s->bytes() > 1 << 20 ? alloc_pages(s->bytes()) : alloc(s->bytes());
     if (!s->pixels) { delete s; return 0; }
     return make_com_object(g_surface_vtable, s);

@@ -34,10 +34,11 @@ void to_rgb(const AVFrame& f, int shift_x, int shift_y, std::vector<uint32_t>& o
 struct Movie::Codec {
     AVCodecContext* context = nullptr;
     AVFrame* frame = nullptr;
+    AVFrame* last = nullptr;              // newest decoded picture; a packet without a new one repeats it
     std::vector<PacketPtr> packets;       // the whole video stream; the largest film has 45 MB
     int next = 0;                         // packet to decode next
     int shift_x = 0, shift_y = 0;
-    ~Codec() { avcodec_free_context(&context); av_frame_free(&frame); }
+    ~Codec() { avcodec_free_context(&context); av_frame_free(&frame); av_frame_free(&last); }
 };
 Movie::Movie() : codec_(std::make_unique<Codec>()) {}
 Movie::~Movie() = default;
@@ -66,6 +67,7 @@ std::unique_ptr<Movie> Movie::open(const std::filesystem::path& path, std::strin
     c.context->thread_count = 1;          // no frame delay: a packet gives its picture at once
     if (const int r = avcodec_open2(c.context, decoder, nullptr); r < 0) { error = av_error(r); return nullptr; }
     c.frame = av_frame_alloc();
+    c.last = av_frame_alloc();
     m->width_ = s.codecpar->width; m->height_ = s.codecpar->height;
     const AVRational rate = s.r_frame_rate.num ? s.r_frame_rate : s.avg_frame_rate;
     if (rate.num && rate.den) m->fps_ = av_q2d(rate);
@@ -90,24 +92,30 @@ const Picture* Movie::frame(int index) {
     Codec& c = *codec_;
     index = std::clamp(index, 0, frames() - 1);
     if (index == picture_.index) return &picture_;
-    if (index < c.next - 1 || c.next == 0) {
-        int key = index;
+    bool have = false;
+    const auto decode = [&] {
+        for (; c.next <= index; ++c.next) {
+            if (avcodec_send_packet(c.context, c.packets[size_t(c.next)].get()) < 0) continue; // a damaged picture: keep the previous one
+            while (avcodec_receive_frame(c.context, c.frame) == 0) {
+                have = true;
+                av_frame_unref(c.last);
+                av_frame_move_ref(c.last, c.frame);
+            }
+        }
+    };
+    if (index >= c.next - 1 && c.next > 0) decode();
+    else for (int key = index; !have && key >= 0; --key) { // the key frame itself may be damaged: then try the one before
         while (key > 0 && !(c.packets[size_t(key)]->flags & AV_PKT_FLAG_KEY)) --key;
         avcodec_flush_buffers(c.context);
         c.next = key;
+        decode();
     }
-    bool have = false;
-    for (; c.next <= index; ++c.next) {
-        if (avcodec_send_packet(c.context, c.packets[size_t(c.next)].get()) < 0) continue; // a damaged picture: keep the previous one
-        while (avcodec_receive_frame(c.context, c.frame) == 0) {
-            have = true;
-            if (c.next < index) continue;
-            const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(AVPixelFormat(c.frame->format));
-            if (!d || d->nb_components < 3 || d->flags & AV_PIX_FMT_FLAG_RGB || d->comp[0].depth != 8) return nullptr;
-            if (c.frame->width == width_ && c.frame->height == height_) to_rgb(*c.frame, d->log2_chroma_w, d->log2_chroma_h, picture_.rgb);
-        }
+    if (have) {
+        const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(AVPixelFormat(c.last->format));
+        if (!d || d->nb_components < 3 || d->flags & AV_PIX_FMT_FLAG_RGB || d->comp[0].depth != 8) return nullptr;
+        if (c.last->width == width_ && c.last->height == height_) to_rgb(*c.last, d->log2_chroma_w, d->log2_chroma_h, picture_.rgb);
     }
-    if (have) picture_.index = index;
+    if (!picture_.rgb.empty()) picture_.index = index;
     return picture_.rgb.empty() ? nullptr : &picture_;
 }
 } // namespace hgn::video

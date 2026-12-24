@@ -17,8 +17,7 @@
 namespace hgn::win32 {
 namespace {
 // ---- multimedia files -----------------------------------------------------------------------------------------------
-enum : uint32_t { MMIO_WRITE = 1, MMIO_READWRITE = 2, MMIO_DELETE = 0x200, MMIO_CREATE = 0x1000, MMIO_EXIST = 0x4000,
-                  MMIOERR_FILENOTFOUND = 257, MMIOERR_CANNOTREAD = 261, MMIOERR_CANNOTWRITE = 262, MMIOERR_CHUNKNOTFOUND = 265, MMIOERR_UNBUFFERED = 266 };
+constexpr uint32_t MMIO_WRITE = 1, MMIO_READWRITE = 2, MMIO_DELETE = 0x200, MMIO_CREATE = 0x1000, MMIO_EXIST = 0x4000, MMIOERR_FILENOTFOUND = 257, MMIOERR_CANNOTREAD = 261, MMIOERR_CANNOTWRITE = 262, MMIOERR_CHUNKNOTFOUND = 265, MMIOERR_UNBUFFERED = 266;
 struct Info { uint32_t flags, fourcc, proc, error, task, buffer_bytes; addr buffer, next, end_read, end_write; int32_t buffer_offset, disk_offset; uint32_t info[3], reserved[2], handle; };
 static_assert(sizeof(Info) == 72);
 struct Chunk { uint32_t id, size, type, data, flags; };
@@ -99,14 +98,14 @@ uint32_t mmioOpenA(char* name, Info* info, uint32_t flags) {
     if (flags & MMIO_DELETE) { log::warn(Cat::Filesystem, "mmioOpen asked to delete {}", to_utf8(name)); return 0; }
     const uint32_t access = flags & 3 ? (flags & MMIO_READWRITE ? 0xc0000000 : 0x40000000) : 0x80000000;
     const uint32_t f = file_open(name, access, flags & MMIO_CREATE ? 2 : 3);
-    if (info) info->error = f == kInvalidHandle ? MMIOERR_FILENOTFOUND : 0;
+    if (info) info->error = f == kInvalidHandle ? MMIOERR_FILENOTFOUND : 0u;
     return f == kInvalidHandle ? 0 : handles().add(new MediaFile(f, flags));
 }
 uint32_t mmioClose(uint32_t h, uint32_t) { return handles().close(h) ? 0 : 5; }
 int32_t mmioRead(uint32_t h, void* to, int32_t n) { auto f = media(h); return f && n >= 0 ? int32_t(f->read(to, uint32_t(n))) : -1; }
 int32_t mmioWrite(uint32_t h, const void* from, int32_t n) { auto f = media(h); return f && n >= 0 ? int32_t(f->write(from, uint32_t(n))) : -1; }
 int32_t mmioSeek(uint32_t h, int32_t to, uint32_t origin) { auto f = media(h); return f ? int32_t(f->seek(to, origin)) : -1; }
-uint32_t mmioFlush(uint32_t h, uint32_t) { auto f = media(h); return f && f->flush() ? 0 : MMIOERR_CANNOTWRITE; }
+uint32_t mmioFlush(uint32_t h, uint32_t) { auto f = media(h); return f && f->flush() ? 0u : MMIOERR_CANNOTWRITE; }
 uint32_t mmioGetInfo(uint32_t h, Info* i, uint32_t) {
     auto f = media(h);
     if (!f) return 5;
@@ -119,7 +118,7 @@ uint32_t mmioGetInfo(uint32_t h, Info* i, uint32_t) {
 uint32_t mmioSetInfo(uint32_t h, const Info* i, uint32_t) { auto f = media(h); if (!f) return 5; f->position = i->buffer_offset + int32_t(i->next - i->buffer); return 0; }
 uint32_t mmioAdvance(uint32_t h, Info* i, uint32_t flags) {
     auto f = media(h);
-    if (!f || !i || flags) return f ? MMIOERR_UNBUFFERED : 5; // only reading is used
+    if (!f || !i || flags) return f ? MMIOERR_UNBUFFERED : 5u; // only reading is used
     f->position = i->buffer_offset + int32_t(i->next - i->buffer);
     i->buffer_offset = int32_t(f->position);
     const int64_t n = f->read(ptr(i->buffer), i->buffer_bytes);

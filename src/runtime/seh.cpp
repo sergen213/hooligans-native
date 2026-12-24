@@ -37,7 +37,17 @@ bool dispatch_fault(Thread* t, int sig, const siginfo_t* info, ucontext_t* uc) {
     const addr low = t->stack_base + 0x2000;
     if (!g_code || esp < low || esp > t->stack_base + t->stack_size || ref<addr>(addr(t->teb)) == 0xffffffff) return false;
     uint32_t code = 0xc0000005;
-    if (sig == SIGFPE) code = info->si_code == FPE_INTDIV ? 0xc0000094 : 0xc0000090;
+    if (sig == SIGFPE) {
+        switch (info->si_code) {
+        case FPE_INTDIV: code = 0xc0000094; break;
+        case FPE_FLTDIV: code = 0xc000008e; break;
+        case FPE_FLTOVF: code = 0xc0000091; break;
+        case FPE_FLTUND: code = 0xc0000093; break;
+        case FPE_FLTRES: code = 0xc000008f; break;
+        default: code = 0xc0000090;
+        }
+        uc->uc_mcontext.fpregs->swd &= uint16_t(~0x80ff); // still pending, it would fault again at the next x87 instruction, even in the host
+    }
     else if (sig == SIGILL) code = 0xc000001d;
     else if (sig == SIGTRAP) return false;
     constexpr uint32_t record_bytes = 80, context_bytes = 716;

@@ -29,6 +29,8 @@ Display
 Installation
   --import-media PATH           import a disc image, archive, CD-ROM or folder
   --import-iso FILE | --import-cue FILE | --import-archive FILE | --import-installer FILE
+  --inspect-media [PATH]        show what a disc, image or archive holds
+  --supplement-installation PATH   add missing films, music or levels from another original
   --list-installations
   --validate-assets             quick check of the game files
   --verify-installation         full check with checksums
@@ -65,7 +67,7 @@ CommandLine parse(int argc, char** argv, Paths& paths, Settings& s) {
     s = Settings::load(paths.config_file());
     log::set_level(s.log_level);
 
-    constexpr std::string_view installer_commands[] = {"--import-media", "--import-iso", "--import-cue", "--import-archive", "--import-installer", "--list-installations", "--validate-assets", "--verify-installation", "--repair-installation"};
+    constexpr std::string_view installer_commands[] = {"--import-media", "--import-iso", "--import-cue", "--import-archive", "--import-installer", "--inspect-media", "--supplement-installation", "--list-installations", "--validate-assets", "--verify-installation", "--repair-installation"};
     for (const auto& a : args)
         for (const auto k : installer_commands)
             if (a == k) { c.installer_args = args; return c; }

@@ -282,7 +282,8 @@ addr ws_gethostbyname(const char* name) {
         else in.s_addr = htonl(INADDR_LOOPBACK);
         ::close(fd);
     } else if (!inet_aton(name, &in)) { t_error = 11001; return 0; }
-    std::strncpy(ptr<char>(block + 64), name ? name : own, 255);
+    const std::string shown = std::string(name ? name : own).substr(0, 255);
+    std::memcpy(ptr<char>(block + 64), shown.c_str(), shown.size() + 1);
     ref<HostEnt>(block) = {block + 64, block + 48, 2, 4, block + 32};
     ref<addr>(block + 32) = block + 56; ref<addr>(block + 36) = 0; ref<addr>(block + 48) = 0;
     ref<uint32_t>(block + 56) = in.s_addr;

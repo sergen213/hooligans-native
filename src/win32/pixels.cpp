@@ -1,6 +1,7 @@
 #include "win32/pixels.h"
 #include <algorithm>
 #include <cstring>
+#include <vector>
 
 namespace hgn::win32 {
 namespace {
@@ -70,10 +71,12 @@ void blit(const Pixels& to, WinRect dst, const Pixels& from, WinRect src, const 
         if (n <= 0 || rows <= 0) return;
         const int bytes = to.bpp / 8;
         const bool upwards = from.bits == to.bits && v < y; // overlapping scroll inside one surface
+        std::vector<uint8_t> kept(o.source_key && from.bits == to.bits && v == y && u < x ? size_t(n * bytes) : 0); // one row over itself, to the right
         for (int i = 0; i < rows; ++i) {
             const int r = upwards ? rows - 1 - i : i;
             uint8_t* d = to.row(y + r) + x * bytes;
             const uint8_t* s = from.row(v + r) + u * bytes;
+            if (!kept.empty()) { std::memcpy(kept.data(), s, kept.size()); s = kept.data(); }
             if (!o.source_key) std::memmove(d, s, size_t(n * bytes));
             else if (bytes == 2) copy_keyed<uint16_t>(d, s, n, *o.source_key);
             else for (int k = 0; k < n; ++k) if (const uint32_t c = raw_at(from, s, k); !in_key(*o.source_key, c & mask)) put_raw(to, d, k, c);
