@@ -33,8 +33,8 @@ or three briefing pictures, title, text, goals, briefing film, intro, subtitles)
 | # | Place | Goals | Radio messages | Cells | Events | Loads | Briefing | Goals shown | Steps/s | Victory, defeat | Next opens | Save, load |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Holland | 1 | 16 | 64 × 32 | 17 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | PASS |
-| 2 | France | 1 | 17 | 58 × 27 | 19 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| 3 | England | 2 of 3 | 15 | 75 × 37 | 32 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| 2 | France | 1 | 17 | 58 × 27 | 19 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | PASS |
+| 3 | England | 2 of 3 | 15 | 75 × 37 | 32 | PASS | PASS | PASS | 12.0 | PASS, PASS | PASS | UNVERIFIED |
 | 4 | England | 5 | 12 | 74 × 35 | 78 | PASS | PASS | PASS | 12.1 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | 5 | Holland | 3 | 16 | 58 × 29 | 26 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | 6 | Germany | 2 | 19 | 100 × 49 | 22 | PASS | PASS | PASS | 12.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
@@ -74,11 +74,52 @@ attack is not the end. F8 ends the tutorial; before that, orders were not accept
 building twice: those of the class `HLUnitLeader` and those of `HLUnitHardCore`. A leader is a `HLUnitHardCore` as well, so he counts
 in both. Supporters count in neither. The goal text is only a picture; the original's own files and code decide this, not the port.
 
-`tests/saves/scripts/victory.txt` repeats the victory. Of three runs side by side on a busy computer two won, with the same random
-state at the end; the third one was lost, probably because an order came some steps later (not traced).
+### Repeating the victories
+
+`tests/saves/scripts/victory.txt`, `victory2.txt` and `victory3.txt` play missions 1 to 3 to victory with normal orders. They
+stop the game at a step (`stop_at`) while orders are given, so an order never arrives a step earlier or later. Each starts from the
+`Profiles` file of the one before; `victory.txt` needs a new player. All runs beside heavy other work:
+
+| Script | Runs won and identical | Step and random number when won | Then |
+|---|---|---|---|
+| `victory.txt` | 21 of 21, up to 16 at once | 2699, 7868536 | mission 2 open |
+| `victory2.txt` | 5 of 5 at once | 9282, 7590903 | mission 3 open |
+| `victory3.txt` | 5 of 5 at once | 11333, 13701084 | mission 4 open |
+| all three, one after the other, one player | 1 of 1, same numbers | as above | mission 4 loads and runs |
+
+The numbers hold for the USA files at 800x600 and change when the simulation or a script changes. `victory.txt` walks 17 men into
+the stadium by the southern road without attacking anybody.
+
+### Mission 2 played to the end
+
+Started from the `Profiles` file that the victory in mission 1 had written; normal orders only.
+
+| Run | Result |
+|---|---|
+| No orders at all | lost: bots push two containers into the road, about 40 opponents wait near cell (15, 42) and destroy the bus at step 8042. After the page mission 3 is closed |
+| First attempt | lost: all men dead by step 7054 |
+| Second attempt | **won** at about step 9300: both camps on the way beaten one after the other, containers not moved, bus at the hotel with health 0.38. No leader was alive; this mission does not ask for one |
+| CONTINUE, quit, new process | highest open mission in `Profiles` 1 → 2; mission 3 selected, loads and shows its two goals |
+
+The attempts used normal saves of mission 2: written during play, one loaded from the main menu in a new process and again from the
+menu after a defeat. Win and loss come from one test in the level's own trigger (`Logix.dll` 0x10044230, every 24 steps): won when
+the bus drives in direction 1 with y below 41, lost when the bus is destroyed or no man is left. The bus is announced at step 6000
+and starts at 7440.
+
+### Mission 3 played to the end
+
+| Run | Result |
+|---|---|
+| A leader driven into the police post | lost at step 1079: page 14, highest open mission stays 2 before and after CONTINUE |
+| `victory3.txt` | **won** at step 11333: page 13, highest open mission 2 → 3 |
+
+The level file sets these conditions: the opponents' pub (thing 238) must have health 0, then both leaders must be in the station
+(thing 541). It is lost with the first leader. Thrashing the pub stops at health 0.4; taking its money brings it to 0. The
+opponents need not be beaten.
 
 ## 3. Open
 
-* Playing missions 2 to 11 to victory and to defeat, and the chain from 1 to 11 with one player.
+* Playing missions 4 to 11 to victory and to defeat. The chain with one player is proven for 1 → 2 → 3 → 4 (mission 4 only started).
+* Missions 1 to 3 to an end in the original, for comparison; RESTART on the statistics page.
 * Event timing, pictures and sounds against the original.
-* Save and load in missions 2 to 11, and during events.
+* Save and load in missions 3 to 11, and during events.

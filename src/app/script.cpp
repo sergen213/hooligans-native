@@ -2,6 +2,7 @@
 #include "app/keys.h"
 #include "core/log.h"
 #include "formats/png.h"
+#include "game/game.h"
 #include "game/state.h"
 #include "runtime/guest.h"
 #include "win32/host.h"
@@ -44,7 +45,11 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
     fs::create_directories(out);
     std::string line;
     int number = 0;
-    const auto sleep = [](int ms) {
+    bool stopped = false, late = false;             // stopped: time passes in steps of the game, so that a run can be repeated exactly
+    struct Release { ~Release() { game::set_fast(false); game::run_free(); } } release;
+    constexpr int kStep = 83;                       // ms, a step of a mission
+    const auto sleep = [&](int ms) {
+        if (stopped) { if (!game::advance(std::max(1, (ms + kStep / 2) / kStep), 60)) late = true; return; }
         const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
         while (std::chrono::steady_clock::now() < end && !guest::has_exited()) std::this_thread::sleep_for(std::min<std::chrono::nanoseconds>(10ms, end - std::chrono::steady_clock::now()));
     };
@@ -56,6 +61,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
     while (std::getline(in, line)) {
         ++number;
         if (guest::has_exited()) return {false, std::format("line {}: the game has exited", number)};
+        if (late) return {false, std::format("line {}: the stopped game did not go on", number)};
         std::istringstream s(line);
         std::string op, a;
         if (!(s >> op) || op[0] == '#') continue;
@@ -75,7 +81,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             // Relative motion from wherever the game last put the pointer: map scrolling recentres it on every move.
             script_pointer_warped(x, y);
             const auto at = [] { const uint64_t v = g_pointer; return std::pair(int(int32_t(v >> 32)), int(int32_t(v))); };
-            for (int i = 1, n = std::max(ms / 16, 1), px = 0, py = 0; i <= n; ++i) {
+            for (int i = 1, n = std::max(ms / (stopped ? kStep : 16), 1), px = 0, py = 0; i <= n; ++i) {
                 const int tx = (x1 - x) * i / n, ty = (y1 - y) * i / n;
                 auto [cx, cy] = at();
                 cx += tx - px; cy += ty - py; px = tx; py = ty;
@@ -115,6 +121,14 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         } else if (op == "window") { s >> a; if (save_window && !save_window(out / a)) return {false, "cannot save the window picture"}; }
         else if (op == "mark") { std::getline(s >> std::ws, a); log::info(log::Cat::App, "script: {} (presents {}, changed {})", a, frames.stored(), frames.changed()); }
         else if (op == "state") { for (const auto& l : game::describe(game::read_state())) log::info(log::Cat::App, "script: {}", l); }
+        else if (op == "stop_at") { // FRAME SECONDS
+            int seconds = 0;
+            s >> x >> seconds;
+            stopped = game::stop_at(x, seconds ? seconds : 60);
+            if (!stopped) return {false, std::format("line {}: step {} was missed or not reached, now {}", number, x, game::read_state().frame)};
+        }
+        else if (op == "run") { stopped = false; game::run_free(); }
+        else if (op == "pace") { s >> a; if (a != "fast" && a != "normal") return {false, std::format("line {}: pace fast or normal", number)}; game::set_fast(a == "fast"); }
         else if (op == "wait_page" || op == "wait_mission" || op == "wait_frame") {
             // wait_page NUMBER SECONDS | wait_mission SECONDS (loaded and on the screen) | wait_frame FRAME SECONDS
             int seconds = 0;

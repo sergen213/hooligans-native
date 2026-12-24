@@ -1,0 +1,324 @@
+# Plays mission 2 to victory from the Profiles file that victory.txt leaves behind, gameplay.skip_intro=true, and shows that
+# mission 3 is open. 800x600. Both groups beat the opponents near the hotel, take the money of the weapon shop, hire men, stop
+# those who come to push the containers into the road, and keep the ambush busy until the bus has passed.
+# The game is stopped between orders, so every run is the same: the first "state" must show frame 9282, won, random 7590903.
+wait_page 5 120
+wait 2500
+click 512 438
+wait 1500
+click 230 214
+wait_page 12 30
+wait 1500
+click 512 438
+wait 2500
+click 512 438
+wait 4000
+key Escape
+wait_mission 600
+pace fast
+stop_at 360 60
+key 1
+click 57 520 right
+wait 41500
+key 1
+click 74 531 right
+key 2
+click 88 579 right
+wait 33200
+key 1
+click 79 552
+wait 83
+click 391 285 right
+key 2
+click 81 556
+wait 83
+click 402 277 right
+wait 4980
+key 1
+click 78 553
+wait 83
+click 395 283 right
+key 2
+click 80 554
+wait 83
+click 406 281 right
+wait 4980
+key 1
+click 77 548
+wait 83
+click 399 294 right
+key 2
+click 77 548
+wait 83
+click 399 294 right
+wait 830
+key 1
+click 75 548
+wait 83
+click 407 294 right
+key 2
+click 75 548
+wait 83
+click 407 294 right
+wait 830
+key 1
+click 77 549
+wait 83
+click 399 292 right
+key 2
+click 77 549
+wait 83
+click 399 292 right
+wait 830
+key 1
+click 76 551
+wait 83
+click 383 278 right
+key 2
+click 78 552
+wait 83
+click 395 285 right
+wait 1660
+key 2
+click 77 550
+wait 83
+click 399 290 right
+wait 830
+key 2
+click 78 549
+wait 83
+click 395 292 right
+wait 830
+key 1
+click 78 548
+wait 83
+click 395 294 right
+key 2
+click 79 550
+wait 83
+click 391 290 right
+wait 1660
+key 2
+click 76 550
+wait 83
+click 403 290 right
+wait 1660
+key 1
+click 78 549
+wait 83
+click 395 292 right
+key 2
+click 78 549
+wait 83
+click 395 292 right
+wait 1660
+key 1
+click 78 549
+wait 83
+click 395 292 right
+key 2
+click 78 549
+wait 83
+click 395 292 right
+wait 830
+key 1
+click 79 549
+wait 83
+click 371 292 right
+key 2
+click 78 549
+wait 83
+click 395 292 right
+wait 1660
+click 78 549
+wait 83
+drag 333 240 477 334 300
+wait 166
+chord Alt 1
+wait 83
+key 1
+wait 83
+click 69 556
+wait 83
+move 312 266
+down 312 266 right
+wait 166
+move 343 282
+wait 83
+up 343 282 right
+wait 39840
+click 70 556
+wait 83
+drag 266 235 490 309 300
+wait 166
+click 94 552
+wait 83
+move 590 348
+down 590 348 right
+wait 166
+up 590 348 right
+wait 28220
+click 94 552
+wait 83
+click 590 348
+wait 166
+click 278 570
+wait 166
+click 259 569
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 313 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 150 528
+wait 166
+click 243 528
+wait 166
+click 150 528
+wait 166
+click 381 587
+wait 166
+click 395 551
+wait 166
+click 94 552
+wait 83
+click 450 313 right
+wait 5980
+click 94 562
+wait 83
+drag 448 163 652 327 300
+wait 166
+chord Alt 2
+wait 83
+key 2
+wait 83
+stop_at 5980 200
+key 2
+click 74 543 right
+wait 16600
+key 2
+click 62 542
+wait 83
+click 421 296 right
+wait 4980
+key 2
+click 67 541
+wait 83
+click 401 288 right
+wait 2490
+key 2
+click 74 560
+wait 83
+click 411 279 right
+wait 4980
+key 2
+click 81 562
+wait 83
+click 402 275 right
+wait 2490
+key 2
+click 82 561
+wait 83
+click 398 277 right
+wait 4980
+key 2
+click 82 561
+wait 83
+click 398 277 right
+wait 2490
+key 2
+click 76 558
+wait 83
+click 403 283 right
+wait 4980
+key 2
+click 78 563
+wait 83
+click 395 263 right
+wait 2490
+key 2
+click 78 562
+wait 83
+click 395 275 right
+wait 4980
+key 2
+click 79 559
+wait 83
+click 391 281 right
+wait 2490
+key 2
+click 79 559
+wait 83
+click 391 281 right
+wait 4980
+key 2
+click 74 548
+wait 83
+click 411 284 right
+wait 4980
+key 2
+click 74 548
+wait 83
+click 411 284 right
+wait 1660
+key 2
+click 74 548
+wait 83
+click 411 284 right
+wait 830
+key 2
+click 27 536 right
+wait 74700
+key 2
+click 31 540
+wait 83
+click 391 300 right
+wait 4980
+key 2
+click 31 540
+wait 83
+click 391 300 right
+wait 830
+key 2
+click 31 541
+wait 83
+click 391 298 right
+wait 830
+key 2
+click 34 543
+wait 83
+click 398 294 right
+wait 1660
+key 2
+click 60 518 right
+wait 4980
+key 2
+click 60 518 right
+wait 104580
+state
+run
+wait_page 13 120
+pace normal
+wait 1000
+shot end.png
+state
+click 640 505
+wait_page 12 30
+wait 1500
+state
+shot season.png
+quit
