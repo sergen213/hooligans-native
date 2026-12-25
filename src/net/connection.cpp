@@ -36,24 +36,29 @@ void Connection::closed() {
     socket_.abort();
 }
 
-bool Connection::read(std::span<char> to) {
-    if (!socket_) return false;
+Connection::Got Connection::take(std::span<char> to, bool wait_for_all) {
+    if (!socket_) return Got::Broken;
     size_t have = std::min(begun_.size(), to.size());
     std::copy_n(begun_.begin(), have, to.begin());
     begun_.erase(0, have);
     while (have < to.size()) {
         const ssize_t n = ::recv(socket_.fd(), to.data() + have, to.size() - have, 0);
         if (n > 0) { have += size_t(n); continue; }
-        if (n == 0) break;
+        if (n == 0) return Got::End;
         if (errno == EINTR) continue;
-        if (errno != EAGAIN) return false;
+        if (errno != EAGAIN) return Got::Broken;
         // The original takes a part for the whole message, and everything after it is read at the wrong place.
-        if (have && loop_.wait(socket_.fd(), POLLIN, kPatience)) continue;
+        if ((wait_for_all || have) && loop_.wait(socket_.fd(), POLLIN, wait_for_all ? -1 : kPatience)) continue;
         begun_.assign(to.data(), have);
-        return false;
+        return Got::Later;
     }
-    return true;
+    return Got::All;
 }
+bool Connection::read(std::span<char> to) {
+    const Got got = take(to, false);
+    return got == Got::All || got == Got::End;
+}
+bool Connection::receive(std::span<char> to) { return take(to, true) == Got::All; }
 bool Connection::write(std::span<const char> from) {
     std::lock_guard lock(sending_);
     while (socket_ && !from.empty()) {
@@ -66,6 +71,10 @@ bool Connection::write(std::span<const char> from) {
         return false;
     }
     return bool(socket_);
+}
+void Connection::cut_off() {
+    std::lock_guard lock(sending_);
+    if (socket_) ::shutdown(socket_.fd(), SHUT_RDWR);
 }
 void Connection::hang_up() {
     std::lock_guard lock(sending_);

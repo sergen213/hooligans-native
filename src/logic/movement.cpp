@@ -265,20 +265,20 @@ int32_t dodge(Unit* u, float motivation, int32_t, bool fast) {
     if (u->inside) return u->walk_out(motivation, u->inside->info->number, false);
     constexpr float kPerDirection = -0.1f;        // while the unit turns, `frustration` holds the direction
     int32_t chosen;
-    if (u->frustration == 0) {
+    if (same_number(u->frustration, 0)) {
         float scores[8];
         for (int32_t d = 0; d < 8; ++d) scores[d] = float(balance_around(u, kStepX[d], kStepY[d]));
         int32_t worst = 0;
         for (int32_t d = 0; d < 8; ++d) {
-            if (scores[d] < scores[worst]) worst = d;
+            if (below(scores[d], scores[worst])) worst = d;
             if (u->open[d] == 0) scores[d] = -1;
         }
-        if (!(scores[worst] < 0)) return kNoMove; // no enemies
+        if (scores[worst] >= 0) return kNoMove; // no enemies
         NumberList best;
         best.append(0);
         for (int32_t d = 1; d < 8; ++d) {
             if (scores[d] > scores[best[0]]) best.clear();
-            else if (scores[d] != scores[best[0]]) continue;
+            else if (!same_number(scores[d], scores[best[0]])) continue;
             best.append(d);
         }
         chosen = best[best.count > 1 ? random().up_to(best.count - 1) : 0];
@@ -321,11 +321,39 @@ int32_t walk_to_jail(Unit* u, float motivation, int32_t jail, bool fast) {
 int32_t hesitate(Unit* u) {
     const double patience = fraction() * 0.1f + u->frustration - double(-0.05f);
     u->frustration = float(patience);
-    if (patience < 0.2f) return kNotNow;
+    if (below(patience, 0.2f)) return kNotNow;
     if (patience < 0.3f) return 1;
     if (patience < 0.5f) return kNotNow;
     u->frustration = 0;
     return kNoMove;
+}
+int32_t throw_brick_at(Unit* u, float motivation, int32_t number, int32_t bricks, bool fast) {
+    constexpr int32_t kWrecked = 1, kThrow = 14, kRange = 15;
+    constexpr float kPerStep = 0.1f;              // `frustration` counts down to the throw
+    Thing* const t = things_world()->thing(number);
+    if (!t || !(t->info->status & status::kAlive)) return kNoMove; // the original crashes without the thing, and a guest of a network game can send any number
+    if (t->info->is_building() && move_number(t->info->action.get()) == kWrecked) return kNoMove;
+    const auto wait = [u] {
+        u->frustration = float(double(u->frustration) - kPerStep);
+        return kNotNow;
+    };
+    if (!(u->info->status & status::kHasBrick)) {
+        if (bricks == 0) return kNoMove;
+        if (u->frustration >= kPerStep) return wait();
+        const int32_t move = port::virtual_call<int32_t>(u, 120, motivation, bricks, uint32_t(fast));
+        if (move != kNoMove) return move;
+        u->frustration = float(double(0.3f) - fraction() * -0.5);
+    }
+    if (distance_to_thing(number, u->info->x, u->info->y) > kRange) return u->walk_to_thing(motivation, number, fast);
+    int32_t turn = direction_to_thing(number, u->info->x, u->info->y, uint8_t(direction_of(u)));
+    if (turn > 4) turn -= 8;
+    if (turn > 3 || turn < -3) return fraction() > 0.5 ? kTurnRight : kTurnLeft;
+    if (turn != 0) return turn > 0 ? kTurnRight : kTurnLeft;
+    if (u->frustration >= kPerStep) return wait();
+    u->frustration = float(double(0.2f) - fraction() * -0.25);
+    u->goal_x = t->info->x;
+    u->goal_y = t->info->y;
+    return kThrow;
 }
 int32_t rob(Unit* u, int32_t building) {
     if (Building* const b = as<Building>(u->inside.get()); b && b->info->number == building)

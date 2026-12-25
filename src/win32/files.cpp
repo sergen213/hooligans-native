@@ -1,239 +1,64 @@
-// The game's drive. Reads fall through from the writable overlay (saves, configuration) to the read-only installation;
-// every write goes to the overlay, so an original installation is never modified.
+// The file functions of Windows on the game's drive (platform/drive.h).
 #include "win32/files.h"
 #include "win32/internal.h"
-#include <algorithm>
-#include <atomic>
-#include <cerrno>
+#include "platform/drive.h"
 #include <deque>
-#include <fcntl.h>
-#include <fnmatch.h>
-#include <map>
-#include <mutex>
-#include <strings.h>
 #include <sys/stat.h>
-#include <unistd.h>
-#include <vector>
-#include "core/paths.h"
 
-namespace fs = std::filesystem;
 namespace hgn::win32 {
 namespace {
-std::mutex g_cwd_mutex;
-std::string g_cwd; // relative to the game directory, backslashes, no leading or trailing separator
-
-// Guest path to a normalised path relative to the game directory; false when it is on another drive or above it.
-bool normalise(std::string_view in, std::string& out) {
-    std::vector<std::string> parts;
-    const auto push = [&](std::string_view p) {
-        for (size_t i = 0; i <= p.size();) {
-            const size_t e = std::min(p.find_first_of("\\/", i), p.size());
-            const auto s = p.substr(i, e - i);
-            i = e + 1;
-            if (s.empty() || s == ".") continue;
-            if (s == "..") { if (parts.empty()) return false; parts.pop_back(); }
-            else parts.emplace_back(s);
-        }
-        return true;
-    };
-    constexpr std::string_view root = "C:\\Hooligans", system = "C:\\WINDOWS";
-    if (in.empty()) return false;
-    if (in.size() >= 2 && in[1] == ':' && (in[0] | 32) == 'd') in.remove_prefix(std::min<size_t>(in.size(), 3)); // the disc: same merged view
-    else if (in.size() > system.size() && strncasecmp(in.data(), system.data(), system.size()) == 0) in.remove_prefix(system.size() + 1); // configuration files without a path
-    else if (in.size() >= 2 && in[1] == ':') {
-        if (in.size() < root.size() || strncasecmp(in.data(), root.data(), root.size()) != 0) return false;
-        in.remove_prefix(root.size());
-        if (!in.empty() && in[0] != '\\' && in[0] != '/') return false;
-    } else if (in[0] == '\\' || in[0] == '/') return false;
-    else { std::lock_guard l(g_cwd_mutex); push(g_cwd); }
-    if (!push(in)) return false;
-    out.clear();
-    for (const auto& p : parts) { if (!out.empty()) out += '\\'; out += to_utf8(p); }
-    return true;
-}
-std::optional<fs::path> existing(const std::string& rel) {
-    if (auto p = resolve_nocase(g_options.overlay_dir, rel)) return p;
-    return resolve_nocase(g_options.game_dir, rel);
-}
-// Overlay path for writing; creates parents that exist in the merged view.
-std::optional<fs::path> writable(const std::string& rel) {
-    if (auto p = resolve_nocase(g_options.overlay_dir, rel, true)) return p;
-    const auto cut = rel.rfind('\\');
-    if (cut == rel.npos) return std::nullopt;
-    const std::string parent = rel.substr(0, cut);
-    const auto real = existing(parent);
-    if (!real || !fs::is_directory(*real)) return std::nullopt;
-    // One level at a time: a level that exists under another spelling must not get a second directory.
-    for (size_t end = parent.find('\\');; end = parent.find('\\', end + 1)) {
-        std::error_code ec;
-        if (const auto level = resolve_nocase(g_options.overlay_dir, parent.substr(0, end), true)) fs::create_directory(*level, ec);
-        if (end == parent.npos) break;
-    }
-    return resolve_nocase(g_options.overlay_dir, rel, true);
-}
-uint32_t win_error(int e) {
-    switch (e) {
-    case ENOENT: return 2; case ENOTDIR: return 3; case EACCES: case EPERM: case EROFS: return 5; case EEXIST: return 80; case ENOSPC: return 112; default: return 31;
-    }
-}
 bool fail(uint32_t e) { set_last_error(e); return false; }
-
-std::atomic<CommitCheck> g_commit_check{nullptr};
-
-fs::path partial_name(const fs::path& target) { return target.parent_path() / ("." + target.filename().string() + ".tmp"); }
-// Files whose old generation must survive an interrupted write: saved games and the players' campaign progress.
-bool is_profiles(const std::string& rel) { return strcasecmp(rel.c_str(), "Profiles") == 0; }
-bool is_save(const std::string& rel) { return (rel.size() > 5 && strncasecmp(rel.c_str(), "save\\", 5) == 0) || is_profiles(rel); }
-fs::path backup_name(const fs::path& target) { return target.string() + ".bak"; }
-// The game writes the same slot as Save000001.x13 and SAVE000001.x13, so the backup may be spelled differently.
-bool restore_backup(const fs::path& target) {
-    std::error_code ec;
-    if (fs::exists(target, ec)) return false;
-    const auto backup = resolve_nocase(target.parent_path(), target.filename().string() + ".bak");
-    if (!backup) return false;
-    fs::rename(*backup, target, ec);
-    return !ec;
-}
+bool done(bool good) { if (!good) set_last_error(platform::file_error()); return good; }
 
 class FileObject final : public Object {
 public:
-    explicit FileObject(int f, std::string n, fs::path t = {}) : fd(f), name(std::move(n)), target(std::move(t)) {}
-    ~FileObject() override {
-        if (!target.empty()) commit();
-        else if (fd >= 0) ::close(fd);
-    }
-    int fd;
-    std::string name;
-    fs::path target;             // replaced on close by the temporary file behind fd
-    bool failed = false;
-    bool changed = false;        // written, resized or newly created; a file that was only read is not committed
-private:
-    void commit() {
-        const fs::path partial = partial_name(target);
-        std::string why;
-        std::error_code ec;
-        if (!changed) { ::close(fd); fs::remove(partial, ec); return; }
-        bool ok = !failed;
-        if (!ok) why = "writing failed";
-        if (::fsync(fd) != 0 && ok) { ok = false; why = std::strerror(errno); }
-        if (::close(fd) != 0 && ok) { ok = false; why = std::strerror(errno); }
-        // At the first start the game creates an empty Profiles and fills it later: there is no older one to protect.
-        const bool first = is_profiles(name) && (!fs::exists(target, ec) || fs::file_size(target, ec) == 0) && !resolve_nocase(target.parent_path(), target.filename().string() + ".bak");
-        if (const auto check = g_commit_check.load(); ok && check && !first) ok = check(name, partial, why);
-        if (ok) {
-            // The previous generation stays as <name>.bak; the link keeps the old file in place until the rename.
-            const fs::path backup = backup_name(target);
-            if (fs::exists(target, ec)) {
-                fs::remove(backup, ec);
-                fs::create_hard_link(target, backup, ec);
-                if (ec) fs::copy_file(target, backup, fs::copy_options::overwrite_existing, ec); // no links on FAT
-                if (ec) log::warn(Cat::Filesystem, "no backup of {}: {}", target.string(), ec.message());
-            }
-            fs::rename(partial, target, ec);
-            if (ec) { ok = false; why = ec.message(); }
-        }
-        if (!ok) {
-            fs::remove(partial, ec);
-            // The game deletes a save before it writes the new one (Hooligans.exe 0x404090); DeleteFileA kept it as the backup.
-            restore_backup(target);
-            log::error(Cat::Filesystem, "{} was not saved: {}", target.string(), why);
-            g_host->message_box("The file could not be saved: " + target.filename().string() + "\n" + why + "\nThe previous version was kept.", "Hooligans: Storm Over Europe", 0x10);
-            return;
-        }
-        if (const int d = ::open(target.parent_path().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC); d >= 0) { ::fsync(d); ::close(d); }
-        log::info(Cat::Filesystem, "saved {}", target.string());
-    }
+    explicit FileObject(std::unique_ptr<platform::DriveFile> f) : file(std::move(f)) {}
+    const std::unique_ptr<platform::DriveFile> file;
 };
+auto file_of(uint32_t h) { return handles().as<FileObject>(h); }
 
 uint32_t CreateFileA(const char* name, uint32_t access, uint32_t, uint32_t, uint32_t disposition, uint32_t, uint32_t) {
-    std::string rel;
-    if (!name || !normalise(name, rel)) {
-        // Output outside the game folder is swallowed.
-        if (name && name[0] && access == 0x40000000) return handles().add(new FileObject(::open("/dev/null", O_WRONLY | O_CLOEXEC), name));
-        set_last_error(3);
-        return kInvalidHandle;
-    }
-    const bool write = access & 0x40000000 || disposition != 3;
-    auto real = existing(rel);
-    if (real && fs::is_directory(*real)) { set_last_error(5); return kInvalidHandle; }
-    int flags = O_CLOEXEC | (access & 0x40000000 ? (access & 0x80000000 ? O_RDWR : O_WRONLY) : O_RDONLY);
-    fs::path path, final_path;
-    if (write) {
-        // 1 CREATE_NEW, 2 CREATE_ALWAYS, 3 OPEN_EXISTING, 4 OPEN_ALWAYS, 5 TRUNCATE_EXISTING
-        if (disposition == 1 && real) { set_last_error(80); return kInvalidHandle; }
-        if ((disposition == 3 || disposition == 5) && !real) { set_last_error(2); return kInvalidHandle; }
-        const auto target = writable(rel);
-        if (!target) { set_last_error(3); return kInvalidHandle; }
-        std::error_code ec;
-        if (real && *real != *target && disposition != 2 && disposition != 5) fs::copy_file(*real, *target, ec); // copy up
-        path = *target;
-        if (is_save(rel) && (disposition == 2 || disposition == 5)) { final_path = path; path = partial_name(path); }
-        else if (access & 0x40000000 && real && is_profiles(rel)) { // rewritten in place (Hooligans.exe 0x41f9e0): work on a copy
-            final_path = path; path = partial_name(path);
-            fs::copy_file(final_path, path, fs::copy_options::overwrite_existing, ec);
-            if (ec) { set_last_error(win_error(ec.value())); return kInvalidHandle; }
-        }
-        flags |= disposition == 3 || (disposition == 5 && final_path.empty()) ? 0 : O_CREAT;
-        if (disposition == 2 || disposition == 5) flags |= O_TRUNC;
-    } else {
-        if (!real) { set_last_error(2); log::debug(Cat::Filesystem, "not found: {}", to_utf8(name)); return kInvalidHandle; }
-        path = *real;
-    }
-    const int fd = ::open(path.c_str(), flags, 0644);
-    if (fd < 0) { set_last_error(win_error(errno)); log::warn(Cat::Filesystem, "cannot open {}: {}", path.string(), std::strerror(errno)); return kInvalidHandle; }
-    set_last_error(disposition == 2 || disposition == 4 ? (real ? 183 : 0) : 0);
-    log::debug(Cat::Filesystem, "open {} {}", write ? "rw" : "r", path.string());
-    auto* file = new FileObject(fd, rel, std::move(final_path));
-    file->changed = disposition != 3;
-    return handles().add(file);
+    constexpr uint32_t kCreateAlways = 2, kOpenExisting = 3;
+    if (!name || (disposition != kCreateAlways && disposition != kOpenExisting)) { set_last_error(87); return kInvalidHandle; }
+    const auto how = !(access & 0x40000000) ? platform::Access::Read : access & 0x80000000 ? platform::Access::Both : platform::Access::Write;
+    auto file = platform::DriveFile::open(name, how, disposition == kCreateAlways);
+    if (!file) { set_last_error(platform::file_error()); return kInvalidHandle; }
+    set_last_error(0);
+    return handles().add(new FileObject(std::move(file)));
 }
-uint32_t ReadFile(uint32_t h, void* buffer, uint32_t n, uint32_t* done, uint32_t) {
-    auto f = handles().as<FileObject>(h);
-    if (done) *done = 0;
-    if (!f) return fail(6);
-    uint32_t total = 0;
-    while (total < n) {
-        const ssize_t r = ::read(f->fd, static_cast<char*>(buffer) + total, n - total);
-        if (r < 0) { if (errno == EINTR) continue; return fail(win_error(errno)); }
-        if (!r) break;
-        total += uint32_t(r);
-    }
-    if (done) *done = total;
-    return 1;
+uint32_t transfer(int64_t bytes, uint32_t* count) {
+    if (count) *count = uint32_t(std::max<int64_t>(bytes, 0));
+    return done(bytes >= 0);
 }
-uint32_t WriteFile(uint32_t h, const void* buffer, uint32_t n, uint32_t* done, uint32_t) {
-    auto f = handles().as<FileObject>(h);
-    if (done) *done = 0;
-    if (!f) return fail(6);
-    f->changed = true;
-    uint32_t total = 0;
-    while (total < n) {
-        const ssize_t r = ::write(f->fd, static_cast<const char*>(buffer) + total, n - total);
-        if (r < 0) { if (errno == EINTR) continue; f->failed = true; log::error(Cat::Filesystem, "write {}: {}", f->name, std::strerror(errno)); return fail(win_error(errno)); }
-        total += uint32_t(r);
-    }
-    if (done) *done = total;
-    return 1;
+uint32_t ReadFile(uint32_t h, void* buffer, uint32_t n, uint32_t* count, uint32_t) {
+    const auto f = file_of(h);
+    if (count) *count = 0;
+    return f ? transfer(f->file->read(buffer, n), count) : fail(6);
+}
+uint32_t WriteFile(uint32_t h, const void* buffer, uint32_t n, uint32_t* count, uint32_t) {
+    const auto f = file_of(h);
+    if (count) *count = 0;
+    return f ? transfer(f->file->write(buffer, n), count) : fail(6);
 }
 uint32_t SetFilePointer(uint32_t h, int32_t low, int32_t* high, uint32_t method) {
-    auto f = handles().as<FileObject>(h);
+    const auto f = file_of(h);
     if (!f) { set_last_error(6); return ~0u; }
-    const int64_t off = high ? (int64_t(*high) << 32) | uint32_t(low) : low;
-    const int64_t r = ::lseek(f->fd, off, method == 0 ? SEEK_SET : method == 1 ? SEEK_CUR : SEEK_END);
-    if (r < 0) { set_last_error(131); return ~0u; }
-    if (high) *high = int32_t(r >> 32);
+    const int64_t at = f->file->seek(high ? (int64_t(*high) << 32) | uint32_t(low) : low, method == 0 ? SEEK_SET : method == 1 ? SEEK_CUR : SEEK_END);
+    if (!done(at >= 0)) return ~0u;
+    if (high) *high = int32_t(at >> 32);
     set_last_error(0);
-    return uint32_t(r);
+    return uint32_t(at);
 }
-uint32_t SetEndOfFile(uint32_t h) { auto f = handles().as<FileObject>(h); if (f) f->changed = true; return f && ::ftruncate(f->fd, ::lseek(f->fd, 0, SEEK_CUR)) == 0; }
-uint32_t FlushFileBuffers(uint32_t h) { auto f = handles().as<FileObject>(h); return f && ::fdatasync(f->fd) == 0; }
-uint32_t GetFileType(uint32_t h) { auto f = handles().as<FileObject>(h); return f ? 1 : 0; }
+uint32_t SetEndOfFile(uint32_t h) { const auto f = file_of(h); return f && f->file->truncate(); }
+uint32_t FlushFileBuffers(uint32_t h) { const auto f = file_of(h); return f && f->file->sync(); }
+uint32_t GetFileType(uint32_t h) { const auto f = file_of(h); return f ? 1 : 0; }
 uint32_t GetFileSize(uint32_t h, uint32_t* high) {
-    auto f = handles().as<FileObject>(h);
-    struct stat st;
-    if (!f || fstat(f->fd, &st)) { set_last_error(6); return ~0u; }
-    if (high) *high = uint32_t(uint64_t(st.st_size) >> 32);
-    return uint32_t(st.st_size);
+    const auto f = file_of(h);
+    if (!f) { set_last_error(6); return ~0u; }
+    const int64_t at = f->file->seek(0, SEEK_CUR), size = f->file->seek(0, SEEK_END);
+    f->file->seek(at, SEEK_SET);
+    if (high) *high = uint32_t(size >> 32);
+    return uint32_t(size);
 }
 uint32_t GetStdHandle(uint32_t) { return 0; }
 uint32_t SetStdHandle(uint32_t, uint32_t) { return 1; }
@@ -241,71 +66,21 @@ uint32_t SetHandleCount(uint32_t n) { return n; }
 
 uint32_t attributes(const struct stat& st) { return S_ISDIR(st.st_mode) ? 0x10 : 0x20; }
 uint32_t GetFileAttributesA(const char* name) {
-    std::string rel;
     struct stat st;
-    if (name && normalise(name, rel))
-        if (const auto p = existing(rel); p && ::stat(p->c_str(), &st) == 0) return attributes(st);
+    if (name && ::stat(platform::host_path(name, false).c_str(), &st) == 0) return attributes(st);
     set_last_error(2);
     return ~0u;
 }
 uint32_t SetFileAttributesA(const char* name, uint32_t) { return GetFileAttributesA(name) != ~0u; }
-uint32_t DeleteFileA(const char* name) {
-    std::string rel;
-    if (!normalise(name, rel)) return fail(3);
-    const auto p = resolve_nocase(g_options.overlay_dir, rel);
-    if (!p) return fail(existing(rel) ? 5 : 2);
-    if (is_save(rel) ? ::rename(p->c_str(), backup_name(*p).c_str()) != 0 : ::unlink(p->c_str()) != 0) return fail(win_error(errno));
-    return 1;
-}
-uint32_t CopyFileA(const char* from, const char* to, uint32_t must_be_new) {
-    std::string a, b;
-    if (!normalise(from, a) || !normalise(to, b)) return fail(3);
-    const auto source = existing(a);
-    if (!source) return fail(2);
-    if (must_be_new && existing(b)) return fail(80);
-    const auto target = writable(b);
-    if (!target) return fail(3);
-    std::error_code ec;
-    if (*source != *target) fs::copy_file(*source, *target, fs::copy_options::overwrite_existing, ec);
-    return ec ? fail(win_error(ec.value())) : 1;
-}
-uint32_t MoveFileA(const char* from, const char* to) {
-    std::string a, b;
-    if (!normalise(from, a) || !normalise(to, b)) return fail(3);
-    const auto source = resolve_nocase(g_options.overlay_dir, a);
-    if (!source) return fail(existing(a) ? 5 : 2);
-    if (existing(b)) return fail(183);
-    const auto target = writable(b);
-    if (!target) return fail(3);
-    return ::rename(source->c_str(), target->c_str()) == 0 ? 1 : fail(win_error(errno));
-}
-uint32_t CreateDirectoryA(const char* name, uint32_t) {
-    std::string rel;
-    if (!normalise(name, rel)) return fail(3);
-    if (existing(rel)) return fail(183);
-    const auto p = writable(rel);
-    if (!p) return fail(3);
-    if (::mkdir(p->c_str(), 0755) != 0) return fail(win_error(errno));
-    return 1;
-}
-uint32_t SetCurrentDirectoryA(const char* name) {
-    std::string rel;
-    if (!normalise(name, rel)) return fail(3);
-    const auto p = existing(rel);
-    if (!p || !fs::is_directory(*p)) return fail(3);
-    std::lock_guard l(g_cwd_mutex);
-    g_cwd = to_cp1252(rel);
-    return 1;
-}
-uint32_t GetCurrentDirectoryA(uint32_t size, char* out) {
-    std::lock_guard l(g_cwd_mutex);
-    const std::string s = g_cwd.empty() ? kGuestDir : std::string(kGuestDir) + "\\" + g_cwd;
-    if (size <= s.size()) return uint32_t(s.size() + 1);
-    std::memcpy(out, s.c_str(), s.size() + 1);
-    return uint32_t(s.size());
-}
-uint32_t GetSystemDirectoryA(char* out, uint32_t n) { constexpr std::string_view s = "C:\\WINDOWS\\SYSTEM32"; if (n > s.size()) std::memcpy(out, s.data(), s.size() + 1); return uint32_t(s.size()); }
-uint32_t GetWindowsDirectoryA(char* out, uint32_t n) { constexpr std::string_view s = "C:\\WINDOWS"; if (n > s.size()) std::memcpy(out, s.data(), s.size() + 1); return uint32_t(s.size()); }
+uint32_t DeleteFileA(const char* name) { return done(platform::remove_file(name)); }
+uint32_t MoveFileA(const char* from, const char* to) { return done(platform::rename_file(from, to)); }
+uint32_t CopyFileA(const char*, const char*, uint32_t) { return fail(120); }  // only for functions that nobody calls
+uint32_t CreateDirectoryA(const char*, uint32_t) { return fail(120); }
+uint32_t SetCurrentDirectoryA(const char*) { return fail(120); }
+uint32_t give(std::string_view s, char* out, uint32_t n) { if (n > s.size()) std::memcpy(out, s.data(), s.size() + 1); return uint32_t(n > s.size() ? s.size() : s.size() + 1); }
+uint32_t GetCurrentDirectoryA(uint32_t n, char* out) { return give(platform::kProgramFolder, out, n); }
+uint32_t GetSystemDirectoryA(char* out, uint32_t n) { return give("C:\\WINDOWS\\SYSTEM32", out, n); }
+uint32_t GetWindowsDirectoryA(char* out, uint32_t n) { return give(platform::kSystemFolder, out, n); }
 
 #pragma pack(push, 1)
 struct FindData { uint32_t attributes; uint64_t created, accessed, written; uint32_t size_high, size_low, reserved[2]; char name[260], alternate[14]; };
@@ -314,50 +89,34 @@ struct SystemTime { uint16_t year, month, weekday, day, hour, minute, second, ms
 static_assert(sizeof(FindData) == 318);
 constexpr uint64_t kUnixEpoch = 116444736000000000ULL;
 
-class FindObject final : public Object { public: std::deque<std::pair<std::string, struct stat>> entries; };
+class FindObject final : public Object { public: std::string folder; std::deque<std::string> names; };
 void next_entry(FindObject& f, FindData* out) {
-    const auto [name, st] = f.entries.front();
-    f.entries.pop_front();
+    const std::string name = f.names.front();
+    f.names.pop_front();
     std::memset(out, 0, sizeof *out);
+    std::strncpy(out->name, name.c_str(), sizeof out->name - 1);
+    struct stat st;
+    if (::stat(platform::host_path(f.folder + name, false).c_str(), &st) != 0) return;
     out->attributes = attributes(st);
     const auto time = [](const timespec& t) { return kUnixEpoch + uint64_t(t.tv_sec) * 10'000'000 + uint64_t(t.tv_nsec) / 100; };
     out->created = out->written = time(st.st_mtim);
     out->accessed = time(st.st_atim);
     out->size_low = uint32_t(st.st_size); out->size_high = uint32_t(uint64_t(st.st_size) >> 32);
-    std::strncpy(out->name, name.c_str(), sizeof out->name - 1);
 }
 uint32_t FindFirstFileA(const char* pattern, FindData* out) {
-    std::string rel;
-    if (!normalise(pattern, rel)) { set_last_error(3); return kInvalidHandle; }
-    const auto cut = rel.rfind('\\');
-    const std::string dir = cut == rel.npos ? "" : rel.substr(0, cut);
-    std::string mask = cut == rel.npos ? rel : rel.substr(cut + 1);
-    if (mask == "*.*") mask = "*";
+    auto names = platform::list_folder(pattern);
+    if (names.empty()) { set_last_error(platform::file_error()); return kInvalidHandle; }
     auto* found = new FindObject;
-    struct Less { bool operator()(const std::string& a, const std::string& b) const { return strcasecmp(a.c_str(), b.c_str()) < 0; } };
-    std::map<std::string, struct stat, Less> merged; // NTFS lists in name order; the overlay wins
-    const bool wild = mask.find_first_of("*?") != mask.npos;
-    for (const auto& root : {g_options.overlay_dir, g_options.game_dir}) {
-        const auto d = resolve_nocase(root, dir);
-        std::error_code ec;
-        if (!d) continue;
-        for (fs::directory_iterator it(*d, ec), end; !ec && it != end; it.increment(ec)) {
-            const std::string name = to_cp1252(it->path().filename().string());
-            struct stat st;
-            if (fnmatch(to_cp1252(mask).c_str(), name.c_str(), FNM_CASEFOLD | FNM_NOESCAPE) == 0 && ::stat(it->path().c_str(), &st) == 0) merged.try_emplace(name, st);
-        }
-        if (wild && mask == "*" && !dir.empty())
-            for (const char* dot : {".", ".."}) { struct stat st; if (::stat(d->c_str(), &st) == 0) merged.try_emplace(dot, st); }
-    }
-    for (auto& e : merged) found->entries.push_back(e);
-    if (found->entries.empty()) { found->release(); set_last_error(2); return kInvalidHandle; }
+    const std::string_view p(pattern);
+    found->folder = p.substr(0, p.find_last_of("\\/") + 1);
+    found->names.assign(names.begin(), names.end());
     next_entry(*found, out);
     return handles().add(found);
 }
 uint32_t FindNextFileA(uint32_t h, FindData* out) {
     auto f = handles().as<FindObject>(h);
     if (!f) return fail(6);
-    if (f->entries.empty()) return fail(18);
+    if (f->names.empty()) return fail(18);
     next_entry(*f.p, out);
     return 1;
 }
@@ -377,37 +136,10 @@ uint32_t FileTimeToSystemTime(const uint64_t* in, SystemTime* s) {
 } // namespace
 
 uint32_t file_open(const char* name, uint32_t access, uint32_t disposition) { return CreateFileA(name, access, 0, 0, disposition, 0, 0); }
-int64_t file_read(uint32_t h, void* to, uint32_t n) { uint32_t done; return ReadFile(h, to, n, &done, 0) ? int64_t(done) : -1; }
-int64_t file_write(uint32_t h, const void* from, uint32_t n) { uint32_t done; return WriteFile(h, from, n, &done, 0) ? int64_t(done) : -1; }
+int64_t file_read(uint32_t h, void* to, uint32_t n) { uint32_t count; return ReadFile(h, to, n, &count, 0) ? int64_t(count) : -1; }
+int64_t file_write(uint32_t h, const void* from, uint32_t n) { uint32_t count; return WriteFile(h, from, n, &count, 0) ? int64_t(count) : -1; }
 int64_t file_seek(uint32_t h, int32_t to, uint32_t origin) { const uint32_t r = SetFilePointer(h, to, nullptr, origin); return r == ~0u ? -1 : int64_t(r); }
-void set_commit_check(CommitCheck check) { g_commit_check = check; }
-void remove_partial_saves() {
-    std::error_code ec;
-    const auto clean = [&](const fs::path& dir) {
-        std::vector<fs::path> partial;
-        for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
-            const std::string name = it->path().filename().string();
-            if (name.size() > 5 && name.starts_with('.') && name.ends_with(".tmp")) partial.push_back(it->path());
-        }
-        for (const auto& p : partial) {
-            const std::string name = p.filename().string();
-            const fs::path target = dir / name.substr(1, name.size() - 5);
-            log::warn(Cat::Filesystem, "removing unfinished {}", p.string());
-            fs::remove(p, ec);
-            // The unfinished file proves that writing was interrupted, so a missing target was not removed by the player.
-            if (restore_backup(target)) log::warn(Cat::Filesystem, "restored the previous {}", target.string());
-        }
-    };
-    clean(g_options.overlay_dir);
-    if (const auto save = resolve_nocase(g_options.overlay_dir, "save")) clean(*save);
-}
-
-fs::path host_path(std::string_view guest, bool for_write) {
-    std::string rel;
-    if (!normalise(guest, rel)) return {};
-    const auto p = for_write ? writable(rel) : existing(rel);
-    return p ? *p : fs::path{};
-}
+std::filesystem::path host_path(std::string_view guest, bool for_write) { return platform::host_path(guest, for_write); }
 
 void register_files() {
     constexpr const char* k = "kernel32";

@@ -63,6 +63,7 @@ struct ThingInfo : GameObject {
     int32_t building_kind;
 
     bool is_unit() { return port::virtual_call<bool>(this, 27); }
+    bool is_building() { return port::virtual_call<bool>(this, 31); }
     void add_wall(int32_t x, int32_t y, bool add);
 };
 static_assert(sizeof(ThingInfo) == 0x3a && offsetof(ThingInfo, number) == 0x21 && offsetof(ThingInfo, ground) == 0x2e);

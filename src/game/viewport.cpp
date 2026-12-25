@@ -1,14 +1,20 @@
 // See docs/rendering-analysis.md, "Picture size".
 #include "game/viewport.h"
 #include "game/patch_set.h"
+#include "platform/graphic.h"
 #include <cmath>
 
 namespace hgn::game {
 namespace {
 using guest::addr;
 addr g_scratch = 0, g_graphic_size = 0;
+bool g_original = false;                              // graphics are those of XIIIGame.dll
 
 Size graphic_size(addr graphic) {
+    if (!g_original) {
+        const auto* const g = guest::ptr<const platform::Graphic>(graphic);
+        return g ? Size{g->width, g->height} : Size{};
+    }
     guest::call(g_graphic_size, {graphic, g_scratch, g_scratch + 4});
     return {guest::ref<int>(g_scratch), guest::ref<int>(g_scratch + 4)};
 }
@@ -20,6 +26,11 @@ void cover(guest::Call& c) {
     if (from.width <= 0 || from.height <= 0 || to.width <= 0 || to.height <= 0) return;
     const double scale = std::max(double(to.width) / from.width, double(to.height) / from.height);
     const int w = std::min(from.width, int(std::lround(to.width / scale))), h = std::min(from.height, int(std::lround(to.height / scale)));
+    if (!g_original) {
+        const platform::Rect part = platform::Rect{0, 0, w, h}.moved((from.width - w) / 2, (from.height - h) / 2);
+        platform::copy_pixels(*guest::ptr<const platform::Graphic>(source), part, *guest::ptr<platform::Graphic>(target), {0, 0, to.width, to.height});
+        return;
+    }
     int* rect = guest::ptr<int>(g_scratch);          // two RECTs: target, source
     rect[0] = rect[1] = 0; rect[2] = to.width; rect[3] = to.height;
     rect[4] = (from.width - w) / 2; rect[5] = (from.height - h) / 2; rect[6] = rect[4] + w; rect[7] = rect[5] + h;
@@ -40,17 +51,19 @@ Size picture_size(const Settings& s, int window_width, int window_height) {
 bool install_viewport(const Settings& s) {
     // The three sizes the original offers already work without any change.
     if (s.aspect == Aspect::Original && (s.game_height == 480 || s.game_height == 600 || s.game_height == 768)) return true;
+    g_original = guest::find_module("xiiigame") != nullptr;
     constexpr addr kCover = 0x423ca5;
     const addr graphic_to_graphic = guest::make_thunk("menu background", &cover, 0);
     if (!g_scratch) g_scratch = guest::alloc(32);
     if (!graphic_to_graphic || !g_scratch) return false;
-    g_graphic_size = mapped("xiiigame", 0x1000fb00);
+    if (g_original) g_graphic_size = mapped("xiiigame", 0x1000fb00);
     const uint32_t r = graphic_to_graphic - (kCover + 5);
     return apply("the picture size", {
         // The engine rounds the size from the configuration file down to its own table: jump over the table.
         {"xiiigame", 0x100055bc, {0x81, 0xf9, 0x40, 0x06, 0x00, 0x00, 0x0f, 0x8d, 0x02, 0x01, 0x00, 0x00},
                                  {0xe9, 0x1d, 0x01, 0x00, 0x00, 0x90}},
         {"xiiigame", 0x100056de, {0xa0}, {}},
+        {"xiiigame", 0x1000fb00, {0x83, 0xec, 0x7c, 0x53, 0x8b, 0x9c, 0x24, 0x88, 0x00, 0x00, 0x00}, {}},
         // The menus are 640x480 and get their offset only for widths 800 and 1024: compute (size - 640x480) / 2.
         {"hooligans", 0x4244ee, {0x8b, 0x81, 0xa8, 0, 0, 0, 0x3d, 0x20, 0x03, 0, 0, 0x75, 0x16, 0xc7, 0x05, 0xb8, 0x5f, 0x54, 0, 0x50, 0, 0, 0,
                                  0xc7, 0x05, 0xbc, 0x5f, 0x54, 0, 0x3c, 0, 0, 0, 0xeb, 0x1b, 0x3d, 0, 0x04, 0, 0, 0x75, 0x14},
@@ -68,7 +81,6 @@ bool install_viewport(const Settings& s) {
         {"hooligans", 0x424b3a, {0xa1, 0xb8, 0x5f, 0x54, 0, 0x83, 0xe8, 0x50, 0x74, 0x13, 0x83, 0xe8, 0x70, 0x74, 0x07}, {0xeb, 0x14}},
         {"hooligans", 0x424b50, {0x68, 0x30, 0xf8, 0x52, 0}, {}},
         {"hooligans", kCover, {0xff, 0x15, 0x44, 0xb8, 0x54, 0, 0x8b, 0x4c, 0x24, 0x50}, {0xe8, uint8_t(r), uint8_t(r >> 8), uint8_t(r >> 16), uint8_t(r >> 24), 0x90}},
-        {"xiiigame", 0x1000fb00, {0x83, 0xec, 0x7c, 0x53, 0x8b, 0x9c, 0x24, 0x88, 0x00, 0x00, 0x00}, {}},
         // The black sheet behind the menus knows the same three sizes: take the size of the picture.
         {"hooligans", 0x424d4d, {0xa1, 0xb8, 0x5f, 0x54, 0, 0x83, 0xe8, 0x50, 0x74, 0x45, 0x83, 0xe8, 0x70, 0x74, 0x20, 0x6a, 0x01, 0x8d, 0x4d, 0xec,
                                  0x6a, 0, 0x51, 0x68, 0xe0, 0x01, 0, 0, 0xc6, 0x45, 0xee, 0, 0xc6, 0x45, 0xed, 0, 0xc6, 0x45, 0xec, 0},

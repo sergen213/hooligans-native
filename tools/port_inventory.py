@@ -20,7 +20,7 @@ MODULES = {  # file: (name in the bindings, first function of the C runtime, fir
     "XIIIGame.dll": ("xiiigame", 0x10020230, None),
     "XIIIConnection.dll": ("xiiiconnection", 0x100034D0, None),
 }
-REPLACED = {"xiiiconnection": "part of src/net"}  # the program does not load these files any more: nothing in them is left to rewrite
+REPLACED = {"xiiiconnection": "part of src/net", "xiiigame": "part of src/platform, or never called"}  # the program does not load these files any more: nothing in them is left to rewrite
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 

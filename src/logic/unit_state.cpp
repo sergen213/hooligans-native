@@ -98,9 +98,9 @@ bool step(Unit* u) {
         } else if (action != kLie) fall_down(u);
         return false;
     }
-    if (i.consciousness < 1) {
+    if (below(i.consciousness, 1)) {
         i.consciousness = float(i.consciousness - double(-0.001f));
-        if (i.consciousness < 0) i.consciousness = 0.0003f;
+        if (below(i.consciousness, 0)) i.consciousness = 0.0003f;
     }
     if (i.status & status::kAwake) {
         if (!(i.consciousness > 0.05f)) i.status &= ~status::kAwake;
@@ -111,7 +111,7 @@ bool step(Unit* u) {
     if (action == kFall) {
         if (is_over(u)) lie_there(u);
     } else if (action != kLie) faint(u);
-    if (i.consciousness < 0.5f) return true;
+    if (below(i.consciousness, 0.5f)) return true;
     i.status |= status::kAwake;
     u->begin(u->move_at(kStand));
     announce(u, u->move_at(kStand));
@@ -124,7 +124,7 @@ bool hurt(Unit* u, float health) {
 }
 void daze(Unit* u, float strength) {
     UnitInfo& i = u->unit();
-    if (i.consciousness < 0 || i.status & status::kArrested) return;
+    if (below(i.consciousness, 0) || i.status & status::kArrested) return;
     i.consciousness = float(i.consciousness - (1.0 - i.dope) * (1.0 - i.armour) * strength);
     if (!(i.status & status::kAwake) || !(strength > 0.02f)) return;
     const int32_t action = move_number(i.action.get());
@@ -153,9 +153,9 @@ void sober_up(Unit* u) {
     i.fear = float(double(i.fear) * 0.95f);
     i.anger = float(double(i.anger) * 0.95f);
     i.beer = float(i.beer - double(0.001f));
-    if (i.beer < 0) i.beer = 0;
+    if (below(i.beer, 0)) i.beer = 0;
     i.fear = float(i.fear - double(i.beer) * 0.1f);
-    if (i.fear < 0) i.fear = 0;
+    if (below(i.fear, 0)) i.fear = 0;
     i.anger = float(i.anger - double(i.beer) * -0.08f);
     if (i.anger > 1) i.anger = 1;
     i.consciousness = float(i.consciousness - double(i.consciousness) * i.beer * 0.001f);
@@ -204,7 +204,7 @@ void feel(Unit* u) {
         }
     }
     own.carefulness = float(enemies - double(friends) * 0.5);
-    if (own.carefulness < 0) own.carefulness = 0;
+    if (below(own.carefulness, 0)) own.carefulness = 0;
     const double fear = count ? pressure / double(count) : pressure;
     if (fear > own.fear) own.fear = float(fear);
     if (own.fear > 1) own.fear = 1;

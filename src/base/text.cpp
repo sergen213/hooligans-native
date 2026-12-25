@@ -1,7 +1,9 @@
 #include "base/text.h"
 #include "base/memory.h"
+#include <bit>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 namespace hgn::base {
 namespace {
@@ -146,7 +148,35 @@ bool copy_extension(const char* name, char* extension) {
     return dot != nullptr;
 }
 bool has_wildcards(const char* name) { return name && std::strpbrk(name, "?*"); }
-GuestText::GuestText(const std::string& text) : block_(guest::alloc(text.size() + 1)) {
+
+// Short texts have places of their own: a block of the game's heap would move the addresses of all later objects.
+namespace {
+constexpr size_t kPlaceSize = 256, kPlaces = 64;
+std::mutex g_places_mutex;
+guest::addr g_places = 0;
+uint64_t g_taken = 0;
+guest::addr take_place() {
+    std::lock_guard lock(g_places_mutex);
+    if (!g_places) g_places = guest::alloc_pages(kPlaceSize * kPlaces);
+    const int free = std::countr_one(g_taken);
+    if (!g_places || free == int(kPlaces)) return 0;
+    g_taken |= uint64_t(1) << free;
+    return g_places + guest::addr(free * kPlaceSize);
+}
+} // namespace
+GuestText::GuestText(const std::string& text) : block_(text.size() < kPlaceSize ? take_place() : 0) {
+    if (!block_) block_ = guest::alloc(text.size() + 1);
     if (block_) std::memcpy(guest::ptr(block_), text.c_str(), text.size() + 1);
 }
+GuestText::~GuestText() {
+    const size_t offset = size_t(block_) - g_places;
+    if (!g_places || block_ < g_places || offset >= kPlaceSize * kPlaces) {
+        guest::free(block_);
+        return;
+    }
+    std::memset(guest::ptr(block_), 0, std::strlen(guest::ptr<char>(block_))); // as it was: the original has no such text, and the comparison would see it
+    std::lock_guard lock(g_places_mutex);
+    g_taken &= ~(uint64_t(1) << (offset / kPlaceSize));
+}
+void reserve_texts() { GuestText(""); }
 } // namespace hgn::base

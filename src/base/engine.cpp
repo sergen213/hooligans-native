@@ -244,10 +244,10 @@ XIIINode* XIIIEngine::Own::create_system_font(XIIIEngine* engine) {
     if (!engine->font) port::virtual_call<void>(engine, kSetFont, engine->system_font.get());
     return engine->system_font.get();
 }
-int32_t XIIIEngine::Own::set_unknown5(XIIIEngine* engine, int32_t value) {
-    if (value < 0) return engine->unknown5;
-    engine->unknown4 = 2 * value;
-    return engine->unknown5 = value;
+int32_t XIIIEngine::Own::set_bevel_width(XIIIEngine* engine, int32_t value) {
+    if (value < 0) return engine->bevel_width;
+    engine->label_distance = 2 * value;
+    return engine->bevel_width = value;
 }
 
 // ---- pictures ------------------------------------------------------------------------------------------
@@ -283,10 +283,10 @@ bool XIIIEngine::Own::pass_on(Event event, Input* input) {
     if (!(event <= kKeyPress ? sprite->uses_keyboard : event <= kMouseLeave ? sprite->uses_mouse : sprite->uses_joystick)) return false;
     if (event == kMouseLeave) sprite->mouse_inside = false;
     else if (event > kKeyPress) {
-        const int32_t y = sprite->y_on_screen(input->y);
-        sprite->find_part(sprite->x_on_screen(input->x), y);
+        const int32_t y = sprite->y_in_cell(input->y);
+        sprite->find_mouse(sprite->x_in_cell(input->x), y);
     }
-    return port::virtual_call<bool>(sprite, XIIISprite::kOnKeyDown + uint32_t(event), input);
+    return port::virtual_call<bool>(sprite, XIIISprite::kKeyDown + uint32_t(event), input);
 }
 
 // ---- debugging -----------------------------------------------------------------------------------------
@@ -361,9 +361,9 @@ XIIIEngine* construct_engine(const Library& library, XIIIEngine* engine) {
     engine->pulse_duration = 1000;
     engine->unknown1 = 24;
     engine->unknown2 = 16;
-    engine->unknown3 = engine->unknown4 = 4;
-    engine->unknown5 = 2;
-    engine->unknown6 = 33;
+    engine->unknown3 = engine->label_distance = 4;
+    engine->bevel_width = 2;
+    engine->bevel_style = 33;
     const auto gray = [](uint8_t v) { return platform::Color{v, v, v}; };
     engine->transparent_color = {255, 0, 255};
     const platform::Color colors[] = {gray(0xff), gray(0xff), gray(0x7f), gray(0x7f), gray(0xbf), gray(0xaf), gray(0xaf), {0x3f, 0, 0}};

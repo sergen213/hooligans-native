@@ -5,25 +5,32 @@
 
 namespace hgn::base {
 #pragma pack(push, 1)
-struct XIIIFontNode : XIIINode {                  // not rewritten yet
+struct XIIIFontNode : XIIINode {                  // the data of a letter is its picture; src/ui has the functions
     static constexpr std::string_view kType = ".?AVXIIIFontNode@@";
     port::Ptr<XIIIGraphicNode> letters[256];
     int32_t height, space_width;
     int32_t gap;                                  // between two letters
     int32_t cell_width;                           // of all letters in text that is not proportional
+    platform::Color ink, paper;                   // of the letters as they are in the files
+    enum Colors { kUnusedColors = 6, kActivated = 6, kHilited = 8, kDimmed = 10, kColors = 14 }; // ink and paper of a label for each state
+    platform::Color colors[kColors];
+    platform::Color unused;
 
     int32_t width_of_space(bool proportional) const { return proportional ? space_width : cell_width; }
 };
-struct XIIIScrollBar : XIIIControl { enum Slot : uint32_t { kSetMaximum = 348, kSetStep, kSetPageStep }; }; // not rewritten yet
+static_assert(sizeof(XIIIFontNode) == 0x46b);
 
 struct XIIIComplexControl : XIIIControl {
     static constexpr std::string_view kType = ".?AVXIIIComplexControl@@";
     enum Slot : uint32_t {
-        kSetUpHorizontalBar = 333, kScrollHorizontal = 336, kSetUpVerticalBar, kScrollVertical = 340, kCreateHorizontalBar = 347, kCreateVerticalBar, kXIIIComplexControlSlots = 357
+        kSetCascadeSender = kXIIIControlSlots, kDoCascade, kSlot331, kDoRefresh, kSetUpHorizontalBar, kSetHorizontalBar, kNewHorizontalBar, kScrollHorizontal,
+        kSetUpVerticalBar, kSetVerticalBar, kNewVerticalBar, kScrollVertical, kDoScrollInView, kSetUpRefreshButton, kSetRefreshButton, kNewRefreshButton, kSetCascadeReceiver, kSlot346,
+        kCreateHorizontalBar, kCreateVerticalBar, kPlaceRefreshButton, kCreateRefreshButton, kOnCascade, kSlot352, kOnScrollHorizontal, kOnScrollVertical, kOnScrollInView, kOnRefresh,
+        kXIIIComplexControlSlots
     };
 
-    port::Ptr<XIIIObject> target;
-    uint32_t unknown9;
+    port::Ptr<XIIIComplexControl> cascade_receiver; // is told when this one changes
+    port::Ptr<XIIIButton> refresh_button;
     port::Ptr<XIIIScrollBar> horizontal_bar, vertical_bar;
 
     struct Own {

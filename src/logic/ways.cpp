@@ -2,7 +2,6 @@
 #include "logic/map.h"
 #include <algorithm>
 #include <cstdlib>
-#include <cstring>
 #include <iterator>
 #include <utility>
 
@@ -375,8 +374,11 @@ bool PathFinder::may_pass(WayPoint* p, const WayPoint* before, int32_t range, in
 
 // ---- the finder -----------------------------------------------------------------------------------------
 PathFinder* construct(const WayModule& m, PathFinder* f) {
-    std::memset(static_cast<void*>(f), 0, sizeof *f);
     f->table = table_of(m, m.finder_table);
+    for (Ptr<Way>& w : f->ways) w = {};           // `cells` stays as it is until use()
+    for (uint32_t& r : f->reserved_30) r = 0;
+    for (Ptr<Way>& w : f->unused) w = {};
+    f->road = {};
     return f;
 }
 void destruct(const WayModule& m, PathFinder* f) {

@@ -26,9 +26,8 @@ void XIIICommandNode::Own::do_sequence(XIIICommandNode* node) {
     if (node->sequence && node->sequence->list) port::virtual_call<void>(node->sequence->list.get(), XIIISprite::kSelectSequence, node->sequence.get());
 }
 void XIIICommandNode::Own::do_sprite(XIIICommandNode* node) {
-    constexpr uint32_t kSetSequenceRepeats = 82;  // of XIIISequenceList
     if (!node->sprite) return;
-    if (node->repeats && node->sprite->sequences) port::virtual_call<void>(node->sprite->sequences.get(), kSetSequenceRepeats, int32_t(node->repeats));
+    if (node->repeats && node->sprite->sequence) port::virtual_call<void>(node->sprite->sequence.get(), Sequence::kSetRepeats, int32_t(node->repeats));
     node->sprite->force_animation();
 }
 void XIIICommandNode::Own::do_motion(XIIICommandNode* node) {
@@ -207,7 +206,7 @@ void XIIICell::Own::scroll_to(XIIICell* cell, int32_t x, int32_t y) {
         auto* const sprite = static_cast<XIIISprite*>(node);
         const Frame* const frame = sprite->frame.get();
         const XIIIGraphicNode* const graphic = frame ? frame->graphic() : nullptr;
-        if (graphic) port::virtual_call<void>(sprite, XIIISprite::kInvalidate, sprite->left + frame->left + graphic->blit.left, sprite->top + frame->top + graphic->blit.top, int32_t(graphic->width), int32_t(graphic->height));
+        if (graphic) port::virtual_call<void>(sprite, XIIISprite::kSetActualBounds, sprite->left + frame->left + graphic->blit.left, sprite->top + frame->top + graphic->blit.top, int32_t(graphic->width), int32_t(graphic->height));
     }
 }
 XIIISprite* XIIICell::add_sprite(int32_t x, int32_t y) {

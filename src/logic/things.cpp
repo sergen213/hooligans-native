@@ -50,7 +50,7 @@ bool step(Thing* t) {
     ThingInfo& info = *t->info;
     if (info.step != -1) ++info.step;
     if (!(info.status & status::kAlive)) return false;
-    if (info.health <= 0) {
+    if (!(info.health > 0)) {                     // a mission has a thing whose health is no number: it dies as well
         t->die();
         return false;
     }

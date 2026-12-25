@@ -143,8 +143,10 @@ TEST_F(Base, GrowingText) {
             call<Text*>(*l, "Text::operator=(char)", t, chars("first"));
             if (l == &kProgram) call<Text*>(*l, "Text::Text(Text)", other, t);
             call<Text*>(*l, "Text::operator=(Text)", other, t);
-            if (l == &kLogic) for (const char* const word : {" and", "", " a longer end of the text"}) call<Text*>(*l, "Text::append", t, chars(word));
-            if (l == &kLogic) { EXPECT_STREQ(t->data.get(), "first and a longer end of the text"); }
+            if (l == &kLogic) {
+                for (const char* const word : {" and", "", " a longer end of the text"}) call<Text*>(*l, "Text::append", t, chars(word));
+                EXPECT_STREQ(t->data.get(), "first and a longer end of the text");
+            }
             call<Text*>(*l, "Text::clear", t);
             call<Text*>(*l, "Text::operator=(Text)", other, t);
             auto* const block = room<Block>();
@@ -921,8 +923,8 @@ TEST_F(Base, EngineWithoutAScreen) {
         const auto set = [&](const char* name, auto... values) { (call<uint32_t>(l, std::string("XIIIEngine::") + name, e, uint32_t(values)), ...); };
         for (const char* const name : {"set_generating", "set_loading", "set_post_populate", "set_printing"}) for (const bool on : {true, false}) call(l, std::string("XIIIEngine::") + name, e, on);
         set("set_unknown3", 5, -1, 0);
-        set("set_unknown5", 5, -1, 0);
-        set("set_unknown6", 7);
+        set("set_bevel_width", 5, -1, 0);
+        set("set_bevel_style", 7);
         for (int i = 0; i < 8; ++i) call(l, "XIIIEngine::set_color " + std::to_string(i), e, chars("rgb"));
         call(l, "XIIIEngine::set_transparent_color", e, chars("xyz"));
         for (const bool on : {false, true, true, false, false, false}) call(l, "XIIIEngine::show_cursor", e, on);

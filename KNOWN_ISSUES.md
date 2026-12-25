@@ -7,8 +7,8 @@
 - **Campaign.** Missions 1 to 9 and 11 were won in tests, not all by the same player. Mission 10 loads and runs, but was not completed. In mission 6
   the original can still crash when a unit acts in a building that is gone (seen once); save often.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
-- **Play network games only with people you trust.** The original program believes everything that another player's program sends, and a manipulated
-  one could overwrite its memory. Our part already drops malformed announcements of games; checks for the messages inside a match are still to come.
+- **Play network games only with people you trust.** The original believes everything that another player's program sends. Ours checks every message
+  and drops what no original game sends, but a manipulated program can still cheat, stop the match, or find a hole that we did not.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
 - **Hardware.** Only one computer with an NVIDIA card was used. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.

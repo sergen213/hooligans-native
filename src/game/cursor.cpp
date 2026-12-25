@@ -1,6 +1,8 @@
 // See docs/input-analysis.md, "Pointer".
 #include "game/cursor.h"
 #include "game/patch_set.h"
+#include "platform/pixels.h"
+#include "platform/pointer.h"
 #include <cmath>
 #include <mutex>
 #include <utility>
@@ -24,6 +26,7 @@ enum class Source { None, Engine, Mission };
 Pointer g_engine, g_mission;                          // the last shapes, also while they are hidden
 Source g_shown = Source::None;
 bool g_visible = false, g_installed = false;          // g_visible: the engine's pointer is on
+bool g_original = false;                              // the pointer functions are those of XIIIGame.dll
 uint64_t g_serial = 0;
 addr g_lock = 0, g_unlock = 0, g_selected = 0, g_enabled = 0, g_follow_mouse = 0;
 addr g_node = 0;                                      // step whose picture g_mission holds; game thread only
@@ -34,7 +37,7 @@ uint32_t rgb565(uint32_t v) {
 }
 Pointer read_shape(addr surface, const uint8_t* key, int hot_x, int hot_y) {
     Pointer p;
-    const addr l = surface ? call(g_lock, {surface}) : 0;
+    const addr l = !surface ? 0 : g_original ? call(g_lock, {surface}) : to_guest(platform::lock_graphic(ptr<platform::Graphic>(surface)));
     if (!l) return p;
     const int w = ref<int>(l + kWidth), h = ref<int>(l + kHeight), bits = ref<int>(l + kBits);
     if (w > 0 && h > 0 && w <= 256 && h <= 256 && (bits == 16 || bits == 32)) {
@@ -50,12 +53,20 @@ Pointer read_shape(addr surface, const uint8_t* key, int hot_x, int hot_y) {
             }
         }
     }
-    call(g_unlock, {l});
+    if (g_original) call(g_unlock, {l});
+    else platform::unlock_graphic(ptr<platform::Pixels>(l));
     return p;
 }
 void changed(auto&& update) { std::lock_guard k(g_mutex); update(); ++g_serial; }
 
-// Replacements of four small engine functions; all run on the game's main thread.
+// All of this runs on the game's main thread.
+void engine_pointer(const platform::Pointer* p, bool visible) {
+    Pointer shape;
+    if (p) shape = read_shape(p->graphic.value, reinterpret_cast<const uint8_t*>(&p->blit.key.first), p->hot_x, p->hot_y);
+    if (visible) g_node = 0;
+    changed([&] { g_engine = std::move(shape); g_visible = visible && p; });
+}
+// The same for the original library: replacements of four small functions.
 void select_cursor(Call& c) {
     const addr cursor = c.args[0];
     if (!cursor) return;
@@ -91,6 +102,16 @@ void follow_mouse(Call& c) {
 bool install_cursor(const Settings& s) {
     if (s.cursor != Cursor::Native) return true;
     if (g_installed) return true;
+    g_original = guest::find_module("xiiigame") != nullptr;
+    if (!g_original) {
+        if (!apply("the pointer", {
+                {"hooligans", 0x41ae60, {0x83, 0xec, 0x08, 0x8d, 0x44, 0x24, 0x00, 0x56}, {}},
+                {"hooligans", 0x46418c, {0x8a, 0x86, 0xb8, 0x00, 0x00, 0x00, 0x84, 0xc0, 0x75, 0x18}, {}},
+            })) return false;
+        platform::watch_pointer(&engine_pointer);
+        g_follow_mouse = hook(mapped("hooligans", 0x41ae60), "mission pointer", &follow_mouse, 0, 7);
+        return g_installed = g_follow_mouse != 0;
+    }
     if (!apply("the pointer", {
             {"xiiigame", 0x100105f0, {0x53, 0x8b, 0x5c, 0x24, 0x08, 0x56, 0x57, 0x85, 0xdb}, {}},
             {"xiiigame", 0x100106f0, {0x56, 0x8b, 0x74, 0x24, 0x08, 0x57, 0x6a, 0x00}, {}},

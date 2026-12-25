@@ -53,7 +53,7 @@ inline constexpr port::Original<void(addr, addr, const Blit*)> graphic_to_viewpo
 inline constexpr port::Original<void(addr, addr, const ColorKeys*)> stretch_graphic_to_viewport{"xiiigame", 0x10013fe0, port::Convention::Cdecl};
 inline constexpr port::Original<bool(addr, int32_t*, int32_t*, int32_t*, int32_t*)> get_viewport_bounds{"xiiigame", 0x10012b20, port::Convention::Cdecl}; // left, top, width, height
 inline constexpr port::Original<addr()> get_background{"xiiigame", 0x1001a540, port::Convention::Cdecl};
-inline constexpr port::Original<addr(addr)> select_graphic{"xiiigame", 0x1000e730, port::Convention::Cdecl}; // a GDI device context for it
+inline constexpr port::Original<addr(addr)> select_graphic{"xiiigame", 0x1000e730, port::Convention::Cdecl}; // always 0
 inline constexpr port::Original<void(addr)> unselect_graphic{"xiiigame", 0x1000e780, port::Convention::Cdecl};
 inline constexpr port::Original<bool(addr)> safe_to_lock_graphic{"xiiigame", 0x10010690, port::Convention::Cdecl};
 inline constexpr port::Original<addr(const char*)> load_alpha{"xiiigame", 0x100119c0, port::Convention::Cdecl};

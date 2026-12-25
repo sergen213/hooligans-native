@@ -21,12 +21,16 @@ public:
     // Takes the next bytes. False: they are not there yet, or the connection is broken; the game then asks for the same bytes again.
     // True also at the end of the connection, although nothing arrives: the game relies on it to leave its loops.
     bool read(std::span<char> to);
+    bool receive(std::span<char> to);              // waits for all of it. False: the connection or the game has ended
     bool write(std::span<const char> from);
+    void cut_off();                               // ends it for both sides: what came makes no sense
     void hang_up();                               // sends nothing more; the connection ends when the other side does the same
     const Address& remote() const { return remote_; }
     Address local() const { return socket_.local(); }
 
 private:
+    enum class Got { All, Later, End, Broken };
+    Got take(std::span<char> to, bool wait_for_all);
     bool look();                                  // on the network thread
     void received();
     void closed();

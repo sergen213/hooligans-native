@@ -42,11 +42,13 @@ class GuestText {
     addr block_;
 public:
     explicit GuestText(const std::string& text);
-    ~GuestText() { guest::free(block_); }
+    ~GuestText();
     GuestText(const GuestText&) = delete;
     GuestText& operator=(const GuestText&) = delete;
     operator const char*() const { return guest::ptr<const char>(block_); }
 };
+
+void reserve_texts();                             // gets their memory now, before the first comparison
 
 // A block of bytes that knows its size.
 struct Block {

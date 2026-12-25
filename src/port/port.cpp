@@ -11,6 +11,7 @@
 #include <deque>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace hgn::port {
@@ -171,8 +172,27 @@ Answer invoke(addr function, uint32_t ecx, std::span<const uint32_t> args, bool 
 namespace { Regs& interrupted() { return *reinterpret_cast<Regs*>(current()->host_rsp - 48); } }
 addr push_stack(uint32_t bytes) { return interrupted().esp -= bytes; }
 void pop_stack(uint32_t bytes) { interrupted().esp += bytes; }
+namespace {
+std::unordered_map<std::string_view, std::unordered_map<addr, addr>> g_provided; // by module and old address
+const std::unordered_map<addr, addr>* provided(const char* module) {
+    const auto it = module ? g_provided.find(module) : g_provided.end();
+    return it == g_provided.end() ? nullptr : &it->second;
+}
+} // namespace
+void provide(std::span<const Binding> table) {
+    for (const Binding& b : table) {
+        const addr thunk = make_thunk(b.name, b.run, b.convention == Convention::Cdecl ? 0u : b.slots * 4u);
+        g_provided[b.module][b.at] = thunk;
+        export_symbol(b.module, b.name, thunk);
+        if (!b.library) g_names.insert(b.name);
+    }
+}
 addr place(const char* module, addr at) {
     if (!module) return at;
+    if (const auto* const functions = provided(module)) {
+        const auto it = functions->find(at);
+        return it == functions->end() ? 0 : it->second;
+    }
     const Module* const m = find_module(module);
     return m ? m->base + (at - m->preferred) : 0;
 }
@@ -190,6 +210,7 @@ void install(std::span<const Binding> table, Mode mode) {
     for (const Binding& b : table) {
         if (only && !b.library && list.find("," + std::string(b.name) + ",") == std::string::npos) continue; // both sides need the same library
         const addr where = place(b.module, b.at);
+        if (provided(b.module)) continue;         // inner functions of a module that is gone
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
         if (g_bound.contains(where)) { log::error(log::Cat::Compat, "{}: {:#x} is bound twice", b.name, b.at); continue; }
         if (changed(where)) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }

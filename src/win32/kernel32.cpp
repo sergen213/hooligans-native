@@ -1,5 +1,7 @@
 #include "win32/internal.h"
 #include "win32/pacing.h"
+#include "platform/clock.h"
+#include "platform/drive.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -344,17 +346,9 @@ std::span<const uint8_t> find_resource(uint32_t module, const char* name, const 
     const uint32_t r = FindResourceA(module, name, type);
     return r ? std::span<const uint8_t>(ptr<uint8_t>(LoadResource(module, r)), SizeofResource(module, r)) : std::span<const uint8_t>{};
 }
-uint32_t now_ms() { return uint32_t((monotonic_ns() - g_epoch) / 1'000'000 + 60'000); }
+uint32_t now_ms() { return platform::get_system_up_time(); }
 uint32_t clock_ms() { return now_ms(); }
-void sleep_until_ms(uint32_t due) {
-    while (!has_exited()) {
-        const int64_t left = int32_t(due - now_ms());
-        if (left <= 0) return;
-        const int64_t target = left > 50 ? monotonic_ns() + 50'000'000 : g_epoch + (int64_t((monotonic_ns() - g_epoch) / 1'000'000) + left) * 1'000'000;
-        const timespec t{time_t(target / 1'000'000'000), long(target % 1'000'000'000)};
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, nullptr);
-    }
-}
+void sleep_until_ms(uint32_t due) { platform::sleep_until(due); }
 
 void register_kernel32() {
     constexpr const char* k = "kernel32";
@@ -386,6 +380,9 @@ void install(const Options& o, Host& host) {
     init_memory();
     g_options = o;
     g_host = &host;
+    platform::set_folders({o.game_dir, o.overlay_dir});
+    platform::set_problem_handler([](const std::string& text) { g_host->message_box(text, "Hooligans: Storm Over Europe", 0x10); });
+    platform::set_event_receiver(&receive_event);
     register_kernel32();
     register_files();
     register_locale();

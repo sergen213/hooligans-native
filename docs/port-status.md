@@ -7,13 +7,13 @@ State of 2026-12-24, computed by `tools/port_inventory.py`:
 
 | Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3906 | 556 | 1281 | 102 | 18.4 % | 1154 | 2625 |
-| `Logix.dll` | 2319 | 337 | 987 | 126 | 37.3 % | 971 | 1332 |
-| `XIIIGame.dll` | 443 | 117 | 37 | 8 | 6.4 % | 32 | 406 |
+| `Hooligans.exe` | 3906 | 556 | 2079 | 193 | 34.7 % | 1853 | 1827 |
+| `Logix.dll` | 2319 | 337 | 1739 | 235 | 69.8 % | 1266 | 580 |
+| `XIIIGame.dll` | 443 | 117 | 443 | 117 | 100.0 % | 27 | 0 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6729** | **1018** | **2366** | **243** | **23.9 %** | **2157** | **4363** |
+| **Together** | **6729** | **1018** | **4322** | **553** | **54.3 %** | **3146** | **2407** |
 
-C library in the four files: 1299 functions, 245 KB; 219 replaced, or gone with a file that is no longer needed.
+C library in the four files: 1299 functions, 245 KB; 546 replaced, or gone with a file that is no longer needed.
 
 * **Functions to rewrite**: functions of the game and its engine. Many exist several times; functions with the same code that
   call the same functions count once, for the first module that has them. Not counted: the C library and small helpers of the compiler.
@@ -34,21 +34,24 @@ class has no original code left. So even a function counted as rewritten does no
 
 | Part | What it does | Comparisons | Not compared yet |
 |---|---|---:|---|
-| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers; pictures, animation, drawing, pages, levels and the engine's main loop | no difference in five missions (105,246 comparisons of all parts together) and in 30 unit tests that run both versions | 390 of 724 addresses of the program are not compared in a mission; the largest: making the system font, writing pictures, preloading a level |
+| `src/base` | arrays, texts, lists, tree of objects, references, class registry, loading and saving of objects, random numbers; pictures, animation, drawing, pages, levels and the engine's main loop | no difference in missions 1, 2, 4 and 11 (138,956 comparisons of all parts together) and in 30 unit tests that run both versions | 390 of 724 addresses of the program are not compared in a mission; the largest: making the system font, writing pictures, preloading a level |
 | `src/triggers` | events, conditions, actions and goals of the missions | all 495 functions, no difference: 47,782 comparisons in tests that run both versions on the objects of all 11 levels, and four missions. About 65 of them are reached in the missions | – |
+| `src/ui` | sprites, controls, buttons, fonts, text fields, scroll bars, films in a page, effects, water | in the same missions, and 523 of 557 functions beside the original in tests | films in a page only as a whole; `XIIIItem::pop_up_at`, pausing a film: never reached |
+| `src/logic` | the rules of the game: men, orders, fights, ways, police, shops, goods | in the same missions | 616 connected functions that no mission reaches; tests that run both versions are being written |
+| `src/platform` | pictures, sound, music, films, files, archives, input, the main loop; replaces `XIIIGame.dll`, which is **no longer loaded** | 21 tests beside the original library: a third of the pictures, all 200 masks, 50 sounds, the music, random input | counted as "rewritten". Of its 285 exported functions the game calls 179, and only these exist here; the other 106 and what only they use count as rewritten because nothing is left to do |
+| `src/match` | orders, settings and players in network games | matches with the original on the other side; 28 tests of the message checks | not compared function by function |
 | `src/net` | network games: searching, hosting, joining, sending; replaces `XIIIConnection.dll`, which is **no longer loaded** | beside the original library in tests, all 26 functions | counted as "rewritten", because calls to the network cannot be compared inside the game |
 
 Beside that, with the rewritten functions in use: missions 1 to 6, 8, 9 and 11 end at the recorded step with the recorded random number, and a game saved at
 the same step is equal to the save of the original in all 222,330 bytes except the time of saving. Each side loads the save of the other.
 
-Two matches between two programs on one computer stay equal on both sides (random number at steps 500 and 700): both with our network code and
-without the original file, and the original as host with our code as guest.
+Three matches between two programs on one computer stay equal on both sides (random number at steps 500 and 700): ours with ours, both without
+the two replaced files, and the original as host and as guest.
 
 Three menu pages (title, main menu, season) are equal to the original pixel by pixel, also with other contents of unused memory. Comparing
 functions cannot show this kind of fault: until 2026-12-24 the menu buttons had the wrong colour although no function differed.
 
-`src/logic`, the rules of the game, is in the repository but **not in use and not counted**: with it mission 4 ends differently, and the cause is
-not found yet. The triggers use its descriptions of the game's objects.
+Mission 7 has not been played with the rewritten functions yet.
 
 ## Repeat it
 

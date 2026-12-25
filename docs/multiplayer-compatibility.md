@@ -12,7 +12,7 @@ network namespace of one computer. Nothing was sent to a real network.
 | Modes | Last Man (0), The Cup (1), Drink It (2), Strategic (6): table 0x52eda8 |
 | Settings | leaders 1 to 8, start money 0 to 50,000; optional time limit 1 to 360 minutes and score 10 to 9,999, depending on the mode. Start values: 3 leaders, 1000, 20 minutes (The Cup: 10), 1000 (The Cup: 500, Drink It: 5000) |
 | Finding a host | search in the local network, or an address typed by hand (kept in the player's profile) |
-| Lobby | list of players, host can remove one, host presses GO. There is no "ready" button, no chat and no password. Team badges are exchanged before the start |
+| Lobby | list of players, host can remove one, host presses GO. There is no "ready" button and no password. The code has a chat (0x40c070); the hosts and guests of our tests did not use it. Team badges are exchanged before the start |
 | Pause, save | none found. Escape in a match offers only to leave. The program has messages for pause and go on (0x405e00) and code to continue a saved match (0x42bcc0), but we found no place that sends the pause or opens the save page |
 | Internet service, DirectPlay | none. Winsock 1.1 only |
 
@@ -76,7 +76,7 @@ player; `4` settings of the match (one table row of 108 bytes); `5 P`/`5 R` paus
 
 The match runs as fast as the slowest computer, at most 12 steps per second.
 
-## 5. Our code (`src/net`)
+## 5. Our code (`src/net`, `src/match`)
 
 `XIIIConnection.dll` is rewritten completely and no longer loaded; the game runs without the file. Only `HGN_PORT=original` still takes it,
 together with the old Winsock layer (`src/win32/winsock.cpp`). Texts, lengths, ports and order of everything on the network are those of the
@@ -96,6 +96,12 @@ What differs on purpose:
 
 What stays: a guest waits without a time limit when its question is lost, neither side checks name or version of the protocol, and the ping counts
 in steps of 200 ms and is about minus one minute when a full minute passes between question and answer.
+
+### Messages of other players
+
+`src/match` replaces the functions that exchange orders, settings and the list of players (0x405e00 to 0x406d60, 0x471ca0 to 0x473c80). The original
+uses numbers and lengths out of a message without looking at them. Ours leaves out messages that no original game sends: unknown players,
+men that the sender does not own, places outside the map, texts without an end, wrong lengths, messages at the wrong time.
 
 ### Proposal for the Enhanced profile
 
@@ -122,5 +128,8 @@ Scripts: `tests/saves/scripts/lan-host.txt` and `lan-guest.txt`.
 | Program killed | PASS live, same with both: without its host a guest goes back to the menu; without a guest the host waits |
 | All 26 functions beside the original library, 400 messages of up to 6 KB in both directions for each pair | PASS (`tests/net`, needs `HGN_GAME_DIR`) |
 | Original library on Wine's sockets against our code, as host and as guest | PASS at the pace of a game. Flooded with messages the original host gets out of step, because of its short reads |
-| Three and four players, long matches, the other three modes, limits for time and score, removal by the host | UNVERIFIED |
+| Without `XIIIGame.dll` and `XIIIConnection.dll`, with `src/match`: ours with ours, original as host, original as guest | PASS live: random state equal on both sides at steps 500 and 700 |
+| A hostile guest that sends random and damaged messages for 760 steps | PASS live with three seeds: the host plays on and ends normally. Not a proof that no such message exists |
+| Removal by the host | PASS live |
+| Three and four players, long matches, the other three modes, limits for time and score | UNVERIFIED |
 | Two real computers, whole program under Windows on one of them | UNVERIFIED |

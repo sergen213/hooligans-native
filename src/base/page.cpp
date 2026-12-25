@@ -16,13 +16,13 @@ void set_steps(XIIIScrollBar* bar, const XIIIFontNode* font) {
 } // namespace
 
 void XIIIComplexControl::Own::do_clear(XIIIComplexControl* control) {
-    control->end_reference_to(control->target.get());
-    control->target.value = 0;
+    control->end_reference_to(control->cascade_receiver.get());
+    control->cascade_receiver.value = 0;
     kClearControl(control);
 }
 void XIIIComplexControl::Own::do_abort_reference_to(XIIIComplexControl* control, XIIIObject* object) {
     kAbortControl(control, object);
-    if (object == control->target.get()) control->target.value = 0;
+    if (object == control->cascade_receiver.get()) control->cascade_receiver.value = 0;
     else if (object == control->horizontal_bar.get()) control->horizontal_bar.value = 0;
     else if (object == control->vertical_bar.get()) control->vertical_bar.value = 0;
 }
@@ -260,8 +260,8 @@ int32_t XIIIPage::Own::print_centered(XIIIPage* page, const char* text) {
 XIIIComplexControl* construct_complex_control(const Library& library, XIIIComplexControl* control) {
     port::Original<void(XIIIComplexControl*)>{library.module, 0x45e6d0, kThiscall}(control);
     control->table = library.at(library.complex_control);
-    control->target.value = control->horizontal_bar.value = control->vertical_bar.value = 0;
-    control->unknown9 = 0;
+    control->cascade_receiver.value = control->horizontal_bar.value = control->vertical_bar.value = 0;
+    control->refresh_button.value = 0;
     return control;
 }
 XIIIPage* construct_page(const Library& library, XIIIPage* page) {

@@ -591,7 +591,9 @@ TEST_F(Installer, UsedInPlace) {
     const Validation v = validate(dir / "game", true);
     EXPECT_TRUE(v.ok) << "known files need no record";
     EXPECT_FALSE(v.complete) << "a Windows installation has no music";
-    put(dir / "game/XIIIGame.dll", game(Kind::Eu).at("XIIIGame.dll"));
+    fs::remove(dir / "game/XIIIGame.dll");
+    EXPECT_TRUE(identify(dir / "game").supported) << "our own code has taken its place";
+    put(dir / "game/Logix.dll", "another simulation");
     EXPECT_FALSE(identify(dir / "game").supported) << "patched addresses are only valid for one set of modules";
     fs::remove(dir / "game/level/level1.x13");
     const Validation broken = validate(dir / "game", false);

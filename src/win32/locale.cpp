@@ -155,32 +155,6 @@ int32_t GetLocaleInfoW(uint32_t, uint32_t type, uint16_t* out, int32_t room) {
 }
 } // namespace
 
-std::string to_utf8(std::string_view s) {
-    std::string out;
-    out.reserve(s.size());
-    for (const char ch : s) {
-        const uint32_t c = wide(uint8_t(ch));
-        if (c < 0x80) out += char(c);
-        else if (c < 0x800) { out += char(0xc0 | c >> 6); out += char(0x80 | (c & 63)); }
-        else { out += char(0xe0 | c >> 12); out += char(0x80 | (c >> 6 & 63)); out += char(0x80 | (c & 63)); }
-    }
-    return out;
-}
-std::string to_cp1252(std::string_view s) {
-    std::string out;
-    for (size_t i = 0; i < s.size();) {
-        const uint8_t b = uint8_t(s[i]);
-        const int n = b < 0x80 ? 1 : b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 1;
-        uint32_t c = n == 1 ? b : b & (0xff >> (n + 1));
-        for (int k = 1; k < n && i + size_t(k) < s.size(); ++k) c = c << 6 | (uint8_t(s[i + size_t(k)]) & 63);
-        i += size_t(n);
-        // Turkish letters without a 1252 code keep their base letter so names stay readable.
-        switch (c) { case 0x11f: c = 'g'; break; case 0x11e: c = 'G'; break; case 0x131: c = 'i'; break; case 0x130: c = 'I'; break; case 0x15f: c = 's'; break; case 0x15e: c = 'S'; break; }
-        if (const int v = narrow(c); v >= 0) out += char(v);
-    }
-    return out;
-}
-
 void register_locale() {
     constexpr const char* k = "kernel32";
     HGN_EXPORT(k, GetACP); HGN_EXPORT(k, GetOEMCP); HGN_EXPORT(k, GetCPInfo); HGN_EXPORT(k, MultiByteToWideChar); HGN_EXPORT(k, WideCharToMultiByte);

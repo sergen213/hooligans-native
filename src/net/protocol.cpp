@@ -31,7 +31,7 @@ std::vector<std::string> fields(std::span<const char> text, char separator) {
     return found;
 }
 std::optional<Answer> read_answer(std::span<const char> packet) {
-    constexpr size_t kName = 31, kInfo = 13;
+    constexpr size_t kName = 31, kInfo = 14;
     constexpr long kKindsOfGame = 4;
     auto f = fields(packet);
     if (f.size() < 4) return {};
@@ -43,7 +43,15 @@ std::optional<Answer> read_answer(std::span<const char> packet) {
     line[3].resize(1);
     line[1].resize(std::min(line[1].size(), kName - 6));
     f[3].resize(std::min(f[3].size(), kInfo));
-    return Answer{line[0] + '~' + line[1] + '~' + std::to_string(kind) + '~' + line[3], f[3]};
+    const Answer a{line[0] + '~' + line[1] + '~' + std::to_string(kind) + '~' + line[3], f[3]};
+    return is_printable(line[0]) && is_printable(line[1]) && is_printable(line[3]) && is_printable(a.info) ? std::optional(a) : std::nullopt;
+}
+bool is_printable(std::string_view text) {
+    for (size_t at = text.find('%'); at != text.npos; at = text.find('%', at + 1)) { // also the second of "%%": a line can begin with it
+        const size_t end = text.find_first_not_of(" -+#0hlLwIFN", at + 1);           // flags and sizes
+        if (end != text.npos && std::string_view("sSnZ*.123456789").contains(text[end])) return false;
+    }
+    return true;
 }
 std::optional<Request> read_request(std::span<const char> packet) {
     const auto f = fields(packet);

@@ -52,12 +52,19 @@ TEST(Packets, HostsThatTheProgramCannotShowAreLeftOut) {
     EXPECT_EQ(shown(""), "nothing");
     EXPECT_EQ(shown(std::string(300, 'a')), "nothing");
 }
-TEST(Packets, TextsOfAHostFitIntoTheProgram) { // 32 and 14 bytes with the end
+TEST(Packets, TextsOfAHostFitIntoTheProgram) { // 32 and 14 bytes; the address ends the second
     const auto a = read_answer("XIIIConnection|0.01|222~" + std::string(80, 'L') + "~  0000003~" + std::string(40, '4') + '|' + std::string(90, 'P'));
     ASSERT_TRUE(a);
     EXPECT_EQ(a->name, "2~" + std::string(25, 'L') + "~3~4");
     EXPECT_EQ(a->name.size(), 31u);
-    EXPECT_EQ(a->info, std::string(13, 'P'));
+    EXPECT_EQ(a->info, std::string(14, 'P'));
+}
+
+TEST(Packets, TextsAreNoFormats) {
+    for (const char* s : {"100%", "100 % ", "50% off", "a%%", "%", ""}) EXPECT_TRUE(is_printable(s)) << s;
+    for (const char* s : {"%s", "%%s", "100% sure", "%n", "%hn", "%ls", "%*d", "%99999999d", "%.500f", "%-+ #0s", "% 5", "%d%d%S"}) EXPECT_FALSE(is_printable(s)) << s;
+    EXPECT_FALSE(read_answer("XIIIConnection|0.01|2~L%s~0~1|P"));
+    EXPECT_FALSE(read_answer("XIIIConnection|0.01|2~L~0~1|%n"));
 }
 
 // Takes the part of the game: its own thread is the one that calls run().

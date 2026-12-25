@@ -10,12 +10,17 @@
 #include "game/state.h"
 #include "game/viewport.h"
 #include "logic/bindings.h"
+#include "match/bindings.h"
 #include "net/bindings.h"
 #include "port/port.h"
 #include "runtime/guest.h"
 #include "triggers/bindings.h"
 #include "ui/bindings.h"
-#include "win32/files.h"
+#include "platform/drive.h"
+#include "platform/program.h"
+#include "platform/screen.h"
+#include "platform/sound.h"
+#include "win32/sound.h"
 #include <chrono>
 #include <thread>
 
@@ -51,9 +56,9 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     w.screen_width = o.screen_width; w.screen_height = o.screen_height;
     w.master_volume = o.settings.master_volume; w.music_volume = o.settings.music_volume; w.effects_volume = o.settings.effects_volume;
     w.audio_device = o.settings.audio_device;
-    win32::set_commit_check(&game::check_commit);
+    platform::set_commit_check(&game::check_commit);
     win32::install(w, host);
-    win32::remove_partial_saves();
+    platform::remove_partial_saves();
     game::write_configuration(o.settings.game_dir, o.save_dir, o.settings, o.screen_width, o.screen_height);
 
     const auto load = [&](const char* name, bool dll) -> std::optional<guest::Module> {
@@ -61,11 +66,17 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
         if (!file) { error = std::string(name) + " was not found in " + o.settings.game_dir.string(); return std::nullopt; }
         return guest::load_module(*file, dll, error);
     };
-    // Dependencies first. XIIIGame.dll keeps its preferred address, the others are relocated.
-    for (const char* dll : {"XIIIGame.dll", "Logix.dll"}) if (!load(dll, true)) return false;
-    // Network games are completely rewritten. Only the program without any of our functions still takes the file.
-    if (port::mode_from_environment() != port::Mode::Original) net::provide_exports(&win32::post_task);
-    else if (!load("XIIIConnection.dll", true)) return false;
+    // The layer to the operating system and network games are completely rewritten. Only the program without any of our functions still
+    // takes the files. XIIIGame.dll keeps its preferred address, the others are relocated.
+    const bool original = port::mode_from_environment() == port::Mode::Original;
+    if (original && !(load("XIIIGame.dll", true) && load("XIIIConnection.dll", true))) return false;
+    if (!original) {
+        platform::set_mixer(&win32::sound_mixer());
+        platform::set_show([&host](const platform::Shown& s) { host.present({reinterpret_cast<const uint8_t*>(s.pixels), s.width, s.height, s.width * 2, 16}); });
+        platform::provide_exports();
+        net::provide_exports(&platform::post_task);
+    }
+    if (!load("Logix.dll", true)) return false;
     const auto game = load("Hooligans.exe", false);
     if (!game) return false;
     game::install_timing(o.settings);
@@ -74,7 +85,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_cursor(o.settings);
     game::install_scenery(o.settings);
     game::install_crash_guards();
-    for (const auto table : {base::bindings(), ui::bindings(), triggers::bindings()}) port::install(table, port::mode_from_environment());
+    for (const auto table : {base::bindings(), ui::bindings(), logic::bindings(), triggers::bindings(), match::bindings()}) port::install(table, port::mode_from_environment());
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

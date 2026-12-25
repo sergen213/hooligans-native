@@ -147,7 +147,7 @@ void take_plan(Unit* u, Plan* p) {
     delete_parts(&u->plan);
     info.status |= status::kNewPlan;
     u->already_there = false;
-    if (p->motivation == 0) p->motivation = loyalty;
+    if (same_number(p->motivation, 0)) p->motivation = loyalty;
     add_sub_plan(&u->plan, p);
     Logic* const l = things_world();
     constexpr int32_t kSpawned = 1, kYes = 3, kNo = 4; // what the unit says

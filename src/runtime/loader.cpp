@@ -44,7 +44,9 @@ struct Section { char name[8]; uint32_t vsize, rva, raw_size, raw_offset, relocs
 void export_symbol(std::string_view dll, std::string_view name, addr thunk) { g_exports[{norm(dll), std::string(name)}] = thunk; }
 void export_ordinal(std::string_view dll, uint32_t o, addr thunk) { g_exports[{norm(dll), ordinal_name(o)}] = thunk; }
 addr find_export(std::string_view dll, std::string_view name) {
-    const auto it = g_exports.find({norm(dll), std::string(name)});
+    auto it = g_exports.find({norm(dll), std::string(name)});
+    // Names from C++ tell the types as well ("?GetRed@@YAII@Z"). None of ours exists twice with different types.
+    if (it == g_exports.end() && name.starts_with('?')) it = g_exports.find({norm(dll), std::string(name.substr(1, name.find("@@") - 1))});
     return it == g_exports.end() ? 0 : it->second;
 }
 bool has_module(std::string_view dll) {

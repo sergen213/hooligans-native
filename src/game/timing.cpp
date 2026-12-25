@@ -1,8 +1,8 @@
-// The engine's main loop (XIIIGame 0x1000d4a0) compares timeGetTime with the next tick in a busy loop and runs the
-// whole game, drawing included, in that tick. Waiting here instead of spinning changes nothing the game can see.
+// The main loop runs the whole game, drawing included, in steps of a fixed length. Here it waits for the next one.
 #include "core/log.h"
 #include "game/game.h"
 #include "game/state.h"
+#include "platform/program.h"
 #include "runtime/guest.h"
 #include "win32/pacing.h"
 #include <atomic>
@@ -51,21 +51,12 @@ bool wait_stopped(std::unique_lock<std::mutex>& l, int seconds) {
     return g_gate.stopped && g_gate.allowed == 0;
 }
 
-// Called for every timeGetTime. In the main loop the caller's next tick is known, so sleep until then.
-uint32_t pace(uint32_t now) {
-    const addr from = caller_address();
-    const Module* m = module_at(from);
-    static const Module* engine = find_module("xiiigame");
-    if (m != engine || !engine) return now;
-    const addr at = from - engine->base + engine->preferred;
-    if (at < 0x1000d4a0 || at > 0x1000d79c) return now;
-    const addr timer = ref<addr>(engine->base + (kTimer - engine->preferred));
-    if (!timer) return now;
-    const uint32_t due = ref<uint32_t>(timer + 20);
+// Waits for the next step of the main loop.
+uint32_t pace(uint32_t now, uint32_t due, uint32_t step) {
     const bool fast = g_gate.fast;
-    if (const int32_t left = int32_t(due - now); !fast && left > 0 && left < 2000) win32::sleep_until_ms(due);
-    // Before the time is due the engine runs no step, for example when it sets its timer back after a fast part. Such a call must not count.
-    if (const uint32_t t = win32::clock_ms(); !fast && t < due) return t;
+    if (const int32_t left = int32_t(due - now); !fast && left > 0 && left < 2000) platform::sleep_until(due);
+    // Before the time is due no step runs, for example when the loop sets its timer back after a fast part. Such a call must not count.
+    if (const uint32_t t = platform::get_system_up_time(); !fast && t < due) return t;
     pass_gate();
 
     static clock::time_point window = clock::now();
@@ -74,14 +65,28 @@ uint32_t pace(uint32_t now) {
     ++ticks;
     if (const double s = std::chrono::duration<double>(t - window).count(); s >= 1) {
         g_ticks = ticks / s;
-        log::trace(log::Cat::Timing, "{:.2f} ticks per second, step {} ms", ticks / s, ref<uint32_t>(timer + 12));
+        log::trace(log::Cat::Timing, "{:.2f} ticks per second, step {} ms", ticks / s, step);
         ticks = 0; window = t;
     }
-    return fast ? due : win32::clock_ms(); // after a fast part the engine sets its timer to the real clock by itself
+    return fast ? due : platform::get_system_up_time(); // after a fast part the loop sets its timer to the real clock by itself
+}
+// The main loop of the original asks for the time without a pause. Called for every timeGetTime.
+uint32_t pace_original(uint32_t now) {
+    const addr from = caller_address();
+    const Module* m = module_at(from);
+    static const Module* engine = find_module("xiiigame");
+    if (m != engine || !engine) return now;
+    const addr at = from - engine->base + engine->preferred;
+    if (at < 0x1000d4a0 || at > 0x1000d79c) return now;
+    const addr timer = ref<addr>(engine->base + (kTimer - engine->preferred));
+    return timer ? pace(now, ref<uint32_t>(timer + 20), ref<uint32_t>(timer + 12)) : now;
 }
 } // namespace
 
-void install_timing(const Settings&) { win32::set_time_hook(&pace); }
+void install_timing(const Settings&) {
+    win32::set_time_hook(&pace_original);
+    platform::set_pace(&pace);
+}
 bool stop_at(int frame, int seconds) {
     std::unique_lock l(g_gate.mutex);
     g_gate.used = true;

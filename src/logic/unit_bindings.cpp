@@ -85,7 +85,7 @@ constexpr port::Binding kUnits[] = {
     at<&become_prisoner>(0x10010560, "Unit::become_prisoner"), at<&cancel_plans>(0x100108e0, "Unit::cancel_plans"), at<&calm_down>(0x10010bd0, "Unit::calm"), at<&scare>(0x10010bf0, "Unit::scare"),
     at<&scare_silently>(0x10010c50, "Unit::scare_silently"), at<&clear_status<status::kHasCup>>(0x10010fa0, "Unit::lose_cup"), at<&has_cup>(0x10010fb0, "Unit::has_cup"),
     at<&set_status<status::kHasCup>>(0x10010fc0, "Unit::take_cup"), at<&clear_status<status::kHasBrick>>(0x10010fd0, "Unit::lose_brick"), at<&hesitate>(0x100110f0, "Unit::hesitate"),
-    at<&stands_on_bricks>(0x10011160, "Unit::stands_on_bricks"), at<&rob>(0x10011180, "Unit::rob"), at<&heat>(0x100111d0, "Unit::heat"),
+    at<&stands_on_bricks>(0x10011160, "Unit::stands_on_bricks"), at<&throw_brick_at>(0x100190d0, "Unit::throw_brick_at"), at<&rob>(0x10011180, "Unit::rob"), at<&heat>(0x100111d0, "Unit::heat"),
     at<&set_status<status::kNeverBored>>(0x100111f0, "Unit::never_bored"),
     at<&brain_seen>(0x10064370, "Brain::seen"), at<&brain_notice>(0x10064390, "Brain::notice"), at<&forget_notices>(0x10063ff0, "Brain::forget_notices"), at<static_cast<void (*)(Brain*)>(&end)>(0x10063f50, "Brain::end"),
     at<&see>(0x10064050, "Brain::see"), at<&set_wait>(0x10064090, "Brain::set_wait"), at<&brain_noticed>(0x100640b0, "Brain::noticed"), at<&think_at_once>(0x10064110, "Brain::think_at_once"),

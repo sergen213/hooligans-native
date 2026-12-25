@@ -1,5 +1,7 @@
 # DirectDraw analysis
 
+Since `src/platform` has taken the place of `XIIIGame.dll` ([platform-layer.md](platform-layer.md)) this only matters for `HGN_PORT=original`.
+
 What `XIIIGame.dll` asks of DirectDraw, and how `src/win32/ddraw.cpp` and `src/win32/pixels.cpp` answer. How the game composes its
 picture is described in [rendering-analysis.md](rendering-analysis.md).
 

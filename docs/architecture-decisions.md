@@ -37,7 +37,7 @@ needed first because each file had a private pool for small blocks.
 ### Order
 
 The simulation (`Logix.dll`) and the shared library classes come first, because everything else uses them. `XIIIGame.dll`, the layer
-on DirectX, is replaced by the platform code that already exists here. When a part has no original code left, its data moves from the
+on DirectX, is replaced: `src/platform` ([platform-layer.md](platform-layer.md)), the network library by `src/net`. When a part has no original code left, its data moves from the
 32-bit layout into ordinary C++ structures. When nothing is left, `src/port`, `src/runtime` and `src/win32` are removed.
 
 Consequences until then:
@@ -70,7 +70,8 @@ Consequences until then:
 * **Structured exceptions are real.** The compiler of 2001 wraps most functions in catch blocks, and catch-all blocks also see
   hardware faults. Both kinds reach the game's handler chain (`src/runtime/seh.cpp`). A fault nobody handles ends the program with
   a message and an error code.
-* **`XIIIGame.dll` keeps its preferred address.** Its range is reserved at start, so addresses in logs match a disassembler.
+* **`XIIIGame.dll` keeps its preferred address** when it is loaded, which only `HGN_PORT=original` does. Addresses in logs then match a
+  disassembler.
 * **Drawing stays in software.** The game composes a 16-bit picture; the graphics card only scales and shows it. Moving sprites to
   the graphics card would change the order in which the game hides units behind buildings, for a gain nobody can see at 12 pictures
   per second.

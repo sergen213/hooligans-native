@@ -73,7 +73,7 @@ void answer_notices(Brain* b) {
         if (Action(u->plan.current().action) == Action::FuckOff || !t) continue; // without the thing the original crashes
         const int32_t owner = t->owner();
         if (owner != u->owner() && !as<Car>(t->container())) continue;
-        if (!(u->plan.current().motivation < n->strength)) continue;
+        if (u->plan.current().motivation >= n->strength) continue;
         int32_t x, y;
         nearest_cell(t, u->info->x, u->info->y, &x, &y);
         go_first(u, make_plan(plans::kFuckOff, x, y, n->strength, false));
@@ -162,7 +162,7 @@ uint8_t begin_move(Brain* b, int32_t number) {
     }
     if (number == kRunLeft) number = next_run(i);
     Move* m = u->move_at(number);
-    if (i.stamina - m->effort / u->endurance() < 0) m = u->move_at(number == kRunLeft || number == kRunRight ? kStep : kStand); // out of breath
+    if (below(i.stamina - m->effort / u->endurance(), 0)) m = u->move_at(number == kRunLeft || number == kRunRight ? kStep : kStand); // out of breath
     if (!m->is_possible(u, things_world())) m = u->move_at(kStand);
     const float used = m->effort;
     i.stamina = float(i.stamina - used / u->endurance());
@@ -177,8 +177,8 @@ uint8_t begin_move(Brain* b, int32_t number) {
     return uint8_t(m->duration(i.picture, i.direction & 7));
 }
 bool remember(Unit* u, Plan* p) {
-    if (p->motivation < 0) return false;          // fault of the original: the plan is never deleted
-    if (u->move && p->motivation < u->move->motivation) {
+    if (below(p->motivation, 0)) return false;          // fault of the original: the plan is never deleted
+    if (u->move && below(p->motivation, u->move->motivation)) {
         port::virtual_call<void>(p, 2, 1);
         return false;
     }

@@ -13,6 +13,7 @@
 #include "base/random.h"
 #include "base/schema.h"
 #include "base/stream.h"
+#include "base/text.h"
 #include "core/log.h"
 #include <array>
 #include <bit>
@@ -693,8 +694,8 @@ Table make_table() {
     add<&XIIIEngine::Own::set_pulse_duration>(table, "XIIIEngine::set_pulse_duration", {{"hooligans", 0x451f00}});
     add<&XIIIEngine::Own::set_transparent_color>(table, "XIIIEngine::set_transparent_color", {{"hooligans", 0x451f40}});
     add<&XIIIEngine::Own::set_unknown3>(table, "XIIIEngine::set_unknown3", {{"hooligans", 0x451f60}});
-    add<&XIIIEngine::Own::set_unknown5>(table, "XIIIEngine::set_unknown5", {{"hooligans", 0x451f80}});
-    add<&XIIIEngine::Own::set_unknown6>(table, "XIIIEngine::set_unknown6", {{"hooligans", 0x451fb0}});
+    add<&XIIIEngine::Own::set_bevel_width>(table, "XIIIEngine::set_bevel_width", {{"hooligans", 0x451f80}});
+    add<&XIIIEngine::Own::set_bevel_style>(table, "XIIIEngine::set_bevel_style", {{"hooligans", 0x451fb0}});
     add<&XIIIEngine::Own::load_file_icons>(table, "XIIIEngine::load_file_icons", {{"hooligans", 0x451fc0}});
     add<&XIIIEngine::Own::do_select_frame>(table, "XIIIEngine::do_select_frame", {{"hooligans", 0x4521b0}});
     add<&XIIIEngine::Own::do_animate_frame>(table, "XIIIEngine::do_animate_frame", {{"hooligans", 0x4521c0}});
@@ -943,6 +944,7 @@ Table make_table() {
 } // namespace
 std::span<const port::Binding> bindings() {
     static const Table table = make_table();
+    const GuestText first(""); // reserves the page of short texts before the game runs: inside a comparison it would count as a difference
     return table;
 }
 } // namespace hgn::base

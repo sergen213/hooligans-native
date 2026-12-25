@@ -35,7 +35,7 @@ picture rate does not change the speed of the game.
 | Module | Role | Base |
 |---|---|---|
 | `Hooligans.exe` | Game and interface | fixed, 0x400000 |
-| `XIIIGame.dll` | Platform layer: DirectDraw 4, DirectSound, CD audio through MCI, DirectShow films, files, input | 0x10000000 preferred |
+| `XIIIGame.dll` | Platform layer: DirectDraw 4, DirectSound, CD audio through MCI, DirectShow films, files, input. Not loaded any more: `src/platform` has taken its place | 0x10000000 preferred |
 | `Logix.dll` | Simulation | relocated |
 | `XIIIConnection.dll` | Network, Winsock 1.1. Not loaded any more: `src/net` has taken its place | relocated |
 
@@ -59,6 +59,8 @@ The files of the USA disc are the reference. SHA-256, first 12 digits:
 | `src/win32` | Temporary: native versions of the imported Windows functions |
 | `src/port` | Temporary: `port.h` binds rewritten functions, `journal.h` compares them with the original |
 | `src/base` | Rewritten: classes of the game's own library |
+| `src/platform` | Rewritten: replaces `XIIIGame.dll` (`docs/platform-layer.md`) |
+| `src/logic`, `src/triggers`, `src/ui`, `src/match` | Rewritten: rules of the game, mission events, interface, exchange between players |
 | `src/net` | Rewritten: network games on Linux sockets; `bindings.cpp` gives them to the program |
 | `src/game` | What is special to this game: settings file, timing (`game.h`) |
 | `src/renderer` | `canvas.h` with Vulkan and OpenGL behind it |

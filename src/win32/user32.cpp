@@ -34,16 +34,13 @@ std::map<std::string, std::unique_ptr<Class>> g_classes;
 Window g_window;
 std::atomic<uint32_t> g_hwnd{0};
 uint32_t g_update = 0;                 // the window needs WM_PAINT
-uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
 std::map<uint32_t, std::function<void()>> g_tasks; // waiting for their message, by wparam
 uint32_t g_next_task = 1;
 constexpr uint32_t kTaskMessage = 0x43f;  // free for our use: the network library of the game had 0x400 to 0x43f
 uint32_t g_capture = 0;
 std::atomic<uint32_t> g_cursor{0x7f00};
-std::array<std::atomic<bool>, 256> g_keys{}, g_toggles{};
-// The engine learns of Shift and Ctrl only from the flags of a mouse message (MK_SHIFT, MK_CONTROL).
-uint32_t mouse_flags(uint32_t buttons) { return buttons | (g_keys[0x10] ? 4u : 0u) | (g_keys[0x11] ? 8u : 0u); }
+std::array<std::atomic<bool>, 256> g_toggles{};
 constexpr uint32_t kDesktop = 0x10014, kWindow = 0x20058, kDc = 0x31001;
 
 uint32_t make_lparam(int32_t x, int32_t y) { return uint32_t(uint16_t(x)) | uint32_t(uint16_t(y)) << 16; }
@@ -263,14 +260,12 @@ uint32_t LoadCursorA(uint32_t, uint32_t id) { return id; }
 uint32_t SetCursor(uint32_t c) { const uint32_t old = g_cursor.exchange(c); if (old != c) g_host->set_cursor(c); return old; }
 int32_t ShowCursor(uint32_t show) { static std::atomic<int32_t> n{0}; return show ? ++n : --n; }
 uint32_t SetCursorPos(int32_t x, int32_t y) {
-    uint32_t b;
-    { std::lock_guard k(g_mutex); g_mouse_x = x; g_mouse_y = y; b = mouse_flags(g_buttons); }
     g_host->warp_mouse(x, y);
-    post({g_hwnd, WM_MOUSEMOVE, b, make_lparam(x, y), now_ms(), x, y}); // Windows reports programmatic moves too
+    platform::post_mouse_move(x, y); // Windows reports programmatic moves too
     return 1;
 }
-uint32_t GetAsyncKeyState(uint32_t vk) { return vk < 256 && g_keys[vk] ? 0x8000 : 0; }
-uint32_t GetKeyState(uint32_t vk) { return vk < 256 ? (g_keys[vk] ? 0xff80u : 0u) | (g_toggles[vk] ? 1u : 0u) : 0; }
+uint32_t GetAsyncKeyState(uint32_t vk) { return platform::key_down(vk) ? 0x8000 : 0; }
+uint32_t GetKeyState(uint32_t vk) { return vk < 256 ? (platform::key_down(vk) ? 0xff80u : 0u) | (g_toggles[vk] ? 1u : 0u) : 0; }
 uint32_t GetCursorPos(Point* p) { std::lock_guard k(g_mutex); *p = {g_mouse_x, g_mouse_y}; return 1; }
 uint32_t LoadIconA(uint32_t, uint32_t id) { return id < 0x10000 ? id : 0x7f00; }
 uint32_t FindWindowA(const char*, const char*) { return g_hwnd; }
@@ -287,52 +282,39 @@ uint32_t GetLastActivePopup(uint32_t hwnd) { return hwnd; }
 } // namespace
 
 void post_message(uint32_t hwnd, uint32_t m, uint32_t w, uint32_t l) { post({hwnd, m, w, l, now_ms(), 0, 0}); }
-void post_task(std::function<void()> task) {
-    uint32_t id;
-    { std::lock_guard k(g_mutex); g_tasks.emplace(id = g_next_task++, std::move(task)); }
-    post_message(g_hwnd, kTaskMessage, id, 0);
-}
 bool window_ready() { std::lock_guard k(g_mutex); return g_window.hwnd && g_window.visible; }
 
-void post_mouse_move(int x, int y) {
-    uint32_t b;
-    { std::lock_guard k(g_mutex); if (x == g_mouse_x && y == g_mouse_y) return; g_mouse_x = x; g_mouse_y = y; b = mouse_flags(g_buttons); }
-    post({g_hwnd, WM_MOUSEMOVE, b, make_lparam(x, y), now_ms(), x, y});
+void receive_event(platform::Event&& e) {
+    using Type = platform::Event::Type;
+    const auto send = [&](uint32_t message, uint32_t w, uint32_t l) { post({g_hwnd, message, w, l, now_ms(), g_mouse_x, g_mouse_y}); };
+    const auto move_to = [&] { std::lock_guard k(g_mutex); g_mouse_x = e.x; g_mouse_y = e.y; };
+    switch (e.type) {
+    case Type::MouseMove: move_to(); send(WM_MOUSEMOVE, e.flags, make_lparam(e.x, e.y)); break;
+    case Type::ButtonDown: case Type::ButtonUp: {
+        const uint32_t first = e.key == platform::kLeftButton ? WM_LBUTTONDOWN : e.key == platform::kRightButton ? WM_RBUTTONDOWN : WM_MBUTTONDOWN;
+        move_to();
+        send(first + (e.type == Type::ButtonUp), e.flags, make_lparam(e.x, e.y));
+        break;
+    }
+    case Type::Wheel: send(WM_MOUSEWHEEL, uint32_t(uint16_t(int16_t(e.y))) << 16 | e.flags, make_lparam(g_mouse_x, g_mouse_y)); break;
+    case Type::KeyDown: case Type::KeyUp: {
+        const bool down = e.type == Type::KeyDown, sys = e.alt || e.key == platform::kAltKey;
+        if (down && !e.repeated) g_toggles[e.key] = !g_toggles[e.key];
+        send((sys ? WM_SYSKEYDOWN : WM_KEYDOWN) + !down, e.key,
+            1 | uint32_t(e.scan_code) << 16 | uint32_t(e.extended) << 24 | uint32_t(e.alt) << 29 | uint32_t(e.repeated || !down) << 30 | uint32_t(!down) << 31);
+        break;
+    }
+    case Type::Character: send(WM_CHAR, e.key, 1); break;
+    case Type::Focus: send(WM_ACTIVATEAPP, 1, 0); break;
+    case Type::Close: send(WM_CLOSE, 0, 0); break;
+    case Type::Task: {
+        uint32_t id;
+        { std::lock_guard k(g_mutex); g_tasks.emplace(id = g_next_task++, std::move(e.task)); }
+        send(kTaskMessage, id, 0);
+        break;
+    }
+    }
 }
-void post_mouse_button(Button b, bool down, int x, int y) {
-    constexpr uint32_t masks[] = {1, 2, 0x10}, first[] = {WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN}, vks[] = {1, 2, 4};
-    const int i = int(b);
-    uint32_t state;
-    { std::lock_guard k(g_mutex); g_buttons = down ? g_buttons | masks[i] : g_buttons & ~masks[i]; state = mouse_flags(g_buttons); g_mouse_x = x; g_mouse_y = y; }
-    g_keys[vks[i]] = down;
-    post({g_hwnd, first[i] + (down ? 0 : 1), state, make_lparam(x, y), now_ms(), x, y});
-}
-void post_mouse_wheel(int delta, int x, int y) {
-    uint32_t b; { std::lock_guard k(g_mutex); b = mouse_flags(g_buttons); }
-    post({g_hwnd, WM_MOUSEWHEEL, uint32_t(uint16_t(int16_t(delta))) << 16 | b, make_lparam(x, y), now_ms(), x, y});
-}
-void post_key(uint32_t vk, uint32_t scan, bool extended, bool down, bool repeat) {
-    if (vk >= 256) return;
-    const bool alt = g_keys[0x12] && !g_keys[0x11];
-    g_keys[vk] = down;
-    if (down && !repeat) g_toggles[vk] = !g_toggles[vk];
-    const bool sys = alt || vk == 0x12;
-    const uint32_t l = 1 | (scan & 0xff) << 16 | uint32_t(extended) << 24 | uint32_t(alt) << 29 | uint32_t(repeat || !down) << 30 | uint32_t(!down) << 31;
-    post({g_hwnd, (sys ? WM_SYSKEYDOWN : WM_KEYDOWN) + (down ? 0u : 1u), vk, l, now_ms(), g_mouse_x, g_mouse_y});
-    // Control characters are not text input, but TranslateMessage would have produced them.
-    if (down && !sys && (vk == 8 || vk == 9 || vk == 13 || vk == 27)) post({g_hwnd, WM_CHAR, vk, l, now_ms(), g_mouse_x, g_mouse_y});
-}
-void post_text(std::string_view utf8) {
-    for (const char c : to_cp1252(utf8)) if (uint8_t(c) >= 32) post({g_hwnd, WM_CHAR, uint8_t(c), 1, now_ms(), g_mouse_x, g_mouse_y});
-}
-void post_control_char(uint32_t c) { post({g_hwnd, WM_CHAR, c, 1, now_ms(), g_mouse_x, g_mouse_y}); }
-void post_focus(bool focused) {
-    if (!focused) for (auto& k : g_keys) k = false;
-    // The game must not see a deactivation: it would stop presenting while the simulation continues (0x5244f5).
-    if (focused) post({g_hwnd, WM_ACTIVATEAPP, 1, 0, now_ms(), 0, 0});
-}
-void post_close() { post({g_hwnd, WM_CLOSE, 0, 0, now_ms(), 0, 0}); }
-bool key_down(uint32_t vk) { return vk < 256 && g_keys[vk]; }
 
 void register_user32() {
     constexpr const char* u = "user32";

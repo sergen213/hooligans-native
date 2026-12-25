@@ -1,5 +1,7 @@
 #pragma once
 // Boundary between the guest's Windows API (guest threads) and the application (main thread).
+#include "platform/events.h"
+#include "platform/text.h"
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -34,22 +36,15 @@ void set_volumes(int master, int music, int effects);
 void set_audio_paused(bool);
 
 // Input from the application, in game coordinates. Safe from any thread.
-enum class Button { Left, Right, Middle };
-void post_mouse_move(int x, int y);
-void post_mouse_button(Button, bool down, int x, int y);
-void post_mouse_wheel(int delta, int x, int y);              // 120 per notch
-void post_key(uint32_t vk, uint32_t scancode, bool extended, bool down, bool repeat);
-void post_text(std::string_view utf8);
-void post_control_char(uint32_t c);                          // Ctrl+letter, 1..26
-void post_focus(bool focused);
-void post_close();
-void post_task(std::function<void()>);                       // runs on the game's thread when it takes this message from its queue
+using platform::Button;
+using platform::post_mouse_move, platform::post_mouse_button, platform::post_mouse_wheel, platform::post_key, platform::post_text, platform::post_control_char;
+using platform::post_focus, platform::post_close, platform::post_task, platform::key_down;
+void receive_event(platform::Event&&);                       // for the original XIIIGame.dll: becomes a message of its window
 bool window_ready();
-bool key_down(uint32_t vk);
 
 // Text conversion between the game's code page 1252 and UTF-8.
-std::string to_utf8(std::string_view cp1252);
-std::string to_cp1252(std::string_view utf8);                // unmappable characters are dropped
+using platform::to_utf8;
+using platform::to_cp1252;
 
 // Guest path ("save\\save0.x13", "C:\\Hooligans\\...") to a host path; empty when outside the game drive.
 std::filesystem::path host_path(std::string_view guest_path, bool for_write);

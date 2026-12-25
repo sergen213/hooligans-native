@@ -26,6 +26,10 @@ static_assert(sizeof(MoveStep) == 16);
 #pragma pack(pop)
 inline int32_t move_number(const GameObject* move) { return static_cast<const Move*>(move)->number; }
 
+// Some records of the original have numbers that nobody set. Its comparisons take "not a number" for less than and equal to everything.
+inline bool below(double a, double b) { return !(a >= b); }
+inline bool same_number(double a, double b) { return !(a < b || a > b); }
+
 MoveStep* fill_step(MoveStep&, const Thing*, Move*);
 
 // Plans (planning.cpp). expand_...: the smaller plans that the current one needs; false when there is no way.
@@ -46,6 +50,7 @@ int32_t walk_towards(Unit*, float motivation, int32_t x, int32_t y, bool fast, i
 int32_t walk_to_thing(Unit*, float motivation, int32_t number, bool fast);
 int32_t flee_from(Unit*, float motivation, int32_t number, bool fast);
 int32_t walk_in(Unit*, float motivation, int32_t number, bool fast);
+int32_t throw_brick_at(Unit*, float motivation, int32_t number, int32_t bricks, bool fast); // bricks: thing where the unit gets one, 0 = none
 int32_t walk_out(Unit*, float motivation, int32_t number, bool fast);
 int32_t step_aside(Unit*, float motivation, int32_t for_x, int32_t for_y); // makes room for somebody
 int32_t walk_away(Unit*, float motivation, int32_t number, bool fast);

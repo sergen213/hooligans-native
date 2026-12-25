@@ -34,7 +34,8 @@ struct XIIIEngine : XIIIAnimator {
     int32_t screen_width, screen_height, bits_per_pixel;
     uint32_t frames_per_pulse, pulse_duration;    // steps of the clock, and the milliseconds that they take
     uint32_t unknown1, unknown2;
-    int32_t unknown3, unknown4, unknown5, unknown6;
+    int32_t unknown3;
+    int32_t label_distance, bevel_width, bevel_style; // of new controls
     Color transparent_color, colors[8];
     bool generating;                              // developers: levels write a file with their pictures and sounds
     bool loading, post_populate, printing;
@@ -76,8 +77,8 @@ struct XIIIEngine : XIIIAnimator {
         template <int I> static void set_color(XIIIEngine* e, const Color* c) { e->colors[I] = *c; }
         static void load_file_icons(XIIIEngine*, bool again);
         static int32_t set_unknown3(XIIIEngine* e, int32_t v) { return e->unknown3 = v < 0 ? 0 : v; }
-        static int32_t set_unknown5(XIIIEngine*, int32_t);
-        static int32_t set_unknown6(XIIIEngine* e, int32_t v) { return e->unknown6 = v; }
+        static int32_t set_bevel_width(XIIIEngine*, int32_t);
+        static int32_t set_bevel_style(XIIIEngine* e, int32_t v) { return e->bevel_style = v; }
         static void set_printing(XIIIEngine* e, bool v) { e->printing = v; }
         static bool can_terminate(XIIIEngine*);
         static XIIINode* set_mouse(XIIIEngine*, XIIINode*); // null when it is no other loaded cursor of the engine
