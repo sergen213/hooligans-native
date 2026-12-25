@@ -1,4 +1,5 @@
 #include "logic/moves.h"
+#include "logic/objects.h"
 #include "base/objects.h"
 #include "logic/combat.h"
 #include "logic/things.h"
@@ -341,7 +342,6 @@ bool push_object(DiagonalMove* m, Thing* t, Logic* l) {
     Thing* target = thing_at(l, c.x, c.y);
     if (!target) target = thing_with_origin(l, c.x, c.y);
     if (Baricade* const b = as<Baricade>(target)) {
-        static constexpr port::Original<void(Baricade*, Unit*)> open_or_close{"logix", 0x10026dd0};
         open_or_close(b, bulch);
         m->cells = 0;
         m->durations[kBulch] = m->diagonal[kBulch] = 10;

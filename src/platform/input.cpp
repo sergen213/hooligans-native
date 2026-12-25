@@ -38,12 +38,13 @@ void unlink(Region* r) {
     if (r->above) r->above->below = r->below;
     else g_top = r->below;
 }
+uint32_t (*g_clock)() = &get_system_up_time;
 void forget_press(Region& r) { r.button = r.button_before = r.pressed_at = r.pressed_before = 0; }
 bool is_hit(const Region& r, int32_t x, int32_t y) { return r.with_mouse && r.contains(x, y); }
 
 void press(uint32_t button, uint32_t flags, int32_t x, int32_t y) {
     if (!g_handlers.button_down) return;
-    const uint32_t now = get_system_up_time();
+    const uint32_t now = g_clock();
     bool used = false;
     for (Region* r = g_top.get(); r; r = r->below.get()) {
         if (!is_hit(*r, x, y)) { forget_press(*r); continue; }
@@ -56,7 +57,7 @@ void press(uint32_t button, uint32_t flags, int32_t x, int32_t y) {
 }
 void lift(uint32_t button, uint32_t flags, int32_t x, int32_t y) {
     if (!g_handlers.button_up || !g_handlers.click) return;
-    const uint32_t now = get_system_up_time();
+    const uint32_t now = g_clock();
     Region* r = g_top.get();
     for (bool used = false; r && !used; r = r->below.get()) used = ask(g_handlers.button_up, *r, button, flags, x, y);
     for (; r; r = r->below.get()) if (!is_hit(*r, x, y)) forget_press(*r);
@@ -71,6 +72,7 @@ void lift(uint32_t button, uint32_t flags, int32_t x, int32_t y) {
 }
 } // namespace
 
+void set_input_clock(uint32_t (*clock)()) { g_clock = clock; }
 void set_input_handlers(const InputHandlers* handlers) {
     if (handlers) g_handlers = *handlers;
     else report("SetInputHandlers: no handlers");

@@ -106,10 +106,7 @@ TEST_F(Original, EverythingInstallsWithARelocatedEngine) {
     EXPECT_TRUE(install_crash_guards());
     EXPECT_EQ(jump_target("hooligans", 0x40efc5), 0x40f960u); // both still call the original's own function
     EXPECT_EQ(jump_target("hooligans", 0x40f025), 0x40f960u);
-    EXPECT_EQ(bytes("hooligans", 0x480ad9, 1), std::vector<uint8_t>{0xe8});
     EXPECT_EQ(bytes("hooligans", 0x441402, 1), std::vector<uint8_t>{0xe9});
-    EXPECT_EQ(bytes("hooligans", 0x498878, 1), std::vector<uint8_t>{0xe9});
-    EXPECT_EQ(bytes("hooligans", 0x499410, 1), std::vector<uint8_t>{0xe9});
     EXPECT_EQ(bytes("hooligans", 0x41b946, 1), std::vector<uint8_t>{0xe8});
     EXPECT_EQ(jump_target("hooligans", 0x43fd0c), 0x446520u); // still asks the original's own picture list
     EXPECT_EQ(jump_target("xiiigame", 0x100055bc), 0x100056deu);

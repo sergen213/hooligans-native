@@ -1,6 +1,7 @@
 #include "app/session.h"
 #include "core/log.h"
 #include "base/bindings.h"
+#include "base/text.h"
 #include "game/camera.h"
 #include "game/cursor.h"
 #include "game/game.h"
@@ -12,9 +13,12 @@
 #include "logic/bindings.h"
 #include "match/bindings.h"
 #include "net/bindings.h"
+#include "opponents/bindings.h"
 #include "port/port.h"
 #include "runtime/guest.h"
+#include "screens/bindings.h"
 #include "triggers/bindings.h"
+#include "play/bindings.h"
 #include "ui/bindings.h"
 #include "platform/drive.h"
 #include "platform/program.h"
@@ -79,13 +83,15 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     if (!load("Logix.dll", true)) return false;
     const auto game = load("Hooligans.exe", false);
     if (!game) return false;
+    game::read_state(); // recognises the program by its code, so before anything is changed there
     game::install_timing(o.settings);
     game::install_viewport(o.settings);
     game::install_camera(o.settings);
     game::install_cursor(o.settings);
     game::install_scenery(o.settings);
     game::install_crash_guards();
-    for (const auto table : {base::bindings(), ui::bindings(), logic::bindings(), triggers::bindings(), match::bindings()}) port::install(table, port::mode_from_environment());
+    if (!original) base::reserve_texts();
+    for (const auto table : {base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings()}) port::install(table, port::mode_from_environment());
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

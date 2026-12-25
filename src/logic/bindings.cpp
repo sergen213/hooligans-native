@@ -15,6 +15,7 @@ namespace hgn::logic {
 std::span<const port::Binding> record_bindings();
 std::span<const port::Binding> unit_bindings();
 std::span<const port::Binding> way_bindings();
+std::span<const port::Binding> object_bindings();
 namespace {
 
 // ---- small functions that only read or write one member -------------------------------------------------
@@ -278,7 +279,14 @@ constexpr addr kTables[] = {
     0x10088da4, 0x1008c594, 0x1008c65c, 0x1008689c, 0x10089464, 0x10085eac, 0x1008b96c, 0x10088264, 0x1008a0e4, 0x1008bb2c, 0x10087554, 0x10089f64, 0x1008c0c4,
     0x1008cb1c, 0x10087314, 0x1008bcbc, 0x1008c8b4, 0x1008ca44, 0x1008a024, 0x1008b89c, 0x1008c31c, 0x1008c3e4, 0x1008b7d4,
     0x10084264, 0x100842e4, 0x10084364, 0x100843e4, 0x10084464, 0x100844e4, 0x10084564, 0x100845e4, 0x10084664, 0x100846e4, 0x10084764, 0x100847e4, 0x10084864, 0x100848e4, 0x10084964, 0x100849e4,
-    0x10084a64, 0x10084ae4, 0x10084b64, 0x10084be4, 0x10084c64, 0x10084ce4, 0x10084d64, 0x10084de4, 0x10084014, 0x10084094, 0x10084114, 0x10084194
+    0x10084a64, 0x10084ae4, 0x10084b64, 0x10084be4, 0x10084c64, 0x10084ce4, 0x10084d64, 0x10084de4, 0x10084014, 0x10084094, 0x10084114, 0x10084194,
+    0x1008cc1c, 0x1008cd94, 0x1008504c, 0x10084e74, 0x1008597c, 0x10085224, 0x10085b34, 0x10085cec, 0x10085f7c, 0x100853dc, 0x10085734, 0x1008557c, 0x1008571c,
+    0x10092844, 0x100870bc, 0x10087084, 0x10089cbc, 0x10089c84, 0x10087fc4, 0x10087f8c, 0x10088ebc, 0x10088e84, 0x100891c4, 0x1008918c, 0x10087674, 0x1008763c,
+    0x10087994, 0x1008795c, 0x10087c9c, 0x10087c64, 0x1008838c, 0x10088354, 0x1008991c, 0x100898e4, 0x1008896c, 0x10088934, 0x100865bc, 0x10086584, 0x1008619c,
+    0x10086164, 0x10089574, 0x1008953c, 0x10088674, 0x1008863c, 0x1008a2b4, 0x1008790c, 0x10086444, 0x100888dc, 0x1008a28c, 0x1008a274, 0x1008ae1c, 0x1008ac94,
+    0x1008ac7c, 0x1008afe4, 0x1008ae5c, 0x1008ae44, 0x1008ae3c, 0x1008b1a4, 0x1008b01c, 0x1008b004, 0x1008ac04, 0x1008aaa4, 0x1008b454, 0x1008b1fc, 0x1008b1c4,
+    0x1008d21c, 0x1008d0bc, 0x1008d0a4, 0x1008cf24, 0x1008d23c, 0x1008a584, 0x1008a92c, 0x1008a494, 0x1008a814, 0x1008a314, 0x1008a384, 0x100917cc, 0x1008d3cc,
+    0x1008d47c, 0x1009288c, 0x1009293c, 0x10092a4c, 0x10092b24, 0x10092be4, 0x10092c74, 0x1008b514
 };
 static_assert(std::size(kTables) == size_t(Table::Count));
 } // namespace
@@ -290,6 +298,14 @@ Logic* world() {
 Logic* things_world() {
     static const addr variable = port::place("logix", kThingsWorldVariable);
     return guest::ref<Ptr<Logic>>(variable).get();
+}
+void set_world(Logic* l) {
+    static const addr variable = port::place("logix", kWorldVariable);
+    guest::ref<Ptr<Logic>>(variable) = {guest::to_guest(l)};
+}
+void use_world(Map* m, Logic* l) {
+    guest::ref<Ptr<Map>>(port::place("logix", kThingsMapVariable)) = {guest::to_guest(m)};
+    guest::ref<Ptr<Logic>>(port::place("logix", kThingsWorldVariable)) = {guest::to_guest(l)};
 }
 Map* things_map() {
     static const addr variable = port::place("logix", kThingsMapVariable);
@@ -312,7 +328,7 @@ std::span<const port::Binding> bindings() {
     static const std::vector<port::Binding> all = [] {
         std::vector<port::Binding> v;
         for (const std::span<const port::Binding> part : {std::span<const port::Binding>(kInfo), std::span<const port::Binding>(kWeapons), std::span<const port::Binding>(kPlayers),
-                 std::span<const port::Binding>(kWorld), std::span<const port::Binding>(kCombat), std::span<const port::Binding>(kOrders), std::span<const port::Binding>(kPlans), std::span<const port::Binding>(kInterface), std::span<const port::Binding>(kPlanning), unit_bindings(), way_bindings(), record_bindings()})
+                 std::span<const port::Binding>(kWorld), std::span<const port::Binding>(kCombat), std::span<const port::Binding>(kOrders), std::span<const port::Binding>(kPlans), std::span<const port::Binding>(kInterface), std::span<const port::Binding>(kPlanning), unit_bindings(), way_bindings(), record_bindings(), object_bindings()})
             v.insert(v.end(), part.begin(), part.end());
         return v;
     }();

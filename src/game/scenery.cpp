@@ -1,5 +1,6 @@
 #include "game/scenery.h"
 #include "game/patch_set.h"
+#include "play/world.h"
 
 namespace hgn::game {
 // Buildings, benches and fences now and then play the short idle action 14, and most have no picture for it. During play the
@@ -8,6 +9,7 @@ namespace hgn::game {
 // so the simulation and the saved games stay as they are (docs/save-compatibility.md, section 5).
 bool install_scenery(const Settings& s) {
     if (!s.repair_scenery) return true;
+    play::appearance::repairs_scenery = true;
     return apply("the repair of missing scenery", {
         {"hooligans", 0x43fcfe,
             {0x8b, 0x44, 0x24, 0x1c, 0x8b, 0x54, 0x24, 0x18, 0x50, 0x8b, 0x44, 0x24, 0x18, 0x81, 0xe2, 0xff, 0x00, 0x00,

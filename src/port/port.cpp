@@ -13,6 +13,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace hgn::port {
 namespace {
@@ -142,7 +143,9 @@ void check(Call& c) {
     restore_heap(heap);
     c.r.eax = eax; c.r.edx = edx;
     g_phase = Phase::Native;
+    const addr esp = std::exchange(c.r.esp, argument_place(e.binding.slots)); // locals whose address stays somewhere are then where the original had them
     e.binding.run(c);
+    c.r.esp = esp;
     Answer second{c.r.eax, c.r.edx, 0};
     if (e.binding.result == Result::Float) second.st0 = take_float();
     g_phase = Phase::None;
@@ -234,9 +237,10 @@ Total report() {
     const char* const path = std::getenv("HGN_PORT_REPORT");
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu stack=%d result=%c %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), e.first_outside.c_str());
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign),
+            e.binding.convention == Convention::Cdecl ? 0 : e.binding.slots, "-bwdqf"[size_t(e.binding.result)], e.first_outside.c_str()); // for tools/port_audit.py
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;

@@ -4,7 +4,7 @@
 #include <string_view>
 
 namespace hgn::logic {
-bool begins_with(std::string_view name, std::string_view small_letters); // capital letters of the name count as small ones
+bool begins_with(std::string_view name, std::string_view text); // capital letters count as small ones: the levels write "manta", the program "Manta"
 Move* begin(Thing*, int32_t move);                // looks the move up in the table of the class
 void announce(Thing*, Move*);                     // tells the listeners about the move that began
 void begin_action(Thing*, Move*);

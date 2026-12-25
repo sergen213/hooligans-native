@@ -6,13 +6,15 @@
 namespace hgn::logic {
 enum class Class : uint8_t {
     Bank, Baricade, Biker, Building, Bulch, Car, Chick, ContainerInfo, ContainerThing, Cup, DopeHouse, Fence, HardCore, Hooligan, Leader, Police, Pub, Rat, Raver, RiotOfficer, SexShop,
-    ShopOwner, Suit, SuitHangout, Traffic, Unit, UnitInfo, Warehouse, WeaponShop, PoliceContainer, Pushable, PushableThing, Supporter, Count
+    ShopOwner, Suit, SuitHangout, Traffic, Unit, UnitInfo, Warehouse, WeaponShop, PoliceContainer, Pushable, PushableThing, Supporter, Fire, PolicePlayer, Count
 };
-struct Bank; struct Baricade; struct Biker; struct Bulch; struct Chick; struct Hooligan; struct Rat; struct Raver; struct RiotOfficer; struct ShopOwner; struct Building; struct Car; struct Cup; struct DopeHouse; struct Fence; struct Police; struct Pub; struct SexShop; struct Suit;
+struct Fire; struct PolicePlayer; struct Bank; struct Baricade; struct Biker; struct Bulch; struct Chick; struct Hooligan; struct Rat; struct Raver; struct RiotOfficer; struct ShopOwner; struct Building; struct Car; struct Cup; struct DopeHouse; struct Fence; struct Police; struct Pub; struct SexShop; struct Suit;
 struct SuitHangout; struct Traffic; struct Warehouse; struct WeaponShop; struct PoliceContainer; struct Pushable; struct PushableThing;
 
 template <class T> inline constexpr Class kClass = Class::Count;
 template <> inline constexpr Class kClass<Bank> = Class::Bank;
+template <> inline constexpr Class kClass<Fire> = Class::Fire;
+template <> inline constexpr Class kClass<PolicePlayer> = Class::PolicePlayer;
 template <> inline constexpr Class kClass<Baricade> = Class::Baricade;
 template <> inline constexpr Class kClass<Biker> = Class::Biker;
 template <> inline constexpr Class kClass<Building> = Class::Building;
@@ -63,6 +65,13 @@ enum class Table : uint8_t {
     PlanTearGas, PlanThrowBrick, PlanThrowInside, PlanThrowMolotov, PlanThrowMolotovPlace, PlanThrowTurret,
     MoveRest, MoveDiagonal, MoveWalk, MoveRun, MoveTurnRight, MoveTurnLeft, MoveEnter, MoveBurgle, MoveLeave, MoveWeapon, MoveKick, MoveFist, MovePickUp, MoveDrawGun, MoveThrow, MoveMolotov,
     MoveChant, MoveFlirt, MoveRave, MovePush, MoveBaricade, MoveBomb, MoveAmbient, MoveArrest, CarTurnRight, CarTurnLeft, CarReverseRight, CarReverseLeft,
+    Thing, ContainerThing, Building, Bank, PublicBuilding, DopeHouse, SexShop, SuitHangout, WeaponShop, Warehouse, Pub, PoliceStation, PoliceStationJail, Brain, Unit,
+    UnitBrain, Supporter, SupporterBrain, HardCore, HardCoreBrain, Rat, RatBrain, Raver, RaverBrain, Biker, BikerBrain, Bulch, BulchBrain, Chick, ChickBrain, Hooligan,
+    HooliganBrain, Suit, SuitBrain, Leader, LeaderBrain, Police, PoliceBrain, RiotOfficer, RiotOfficerBrain, ShopOwner, ShopOwnerBrain, InnocentDriver,
+    InnocentDriverBrain, DriverPart, BikerDriver, RiotOfficerDriver, InnocentDriverDriver, Vehicle, PoliceContainer, Car, CarThing, CarPushable, PoliceBus,
+    PoliceBusThing, PoliceBusPushable, PoliceBusJail, Train, TrainThing, TrainPushable, BusDriver, BusDriverThing, TrainConductor, TrainConductorUnit,
+    TrainConductorBrain, Pushable, PushableThing, PushableThingPart, Baricade, Fence, Cup, FlowerBed, Fire, TearGas, Lane, Traffic, Logic, Map, ThingSector, Vertex,
+    SectorBorder, Sector, Sectors, SectorPath, KnowledgeMap, VehicleInfo,
     Count
 };
 addr table(Table);

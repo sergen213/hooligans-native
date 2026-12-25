@@ -30,6 +30,7 @@ struct Sector : GameObject {                          // HLSector
     void connect(int32_t number, SectorBorder*);  // replaces the number
 };
 static_assert(sizeof(SectorBorder) == 0x1d && sizeof(Sector) == 0x2a);
+struct SectorPath : GameObject { uint32_t reserved_8, reserved_c; };                  // HLSectorPath, never used
 struct ThingSector : GameObject {                 // CMapSector: a list of things, sorted by x and y
     uint32_t reserved_8, reserved_c, reserved_10, reserved_14;
     uint32_t reserved_18[8];
@@ -72,6 +73,13 @@ struct Map : GameObject {                             // CMap
 };
 static_assert(sizeof(Map) == 0x18 && offsetof(Map, strategy) == 0x10);
 
+struct Lane : GameObject {                        // HLHighwayLane: where cars drive over the map
+    int32_t x, y, direction, end_x, end_y, length;
+    int32_t pause;                                // steps since the last car, -1 = closed
+    Numbers cars;
+};
+struct Traffic : GameObject { Numbers waiting; Ptr<Objects<Lane>> lanes; };                     // HLHighwayTraffic; waiting: cars that are not on the map
+static_assert(sizeof(Lane) == 0x40 && sizeof(Traffic) == 0x28);
 struct Fire : GameObject { Ptr<GroundMap> ground; int32_t duration, time, x, y; };              // HLPropagatorFire
 struct TearGas : GameObject { Ptr<GroundMap> ground; int32_t duration, time, x, y; };         // HLPropagatorTearGas
 static_assert(sizeof(Fire) == 0x1c && sizeof(TearGas) == 0x1c);
@@ -81,24 +89,37 @@ struct Fence : Thing { int32_t border; };                                       
 struct Cup : Thing { int32_t possession; };                                               // HLTCup: steps
 static_assert(offsetof(Baricade, border) == 0x2d && offsetof(Fence, border) == 0x2c);
 
-struct Building : ContainerThing { uint8_t reserved_4c[0x3c]; };                          // HLTBuilding
+struct Building : ContainerThing { Numbers wall_x, wall_y; int32_t attacker; };           // HLTBuilding
 struct Pub : Building { int32_t rats, ravers, hooligans, bikers, skins, bulches; };       // HLTPub: men who are inside
 struct SuitHangout : Building { int32_t suit; };                                          // HLTSuitHangout
+struct Bank : Building {};                                                                // HLTBank and so on
+struct PublicBuilding : Building {};
+struct DopeHouse : Building { int32_t reserved_88, reserved_8c; };
+struct SexShop : Building { int32_t reserved_88, reserved_8c; };
+struct WeaponShop : Building { int32_t tech, reserved_8c, reserved_90; };                 // tech: best grade that it sells
+struct Warehouse : ContainerThing { ShackInfo& store() const { return static_cast<ShackInfo&>(*info); } }; // HLTLoods
+struct FlowerBed : Thing {};                                                              // HLTBloemBollen
+static_assert(sizeof(DopeHouse) == 0x90 && sizeof(WeaponShop) == 0x94 && sizeof(Warehouse) == 0x4c);
 static_assert(sizeof(Building) == 0x88 && offsetof(Pub, bulches) == 0x9c);
 
-struct Police : Unit { float threat; int32_t worst_unit; float worst_value; int32_t crimes; // Police
+struct Police : Unit { float threat; int32_t worst_unit; float worst_value; int32_t crimes; Numbers reserved_fd; // Police
 
     bool is_riot_squad() { return port::virtual_call<bool>(this, 155); }
 };
 struct Rat : HardCore {};                                                                 // HLUnitRat and so on
-struct Raver : HardCore {};
-struct Biker : HardCore {};
-struct Bulch : HardCore {};
-struct Chick : HardCore {};
-struct Hooligan : HardCore {};
-struct ShopOwner : Unit { int32_t shop; };                                                // HLUnitShopOwner
-struct InnocentDriver : Unit { uint8_t reserved_ed[8]; int32_t lock_time; };              // HLUnitInnocentDriver
-static_assert(offsetof(Police, crimes) == 0xf9 && offsetof(InnocentDriver, lock_time) == 0xf5);
+struct Raver : HardCore { int32_t reserved_f9, reserved_fd; };
+struct Bulch : HardCore { int32_t reserved_f9, reserved_fd; };
+struct Chick : HardCore { int32_t clothes, reserved_fd, reserved_101; };
+struct Hooligan : HardCore { bool reserved_f9; };
+struct Suit : HardCore {                          // HLUnitSuit
+    int32_t hangout;                              // number of the building
+    uint8_t job;                                  // 0 = none yet, 1 bomb laid, 2 safe opened
+    int32_t employer;                             // player
+
+    void begin_job();                             // healthy, with one bomb
+};
+struct ShopOwner : Unit { int32_t shop, reserved_f1; Numbers attackers; };                // HLUnitShopOwner
+static_assert(offsetof(Police, crimes) == 0xf9 && sizeof(Police) == 0x119 && sizeof(ShopOwner) == 0x111 && offsetof(Suit, job) == 0xfd && offsetof(Suit, employer) == 0xfe);
 
 struct CountedPlan : Plan { int32_t steps; };     // plans that end after a time, or take part of the way at once
 struct PlanBaricade : Plan { bool down; };
@@ -109,37 +130,48 @@ struct DriverPart {                               // HLTDriver
     addr table;
     Ptr<Vehicle> vehicle;
 
+    void take(Vehicle* v) { port::virtual_call<void>(this, 1, v); }      // and leaves the one before
+    int32_t number() { return port::virtual_call<int32_t>(this, 3); }    // of the thing
+    void set_x(int32_t v) { port::virtual_call<void>(this, 4, v); }
+    void set_y(int32_t v) { port::virtual_call<void>(this, 5, v); }
+    void set_z(int32_t v) { port::virtual_call<void>(this, 6, v); }
+
     bool is_driving() const;                      // and not only somebody who can drive
 };
 struct Vehicle {
     addr table;
     Ptr<DriverPart> driver;
 
+    void set_driver(DriverPart* d) { port::virtual_call<void>(this, 0, d); }
     int32_t number() { return port::virtual_call<int32_t>(this, 3); }    // of the thing
-};                                  // HLTDrivable
+};                                                // HLTDrivable
 struct Pushable {                                 // HLTPushable, a part of cars and objects
     addr table;
-    uint32_t reserved_4;
+    int32_t steps;                                // of the push that goes on
     int32_t pusher;                               // number of the unit that pushes it
 
     Thing* thing() { return port::virtual_call<Thing*>(this, 0); }
 };
 struct PushableThing : Thing { Pushable pushable; };                                      // HLTPushableThing
-struct Suit : Unit {                              // HLUnitSuit
-    uint8_t reserved_ed[16];
-    uint8_t job;                                  // 0 = none yet, 1 bomb laid, 2 safe opened
-    int32_t employer;                             // player
-};
-static_assert(offsetof(PushableThing, pushable) == 0x2c && offsetof(Suit, job) == 0xfd && offsetof(Suit, employer) == 0xfe);
-enum class CarKind : uint8_t { Ordinary, Manta, PoliceBus, Train, Tram, TeamBus, GolfCart, Bus };
+static_assert(offsetof(PushableThing, pushable) == 0x2c && sizeof(PushableThing) == 0x38);
+struct Biker : HardCore { DriverPart driver_part; };
+struct InnocentDriver : Unit { DriverPart driver_part; int32_t lock_time; };              // HLUnitInnocentDriver
+static_assert(offsetof(Biker, driver_part) == 0xf9 && offsetof(InnocentDriver, lock_time) == 0xf5);
+struct PoliceContainer { addr table; };           // HLPoliceContainer: where prisoners are brought
+struct PoliceStation : Building { PoliceContainer jail; };                                // HLTPoliceDept
+enum class CarKind : uint8_t { Ordinary, Manta, PoliceBus, Train, Tram, TeamBus, GolfCart, Bus, Truck };
 struct Car : Vehicle {                            // HLTCar, also trains and buses
     ContainerThing thing;
+    Pushable pushable;
 
     CarKind kind() const { return CarKind(thing.info->status >> 24 & 15); }
 };
-static_assert(offsetof(Car, thing) == 8 && offsetof(Car, thing.info) == 0x30);
+static_assert(offsetof(Car, thing) == 8 && offsetof(Car, thing.info) == 0x30 && sizeof(Car) == 0x60);
+struct PoliceBus : Car { PoliceContainer jail; };                                         // HLTMEBus
+struct Train : Car { Numbers passengers; int32_t station_x, reserved_80, station, reserved_88; }; // HLTTrain; passengers: kinds of units, station: number of the building
+static_assert(sizeof(PoliceBus) == 0x64 && sizeof(Train) == 0x8c);
 inline bool DriverPart::is_driving() const { return vehicle && vehicle->driver.get() == this; }
-struct RiotOfficer : Police { uint8_t reserved_fd[0x1c]; DriverPart driver_part; };       // MEUnit
+struct RiotOfficer : Police { DriverPart driver_part; };                                  // MEUnit
 static_assert(offsetof(RiotOfficer, driver_part) == 0x119 && sizeof(RiotOfficer) == 0x121);
 // The drivers of buses and trains have that part in front of the thing.
 struct BusDriver : DriverPart { Thing thing; int32_t lock_time, mode; };                  // HLTBusDriver

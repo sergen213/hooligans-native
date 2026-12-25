@@ -28,6 +28,7 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - Fixed: a crash of the original in mission 6 when a figure with an empty picture is drawn see-through.
 - `XIIIGame.dll` is no longer needed: pictures, sound, films, files, pointer and the main loop are our own code now.
 - The rules of the game (men, fights, ways, police, shops) run as rewritten C++ as far as `docs/port-status.md` says.
+- The computer opponents, the menus and most of what a mission shows run as rewritten C++ too.
 - Network games check every message of the other players.
 - Fixed: orange instead of white texts on the menu buttons, a fault since the first rewritten functions. The buttons of the original can miss
   a new background when it takes the place of the old one in memory; now they always notice it.

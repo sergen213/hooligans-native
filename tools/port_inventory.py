@@ -9,7 +9,7 @@ LISTS_DIR   <module>.idx files: "address name size=bytes ..." for each function 
             replaced, so use reports of the same program only; without them everything counts as original
 --markdown  prints the tables of docs/port-status.md
 
-Functions that are only reached through virtual tables or pointers are added. Functions with the same code that call the same functions count once. The output
+Functions that are only reached through virtual tables or pointers, or that the program has replaced, are added. Functions with the same code that call the same functions count once. The output
 contains addresses, sizes and class names, no code. It belongs into .local and is not tracked.
 """
 import argparse, bisect, collections, hashlib, pathlib, re, struct, subprocess, sys
@@ -25,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class Module:
-    def __init__(self, game, lists, file):
+    def __init__(self, game, lists, file, bound):
         self.file, (self.name, self.runtime, self.runtime_end) = file, MODULES[file]
         self.bytes = (game / file).read_bytes()
         pe = self.word(0x3C)
@@ -44,7 +44,7 @@ class Module:
         listed = (re.match(r"([0-9a-f]{8}) \S+ size=(\d+)", line) for line in (lists / (file + ".idx")).open())
         self.functions = {int(m[1], 16): int(m[2]) for m in listed if m}
         self.tables, self.bases = self.classes()
-        self.add_unlisted()
+        self.add_unlisted({a for name, a in bound if name == self.name})
         self.helpers = self.first_helper()
 
     def word(self, offset): return struct.unpack_from("<I", self.bytes, offset)[0]
@@ -84,7 +84,7 @@ class Module:
                 if methods: tables[a + 4] = (locator[0], locator[1], methods)
         return tables, bases
 
-    def add_unlisted(self):
+    def add_unlisted(self, bound):
         spans = sorted((a, a + n) for a, n in self.functions.items())
         starts = [s for s, _ in spans]
         def inside(x):
@@ -93,7 +93,7 @@ class Module:
         def boundary(x):
             i = bisect.bisect_left(self.at, x)
             return x % 16 == 0 and 0 < i < len(self.at) and self.at[i] == x and re.match(r"nop|int3|ret|jmp", self.code[i - 1][1])
-        pointed = {f for _, _, methods in self.tables.values() for f in methods}
+        pointed = bound | {f for _, _, methods in self.tables.values() for f in methods}
         loose = set()
         for _, text in self.code:
             if m := re.search(r"(?:push|,)\s*(0x[0-9a-f]{6,8})$|^call\s+(0x[0-9a-f]+)$", text): loose.add(int(m[1] or m[2], 16))
@@ -188,8 +188,8 @@ def main():
     p.add_argument("game", type=pathlib.Path); p.add_argument("lists", type=pathlib.Path)
     p.add_argument("--out", type=pathlib.Path); p.add_argument("--report", type=pathlib.Path, action="append", default=[]); p.add_argument("--markdown", action="store_true")
     o = p.parse_args()
-    modules = [Module(o.game, o.lists, f) for f in MODULES]
     bound, compared, different = read_reports(o.report)
+    modules = [Module(o.game, o.lists, f, bound) for f in MODULES]
     for m in modules:
         if m.name in REPLACED: bound.update({(m.name, x): bound.get((m.name, x), (REPLACED[m.name], False)) for x in m.functions})
     groups, signature = group(modules)

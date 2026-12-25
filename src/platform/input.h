@@ -34,6 +34,7 @@ struct Region {
 static_assert(sizeof(Region) == 0x36);
 
 void set_input_handlers(const InputHandlers*);
+void set_input_clock(uint32_t (*)());             // milliseconds; decides what a double click is. The clock of the game unless a script sets its own
 void start_input();
 void stop_input();
 bool input_started();

@@ -33,10 +33,6 @@ bool has_room(const ContainerThing* c, Thing*) { return c->inside().contents.cou
 int32_t occupants(const ContainerThing* c) { return c->people->count; }
 CarKind kind_of(const Car* c) { return c->kind(); }
 int32_t distance_between(int32_t ax, int32_t ay, int32_t bx, int32_t by) { return distance(ax, ay, bx, by); }
-void use_world(Map* m, Logic* l) {
-    guest::ref<Ptr<Map>>(port::place("logix", 0x100c2170)) = {guest::to_guest(m)};
-    guest::ref<Ptr<Logic>>(port::place("logix", 0x100c2174)) = {guest::to_guest(l)};
-}
 
 int32_t brain_seen(const Brain* b, int32_t i) { return b->seen(i); }
 const Notice* brain_notice(const Brain* b, int32_t i) { return b->notice(i); }

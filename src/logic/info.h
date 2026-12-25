@@ -17,6 +17,7 @@ LeaderInfo* make_leader_info();
 ContainerInfo* make_container_info();
 ShackInfo* make_shack_info();
 GroundMap* make_ground_map();
+void set_store_defaults(ShackInfo*);
 
 void release_parts(ThingInfo*);                   // what the object holds, before it goes away
 void release_parts(LeaderInfo*);

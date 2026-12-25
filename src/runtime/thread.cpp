@@ -245,7 +245,7 @@ void install_signal_handlers() {
         // The handler is only correct on guest threads; others keep the previous disposition through the wrapper.
         struct sigaction sa{};
         sa.sa_sigaction = [](int s, siginfo_t* i, void* u) __attribute__((no_stack_protector, no_sanitize("address"))) {
-            if (s == SIGSEGV && g_write_filter && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
+            if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 2 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
             const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
             stack_t ss;
             long rc;
@@ -322,13 +322,16 @@ uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
+addr argument_place(size_t count) {
+    // Below the interrupted guest frame, or at the top of a stack that has not run yet.
+    const Thread* t = t_thread;
+    const addr top = t->host_rsp ? reinterpret_cast<const Regs*>(t->host_rsp - 48)->esp - 8 : t->stack_base + t->stack_size - 64;
+    return ((top - 64) & ~15u) - addr(count * 4);
+}
 uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args) {
     Thread* t = t_thread;
     Regs r{};
-    // Below the interrupted guest frame, or at the top of a stack that has not run yet.
-    const addr top = t->host_rsp ? reinterpret_cast<const Regs*>(t->host_rsp - 48)->esp - 8 : t->stack_base + t->stack_size - 64;
-    addr sp = (top - 64) & ~15u;
-    sp -= addr(args.size() * 4);
+    addr sp = argument_place(args.size());
     uint32_t* a = ptr<uint32_t>(sp);
     for (uint32_t v : args) *a++ = v;
     sp -= 4;

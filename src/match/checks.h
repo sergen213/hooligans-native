@@ -9,9 +9,9 @@
 namespace hgn::match {
 #pragma pack(push, 1)
 struct Setting {                                  // one of the four of a kind of game
-    uint32_t label, unknown;                      // label: address of a text in the program
-    int32_t value, smallest, largest;             // largest 0: no limit
-    uint8_t shown, chosen, unknown_flag;
+    uint32_t label;                               // address of a text in the program
+    int32_t value, usual_value, smallest, largest; // largest 0: no limit
+    uint8_t has_box, chosen, usually_chosen;      // has_box: can be switched off
 };
 struct KindOfGame { uint32_t number, texts[3]; Setting settings[4]; };
 #pragma pack(pop)

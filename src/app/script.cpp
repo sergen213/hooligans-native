@@ -2,6 +2,8 @@
 #include "app/keys.h"
 #include "core/log.h"
 #include "formats/png.h"
+#include "platform/clock.h"
+#include "platform/input.h"
 #include "game/game.h"
 #include "game/state.h"
 #include "runtime/guest.h"
@@ -20,6 +22,17 @@ using namespace std::chrono_literals;
 namespace hgn::app {
 namespace {
 std::atomic<uint64_t> g_pointer{0};
+// While a script counts steps of the game, its clicks have times that follow from the script alone. With the real clock two clicks could
+// become a double click on a busy computer: the game first hangs behind and then catches up.
+struct InputClock {
+    static constexpr uint32_t kGap = 1000;        // more than a double click may take
+    static inline std::atomic<bool> counted{false};
+    static inline std::atomic<uint32_t> at{0}, ahead{0}; // the counted time; how far it is before the real one
+    static uint32_t now() { return counted ? at.load() : platform::get_system_up_time() + ahead; }
+    static void count() { if (!counted) { at = now() + kGap; counted = true; } }
+    static void pass(uint32_t ms) { at += ms; }
+    static void go_on() { if (counted) { ahead = at + kGap - platform::get_system_up_time(); counted = false; } }
+};
 } // namespace
 
 void script_pointer_warped(int x, int y) { g_pointer = uint64_t(uint32_t(x)) << 32 | uint32_t(y); }
@@ -48,7 +61,8 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
     std::string line;
     int number = 0;
     bool stopped = false, late = false;             // stopped: time passes in steps of the game, so that a run can be repeated exactly
-    struct Release { ~Release() { game::set_fast(false); game::run_free(); } } release;
+    struct Release { ~Release() { game::set_fast(false); InputClock::go_on(); game::run_free(); } } release;
+    platform::set_input_clock(&InputClock::now);
     constexpr int kStep = 83;                       // ms, a step of a mission
     const char* const factor = std::getenv("HGN_SCRIPT_PATIENCE"); // for slow runs, such as comparisons of rewritten functions
     const int patience = factor ? std::clamp(std::atoi(factor), 1, 100) : 1;
@@ -56,6 +70,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         if (stopped) { // at least ten steps a second even on a busy computer
             const int steps = std::max(1, (ms + kStep / 2) / kStep);
             if (!game::advance(steps, (60 + steps / 10) * patience)) late = true;
+            InputClock::pass(uint32_t(steps) * kStep);
             return;
         }
         const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
@@ -121,6 +136,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(y);
             for (uint64_t seen = frames.changed(); std::chrono::steady_clock::now() < end; seen = frames.changed())
                 if (!frames.wait_change(seen, std::chrono::milliseconds(x))) break;
+            InputClock::pass(uint32_t(x));
         } else if (op == "shot") {
             s >> a;
             Picture p;
@@ -134,8 +150,9 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             s >> x >> seconds;
             stopped = game::stop_at(x, (seconds ? seconds : 60) * patience);
             if (!stopped) return {false, std::format("line {}: step {} was missed or not reached, now {}", number, x, game::read_state().frame)};
+            InputClock::count();
         }
-        else if (op == "run") { stopped = false; game::run_free(); }
+        else if (op == "run") { stopped = false; InputClock::go_on(); game::run_free(); }
         else if (op == "pace") { s >> a; if (a != "fast" && a != "normal") return {false, std::format("line {}: pace fast or normal", number)}; game::set_fast(a == "fast"); }
         else if (op == "wait_page" || op == "wait_mission" || op == "wait_frame") {
             // wait_page NUMBER SECONDS | wait_mission SECONDS (loaded and on the screen) | wait_frame FRAME SECONDS

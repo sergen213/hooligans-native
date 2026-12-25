@@ -1,5 +1,8 @@
 #include "logic/combat.h"
+#include "logic/buildings.h"
+#include "logic/create.h"
 #include "logic/events.h"
+#include "logic/objects.h"
 #include "logic/things.h"
 
 namespace hgn::logic {
@@ -15,11 +18,6 @@ void count(Player* p, Param which) {
 }
 template <class T> T* thing_as(const Logic* l, int32_t number) { return as<T>(l->thing(number)); }
 
-constexpr port::Original<GameObject*(void*)> construct_fire{"logix", 0x1001b5a0}, construct_gas{"logix", 0x1001c0d0};
-constexpr port::Original<void(GameObject*, int32_t)> set_fire_range{"logix", 0x1001b5d0}, set_gas_range{"logix", 0x1001c2d0};
-constexpr port::Original<void(GameObject*, Map*, bool)> mark_fire{"logix", 0x1001b6c0}, mark_gas{"logix", 0x1001c230};
-constexpr port::Original<void(Cup*, int32_t)> give_cup{"logix", 0x1001bcb0};
-constexpr port::Original<void(Bank*, Suit*)> open_safe{"logix", 0x10004410};
 } // namespace
 
 // ---- weapons --------------------------------------------------------------------------------------------
@@ -67,20 +65,18 @@ void splash(Logic* l, Weapon* w, const Thing* attacker, int32_t number, int32_t 
     }
     notify::impact(l, x, y, strength, kind);
 }
-// Tear gas and fire have the same members.
-void spread(Logic* l, GameObject* cloud, const Weapon* w, int32_t x, int32_t y, const port::Original<void(GameObject*, int32_t)>& set_range,
-    const port::Original<void(GameObject*, Map*, bool)>& mark) {
-    TearGas* const g = static_cast<TearGas*>(cloud);
-    g->x = x;
-    g->y = y;
-    set_range(g, int32_t(w->splash_range));
-    mark(g, l->map.get(), true);
+template <class Cloud> void spread(Logic* l, const Weapon* w, int32_t x, int32_t y, void (*mark)(Cloud*, Map*, bool)) {
+    Cloud* const cloud = make<Cloud>();
+    cloud->x = x;
+    cloud->y = y;
+    set_radius(cloud, int32_t(w->splash_range));
+    mark(cloud, l->map.get(), true);
     if (l->propagators->items.resize(l->propagators->items.count + 1, 4)) l->propagators->begin()[l->propagators->items.count - 1] = {guest::to_guest(cloud)};
 }
 void crack_safe(Logic* l, Thing* thief, int32_t x, int32_t y) {
     const int32_t number = number_at(l->map.get(), x, y);
     Bank* const bank = number ? thing_as<Bank>(l, number) : nullptr;
-    if (Suit* const suit = bank ? as<Suit>(thief) : nullptr) open_safe(bank, suit);
+    if (Suit* const suit = bank ? as<Suit>(thief) : nullptr) blow_up_safe(bank, suit);
 }
 } // namespace
 void weapon_arrives(Logic* l, Weapon* w, int32_t unit, int32_t x, int32_t y) {
@@ -89,8 +85,8 @@ void weapon_arrives(Logic* l, Weapon* w, int32_t unit, int32_t x, int32_t y) {
     const auto show = [&](int32_t kind) { notify::impact(l, x, y, float(double(w->consciousness_damage) + w->health_damage), kind); };
     switch (const int32_t kind = w->splash_kind) {
     case kTarget: hit_target(l, w, attacker, unit, x, y); break;
-    case kGas: spread(l, construct_gas(allocate<TearGas>()), w, x, y, set_gas_range, mark_gas); show(kGas); break;
-    case kFire: spread(l, construct_fire(allocate<Fire>()), w, x, y, set_fire_range, mark_fire); break;
+    case kGas: spread(l, w, x, y, &mark_gas); show(kGas); break;
+    case kFire: spread(l, w, x, y, &mark_fire); break;
     case kNothing: break;
     case kCrackSafe: crack_safe(l, attacker, x, y); show(kCrackSafe); break;
     default:

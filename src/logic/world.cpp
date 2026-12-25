@@ -1,17 +1,14 @@
 #include "logic/world.h"
+#include "logic/create.h"
 #include "logic/map.h"
+#include "logic/objects.h"
 #include <bit>
 #include "logic/classes.h"
 #include "logic/units.h"
 
 namespace hgn::logic {
 namespace {
-constexpr port::Original<void(Baricade*, int32_t)> connect_baricade{"logix", 0x10026b90};
-constexpr port::Original<void(Fence*, int32_t)> connect_fence{"logix", 0x10027d20};
-constexpr port::Original<GameObject*(void*)> construct_traffic{"logix", 0x1001a950};
-constexpr port::Original<NodeList*(void*)> construct_listeners{"logix", 0x10062c70};
 constexpr port::Original<void(Logic*, int32_t)> surrender_original{"logix", 0x10055900};
-constexpr uint32_t kTrafficBytes = 0x28;
 
 template <class T> Ptr<T> pointer(T* p) { return {guest::to_guest(p)}; }
 
@@ -171,7 +168,7 @@ void show_police_sign(Logic* l, Thing* t) { notify::sign(l, 3, t->info->number, 
 // ---- beginning and end ----------------------------------------------------------------------------------
 void add_listener(Logic* l, Node* listener) { l->listeners->append(listener); }
 NodeList* move_listeners(Logic* l) {
-    NodeList* const moved = construct_listeners(guest::ptr(base::allocate(sizeof(NodeList))));
+    NodeList* const moved = base::construct_xiii_list(base::kLogic, allocate<NodeList>());
     while (Node* const n = l->listeners->first.get()) {
         l->listeners->remove(n);
         moved->append(n);
@@ -179,8 +176,8 @@ NodeList* move_listeners(Logic* l) {
     return moved;
 }
 void connect_border(Logic* l, int32_t thing, int32_t border) {
-    if (Baricade* const b = as<Baricade>(l->thing(thing))) connect_baricade(b, border);
-    else if (Fence* const f = as<Fence>(l->thing(thing))) connect_fence(f, border);
+    if (Baricade* const b = as<Baricade>(l->thing(thing))) connect(b, border);
+    else if (Fence* const f = as<Fence>(l->thing(thing))) connect(f, border);
 }
 void resize_map(Logic* l, uint32_t width, uint32_t height) {
     l->map->strategy->resize(width, height);
@@ -191,7 +188,7 @@ void resize_map(Logic* l, uint32_t width, uint32_t height) {
 void create_map(Logic* l, int32_t width, int32_t height) {
     create_cells(l->map.get(), width, height);
     notify::map(l, strategy(l));
-    GameObject* const traffic = construct_traffic(guest::ptr(base::allocate(kTrafficBytes)));
+    GameObject* const traffic = make<Traffic>();
     base::Array& all = l->propagators->items;
     if (all.resize(all.count + 1, 4)) l->propagators->begin()[all.count - 1] = pointer(traffic);
 }

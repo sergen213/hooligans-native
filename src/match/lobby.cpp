@@ -111,7 +111,12 @@ void take_player_name(const char* text) {
     Fields f = read(text, false);
     if (f.first < 0 || f.first >= kPlaces) return;
     std::ranges::replace(f.word, '|', ' ');
-    program::show_player(v.menu, kNumbers[f.first], guest::strdup(f.word));
+    addr name = base::kProgram.at(0x5451a8);      // an empty text: nobody
+    if (f.count == 3) {                           // the menu keeps a copy, and the original never frees it
+        name = base::allocate(uint32_t(f.word.size() + 1));
+        std::strcpy(guest::ptr<char>(name), f.word.c_str());
+    }
+    program::show_player(v.menu, kNumbers[f.first], name);
 }
 void take_game_settings(const char* text) {
     const auto v = variables();

@@ -9,7 +9,8 @@ namespace {
 constexpr size_t kClasses = size_t(Class::Count);
 constexpr std::string_view kNames[kClasses] = {"HLTBank", "HLTBaricade", "HLUnitBiker", "HLTBuilding", "HLUnitBulch", "HLTCar", "HLUnitChick", "ContainerInfo", "HLTContainerThing", "HLTCup",
     "HLTDopeHouse", "HLTLvl11Fence", "HLUnitHardCore", "HLUnitHool", "HLUnitLeader", "Police", "HLTPub", "HLUnitRat", "HLUnitRaver", "MEUnit", "HLTSexShop", "HLUnitShopOwner", "HLUnitSuit", "HLTSuitHangout",
-    "HLHighwayTraffic", "HLUnit", "UnitInfo", "HLTLoods", "HLTWeaponShop", "HLPoliceContainer", "HLTPushable", "HLTPushableThing", "HLUnitSupporter"};
+    "HLHighwayTraffic", "HLUnit", "UnitInfo", "HLTLoods", "HLTWeaponShop", "HLPoliceContainer", "HLTPushable", "HLTPushableThing", "HLUnitSupporter",
+    "HLPropagatorFire", "HLPlayerPolice"};
 constexpr int16_t kNot = INT16_MIN;
 struct Shape {
     std::atomic<addr> table{0};

@@ -20,7 +20,8 @@ report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory
    To learn how the original behaves, playing it through Wine is allowed: a private prefix, no window or sound on the user's desktop, never
    the patched executable.
    **A check run is not enough**: it always goes on with the original's result. Play the missions with `HGN_PORT=native` too; that is where a
-   function that was never compared, or a forgotten result, shows.
+   function that was never compared, or a forgotten result, shows. Play all of them: each level reaches other code. `tools/port_audit.py` compares
+   arguments and results of all connected functions with the machine code. Look which library function compares texts: some ignore capital letters.
 7. A difference is our fault until the machine code says otherwise. Never exempt bytes to make a comparison pass.
 
 New code must not depend on `src/win32` or on addresses, except in `bindings.cpp` and through `port::Original` for functions that are not
@@ -60,7 +61,7 @@ The files of the USA disc are the reference. SHA-256, first 12 digits:
 | `src/port` | Temporary: `port.h` binds rewritten functions, `journal.h` compares them with the original |
 | `src/base` | Rewritten: classes of the game's own library |
 | `src/platform` | Rewritten: replaces `XIIIGame.dll` (`docs/platform-layer.md`) |
-| `src/logic`, `src/triggers`, `src/ui`, `src/match` | Rewritten: rules of the game, mission events, interface, exchange between players |
+| `src/logic`, `src/triggers`, `src/opponents`, `src/ui`, `src/screens`, `src/play`, `src/match` | Rewritten: rules of the game, mission events, computer opponents, interface, menu pages, missions on the screen, exchange between players |
 | `src/net` | Rewritten: network games on Linux sockets; `bindings.cpp` gives them to the program |
 | `src/game` | What is special to this game: settings file, timing (`game.h`) |
 | `src/renderer` | `canvas.h` with Vulkan and OpenGL behind it |

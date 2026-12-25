@@ -3,6 +3,8 @@
 // object whose functions look at the version of the file first.
 #include "base/registry.h"
 #include "base/object.h"
+#include "logic/model.h"
+#include <string_view>
 
 namespace hgn::logic {
 struct StreamHead {                               // XIIIStream, only its version
@@ -28,6 +30,10 @@ template <uint32_t kOffset, addr kMember, uint32_t kObject = 0> bool save_value(
     static const addr member = port::place("logix", kMember);
     return save_member(reinterpret_cast<GameObject*>(self + kObject), s, guest::ptr<base::Property>(member), self + kOffset);
 }
+
+// Newer files have a word in front of some values.
+void write_label(base::XIIIStream*, std::string_view label);
+bool read_label(base::XIIIStream*, std::string_view label); // false: it is not there, and nothing was read
 
 // Function of a property: files older than the game's last format have no such value.
 inline constexpr uint32_t kSince = 0x1060006;

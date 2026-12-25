@@ -1,4 +1,6 @@
 #include "logic/map.h"
+#include "logic/combat.h"
+#include "logic/create.h"
 #include "logic/ways.h"
 #include "logic/classes.h"
 #include <algorithm>
@@ -174,9 +176,6 @@ namespace {
 Sector* find_sector(const KnowledgeMap& cells, int32_t sector) { return static_cast<const Sectors*>(cells.sectors.get())->sector(sector); }
 constexpr port::Original<void(GameObject*, int32_t)> sector_add{"logix", 0x100657d0}, sector_remove{"logix", 0x10065850};
 constexpr port::Original<void(GameObject*, Numbers*)> sector_numbers{"logix", 0x100658a0};
-constexpr port::Original<bool(Logic*, Thing*, int32_t, int32_t, int32_t)> can_pass{"logix", 0x10050300};
-constexpr port::Original<KnowledgeMap*(void*)> construct_cells{"logix", 0x10065c60};
-constexpr port::Original<ThingSector*(void*)> construct_things{"logix", 0x10029320};
 
 template <class F> void for_each_covered(const ThingInfo& info, int32_t direction, F f) { // all cells besides its own
     int32_t x = 0, y = 0;
@@ -275,7 +274,7 @@ bool is_passable(Map* m, Thing* t, int32_t cell_x, int32_t cell_y, int32_t x, in
     const KnowledgeMap& cells = *m->strategy;
     if (cells.contains(cell_x, cell_y) && cells.is_blocked(cell_x, cell_y)) return false;
     const int32_t other = cells.thing(cell_x, cell_y);
-    return other == 0 || can_pass(world(), t, other, x, y);
+    return other == 0 || collide(world(), t, other, x, y);
 }
 void leave_cells(KnowledgeMap& cells, Thing* t) {
     const ThingInfo& info = *t->info;
@@ -329,9 +328,9 @@ bool move_on_map(Map* m, Thing* t, int32_t x, int32_t y, uint8_t direction) {
 void create_cells(Map* m, int32_t width, int32_t height) {
     m->thing_sectors = 1;
     m->things = {base::allocate(4)};
-    m->things.get()[0] = {guest::to_guest(construct_things(guest::ptr(base::allocate(sizeof(ThingSector)))))};
+    m->things.get()[0] = {guest::to_guest(make<ThingSector>())};
     std::memset(all_things(m)->reserved_3d, 0, sizeof(ThingSector::reserved_3d));
-    m->strategy = {guest::to_guest(construct_cells(guest::ptr(base::allocate(sizeof(KnowledgeMap)))))};
+    m->strategy = {guest::to_guest(make<KnowledgeMap>())};
     m->strategy->create(width, height);
     m->finder->use(m->strategy.get());
 }

@@ -47,7 +47,7 @@ char* show_bool(bool v, char* text) { return std::strcpy(text, v ? "1: true" : "
 char* show_number(int32_t v, char* text) { return std::sprintf(text, "%d", v), text; }
 char* show_unsigned(uint32_t v, char* text) { return std::sprintf(text, "%u", v), text; }
 char* show_float(float v, char* text) { return std::sprintf(text, "%.3f", double(v)), text; }
-void show_comparison(Comparison c, char* text) { std::strcpy(text, sign_of(c)); }
+char* show_comparison(Comparison c, char* text) { return std::strcpy(text, sign_of(c)); }
 bool compare_number(int32_t v, Comparison c, float limit) { return holds(v, c, int32_t(int64_t(limit))); }
 bool read_numbers(Stream* s, Numbers* numbers) { return read(s, *numbers); }
 bool write_numbers(Stream* s, const Numbers* numbers) { return write(s, *numbers); }

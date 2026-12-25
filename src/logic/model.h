@@ -221,13 +221,11 @@ static_assert(offsetof(Unit, brain) == 0x2c && offsetof(Unit, move) == 0x72 && o
 static_assert(offsetof(Unit, inside) == 0x9d && offsetof(Unit, frustration) == 0xe1 && sizeof(Unit) == 0xed);
 
 struct Supporter : Unit {                         // HLUnitSupporter
-    int32_t last_thrower, follow_leader;
+    int32_t last_thrower, follow_leader, reserved_f5;
 };
 static_assert(offsetof(Supporter, last_thrower) == 0xed && offsetof(Supporter, follow_leader) == 0xf1);
 
-struct HardCore : Supporter {                     // HLUnitHardCore: a man of the player
-    int32_t reserved_f5;
-};
+struct HardCore : Supporter {};                   // HLUnitHardCore: a man of the player
 static_assert(sizeof(HardCore) == 0xf9);
 
 struct Leader : HardCore {                        // HLUnitLeader
@@ -348,6 +346,8 @@ static_assert(offsetof(Logic, names) == 0x9d && offsetof(Logic, checkmarks) == 0
 
 Logic* world();                                   // nullptr before the first mission
 Logic* things_world();                            // the same, set at another moment: the one that things and players work in
+void set_world(Logic*);
+void use_world(Map*, Logic*);                     // for things_world() and things_map()
 enum class MoveTable : uint8_t { Things, Units, Buildings, Cars };
 Ptr<Objects<GameObject>>& move_table(MoveTable);      // the moves of all things of a kind, by number
 Map* things_map();                                // its map

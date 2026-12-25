@@ -1,4 +1,5 @@
 #include "logic/orders.h"
+#include "logic/buildings.h"
 #include "logic/player.h"
 #include "logic/world.h"
 
@@ -196,16 +197,6 @@ template <class F> void for_each_selected(Player* p, F f) {
         ++i;
     }
 }
-// Functions of the buildings, not rewritten yet.
-constexpr port::Original<bool(Pub*, int32_t, Player*)> pub_hire{"logix", 0x100065c0}, pub_give_beer{"logix", 0x100066a0};
-constexpr port::Original<void(SexShop*, Player*, int32_t)> shop_whore{"logix", 0x10006d60};
-constexpr port::Original<void(SexShop*, Unit*, Player*)> shop_pleasure{"logix", 0x10006e20};
-constexpr port::Original<void(SuitHangout*, Player*)> hangout_hire{"logix", 0x100071c0};
-constexpr port::Original<void(DopeHouse*, Unit*, Player*)> dope_for_unit{"logix", 0x100055b0};
-constexpr port::Original<void(DopeHouse*, Leader*, int32_t, Player*)> dope_for_leader{"logix", 0x10005540};
-constexpr port::Original<void(Warehouse*, Unit*)> store_dope_for_unit{"logix", 0x10005970}, store_ammo{"logix", 0x10005b20}, store_upgrade{"logix", 0x10005a00};
-constexpr port::Original<void(Warehouse*, Leader*, int32_t)> store_dope_for_leader{"logix", 0x100058f0};
-constexpr port::Original<void(WeaponShop*, Unit*, Player*)> shop_ammo{"logix", 0x10007850}, shop_upgrade{"logix", 0x10007770};
 } // namespace
 
 void command_units(Order* o, Player* p) {
@@ -228,48 +219,48 @@ void command_units_at_target(TargetOrder* o, Player* p) {
     }
     if (Leader* const l = thing_as<Leader>(o->target)) for_each_selected(p, [&](Unit* u) { follow(p, u, l->leader().group_id); });
 }
-void hire(PubOrder* o, Player* p) { if (Pub* const pub = thing_as<Pub>(o->pub)) pub_hire(pub, o->what, p); }
-void give_beer(PubOrder* o, Player* p) { if (Pub* const pub = thing_as<Pub>(o->pub)) pub_give_beer(pub, o->what, p); }
-void buy_whore(TradeOrder* o, Player* p) { if (SexShop* const s = thing_as<SexShop>(o->house)) shop_whore(s, p, o->unit); }
-void buy_suit(HouseOrder* o, Player* p) { if (SuitHangout* const h = thing_as<SuitHangout>(o->house)) hangout_hire(h, p); }
+void hire(PubOrder* o, Player* p) { if (Pub* const pub = thing_as<Pub>(o->pub)) hire(pub, o->what, p); }
+void give_beer(PubOrder* o, Player* p) { if (Pub* const pub = thing_as<Pub>(o->pub)) give_beer(pub, o->what, p); }
+void buy_whore(TradeOrder* o, Player* p) { if (SexShop* const s = thing_as<SexShop>(o->house)) sell_whore(s, p, o->unit); }
+void buy_suit(HouseOrder* o, Player* p) { if (SuitHangout* const h = thing_as<SuitHangout>(o->house)) hire_suit(h, p); }
 void buy_pleasure(HouseOrder* o, Player* p) {
-    if (SexShop* const s = thing_as<SexShop>(o->house)) for_each_selected(p, [&](Unit* u) { shop_pleasure(s, u, p); });
+    if (SexShop* const s = thing_as<SexShop>(o->house)) for_each_selected(p, [&](Unit* u) { sell_pleasure(s, u, p); });
 }
 void buy_pleasure_unit(TradeOrder* o, Player* p) {
     SexShop* const s = thing_as<SexShop>(o->house);
-    if (Unit* const u = s ? thing_as<Unit>(o->unit) : nullptr) shop_pleasure(s, u, p);
+    if (Unit* const u = s ? thing_as<Unit>(o->unit) : nullptr) sell_pleasure(s, u, p);
 }
 void buy_dope(HouseOrder* o, Player* p) {
-    if (DopeHouse* const h = thing_as<DopeHouse>(o->house)) for_each_selected(p, [&](Unit* u) { dope_for_unit(h, u, p); });
-    else if (Warehouse* const w = thing_as<Warehouse>(o->house)) for_each_selected(p, [&](Unit* u) { store_dope_for_unit(w, u); });
+    if (DopeHouse* const h = thing_as<DopeHouse>(o->house)) for_each_selected(p, [&](Unit* u) { sell_dope(h, u, p); });
+    else if (Warehouse* const w = thing_as<Warehouse>(o->house)) for_each_selected(p, [&](Unit* u) { hand_out_dope(w, u); });
 }
 void buy_dope_leader(LeaderDopeOrder* o, Player* p) {
     DopeHouse* const h = thing_as<DopeHouse>(o->house);
     Warehouse* const w = h ? nullptr : thing_as<Warehouse>(o->house);
     Leader* const l = h || w ? thing_as<Leader>(o->leader) : nullptr;
     if (!l) return;
-    if (h) dope_for_leader(h, l, o->doses, p);
-    else store_dope_for_leader(w, l, o->doses);
+    if (h) sell_dope(h, l, o->doses, p);
+    else hand_out_dope(w, l, o->doses);
 }
 void buy_ammo(TradeOrder* o, Player* p) {
     WeaponShop* const s = thing_as<WeaponShop>(o->house);
     Warehouse* const w = s ? nullptr : thing_as<Warehouse>(o->house);
     Unit* const u = s || w ? thing_as<Unit>(o->unit) : nullptr;
     if (!u) return;
-    if (s) shop_ammo(s, u, p);
-    else store_ammo(w, u);
+    if (s) sell_ammo(s, u, p);
+    else hand_out_ammo(w, u);
 }
 void upgrade(HouseOrder* o, Player* p) {
-    if (WeaponShop* const s = thing_as<WeaponShop>(o->house)) for_each_selected(p, [&](Unit* u) { shop_upgrade(s, u, p); });
-    else if (Warehouse* const w = thing_as<Warehouse>(o->house)) for_each_selected(p, [&](Unit* u) { store_upgrade(w, u); });
+    if (WeaponShop* const s = thing_as<WeaponShop>(o->house)) for_each_selected(p, [&](Unit* u) { sell_weapon(s, u, p); });
+    else if (Warehouse* const w = thing_as<Warehouse>(o->house)) for_each_selected(p, [&](Unit* u) { hand_out_weapon(w, u); });
 }
 void upgrade_unit(TradeOrder* o, Player* p) {
     WeaponShop* const s = thing_as<WeaponShop>(o->house);
     Warehouse* const w = s ? nullptr : thing_as<Warehouse>(o->house);
     Unit* const u = s || w ? thing_as<Unit>(o->unit) : nullptr;
     if (!u) return;
-    if (s) shop_upgrade(s, u, p);
-    else store_upgrade(w, u);
+    if (s) sell_weapon(s, u, p);
+    else hand_out_weapon(w, u);
 }
 
 namespace {

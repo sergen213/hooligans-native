@@ -13,7 +13,7 @@ protected:
     void SetUp() override {
         ASSERT_TRUE(guest::init_memory());
         for (uint32_t k = 0; k < kKindsOfGame; ++k)
-            for (uint32_t i = 0; i < 4; ++i) kinds_[k].settings[i] = {0x500000 + i, 0, 5, 1, i == 3 ? 0 : 50, 1, 1, 0};
+            for (uint32_t i = 0; i < 4; ++i) kinds_[k].settings[i] = {0x500000 + i, 5, 1000, 1, i == 3 ? 0 : 50, 1, 1, 0};
         for (const int player : {1, 2}) {
             auto* const p = guest::ptr<base::Image>(guest::alloc(sizeof(base::Image)));
             p->header = head();

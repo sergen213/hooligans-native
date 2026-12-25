@@ -6,7 +6,6 @@ namespace hgn::logic {
 namespace {
 constexpr uint8_t kNoDirection = 7;
 constexpr int32_t kRoom = 20;                     // of a container
-constexpr uint8_t kWithoutEnd = 255;
 
 void begin(GameObject* o, Table t) {
     o->table = table(t);
@@ -97,13 +96,16 @@ ShackInfo* make_shack_info() {
     ShackInfo* const s = allocate<ShackInfo>();
     construct(static_cast<ContainerInfo*>(s));
     s->table = table(Table::ShackInfo);
+    set_store_defaults(s);
+    return s;
+}
+void set_store_defaults(ShackInfo* s) {
     s->weapon_grade = 2;
     s->weapon_count = 6;
     s->guns = 1;
     s->molotovs = 5;
     s->ammo = 13;
     s->dope = 35;
-    return s;
 }
 
 void release_parts(ThingInfo* t) {                // the pointers stay behind, but for that of the action
@@ -144,7 +146,7 @@ uint8_t* PubInfo::waiting(UnitKind kind) {
 bool take_waiting(PubInfo* p, int32_t kind) {
     uint8_t* const n = p->waiting(UnitKind(kind));
     if (!n || *n == 0) return false;
-    if (*n != kWithoutEnd) --*n;
+    --*n;                                         // fault of the original: 255 should mean without end
     return true;
 }
 void add_waiting(PubInfo* p, int32_t kind) {

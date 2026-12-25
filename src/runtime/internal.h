@@ -63,4 +63,5 @@ void restore_heap(const HeapMark&);
 void watch_released_blocks(std::vector<Pages>*);                  // while set, collects every block given back to the heap
 bool is_released(addr block);
 uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args); // edx:eax; a float result stays on the x87 stack
+addr argument_place(size_t count);                                                // where thiscall64() would put that many arguments now
 } // namespace hgn::guest

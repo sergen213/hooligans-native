@@ -26,9 +26,9 @@ void make_info(Thing* t, int32_t move) {
 }
 void release(Thing* t) { base::destroy_object(t->info.get()); }
 
-bool begins_with(std::string_view name, std::string_view small_letters) {
-    const auto same = [](char a, char b) { return (a >= 'A' && a <= 'Z' ? char(a + 32) : a) == b; };
-    return name.size() >= small_letters.size() && std::equal(small_letters.begin(), small_letters.end(), name.begin(), [&](char b, char a) { return same(a, b); });
+bool begins_with(std::string_view name, std::string_view text) {
+    const auto small = [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; };
+    return name.size() >= text.size() && std::equal(text.begin(), text.end(), name.begin(), [&](char a, char b) { return small(a) == small(b); });
 }
 void after_loading(Thing* t) {
     ThingInfo& info = *t->info;
