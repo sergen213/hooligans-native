@@ -24,7 +24,7 @@ build=(/src/packaging/build-appimage.sh --build-dir /build --out /src/dist --max
 
 case $engine in
 podman | docker)
-    "$engine" build -t hooligans-native-build:noble "$root/packaging/container"
+    "$engine" build -t hooligans-native-build:noble -f "$root/packaging/container/Containerfile" "$root/packaging/container"
     user=(--user "$(id -u):$(id -g)")
     [[ $engine != podman ]] || user=(--userns=keep-id)
     interactive=()

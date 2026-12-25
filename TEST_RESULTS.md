@@ -38,7 +38,7 @@ All on the source code of the tag `v0.1.0`, 2026-12-25, headless, with the rewri
 | Renderer tests (9 groups, private window) | **Not stable.** In order: 8 of 9 (OpenGL without persistent buffers ran into the time limit); 3 of 4 repeated ones (OpenGL on X11 failed its vsync test); 9 of 9; 7 of 9 (both X11 groups failed: Vulkan could not create a device, `VkResult -3`, and the X connection broke). Other programs occupied the graphics card and the processor | → `ecaa750` | `build/leadq/rend*.txt`, session log |
 | Repository check | PASS | `90f4697` | `packaging/check_repository.py` |
 | Content gate on package directory and image; planted originals | PASS on image `3a84db5`; all planted files refused in an earlier test | `3a84db5`; planted → `90f6b1a` | `report-Packaging-final.md` |
-| GitHub workflows | UNVERIFIED: never run, only linted | | |
+| GitHub workflows | First run on 2026-12-25: the GCC job with all its tests PASS; Clang, sanitizer, script and AppImage jobs failed because of the workflows and tests themselves and were corrected after the release | `v0.1.0` | GitHub Actions |
 
 ## Import
 

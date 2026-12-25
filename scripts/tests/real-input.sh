@@ -14,7 +14,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 program=$(find "$build" -name hooligans-native -type f -perm -u+x | head -1)
 feeder=$(find "$build" -name hgn-fake-input -type f | head -1)
-[ -n "$program" ] && [ -n "$feeder" ] || { echo "real-input: hooligans-native or hgn-fake-input is missing in $build" >&2; exit 77; }
+if [ -z "$program" ] || [ -z "$feeder" ]; then echo "real-input: hooligans-native or hgn-fake-input is missing in $build" >&2; exit 77; fi
 "$program" --skip-launcher --game-dir "$game" --config-dir "$work/c" --data-dir "$work/d" --log-level debug --borderless \
     --renderer "${HGN_RENDERER:-auto}" "$@" 2>"$work/log" &
 pid=$!

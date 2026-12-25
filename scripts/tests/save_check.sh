@@ -23,7 +23,7 @@ save() { ls "$work/$1"/data/hooligans-native/saves/save/*.x13; }
 run original original save-exact && run native native save-exact
 # Bytes 42 to 51 are the time of saving: year, month, day, day of the week, hour, minute, second, millisecond.
 different=$(cmp -l "$(save original)" "$(save native)" | awk '$1 < 42 || $1 > 51' | wc -l)
-[ "$(stat -c %s "$(save original)")" = "$(stat -c %s "$(save native)")" ] && [ "$different" = 0 ] || { echo "FAIL the saves differ in $different bytes"; exit 1; }
+if [ "$(stat -c %s "$(save original)")" != "$(stat -c %s "$(save native)")" ] || [ "$different" != 0 ]; then echo "FAIL the saves differ in $different bytes"; exit 1; fi
 echo "PASS equal saves, $(stat -c %s "$(save native)") bytes"
 run native-loads-original native load original && run original-loads-native original load native
 for r in native-loads-original original-loads-native; do echo "$r: $(grep -oE 'frame [0-9]+ \|.*random [0-9]+' "$work/$r/log" | tail -1)"; done

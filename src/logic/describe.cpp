@@ -3,6 +3,7 @@
 #include "logic/characters.h"
 #include "logic/world.h"
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <format>
 
@@ -19,7 +20,9 @@ const char* text_of(const char* text) { return text ? text : "(null)"; }
 // The original's library rounds halves away from zero, ours to an even digit: 0.125 is 0.13 there and 0.12 here.
 template <int kDigits> std::string number(float v) {
     static constexpr long double kScale = kDigits == 2 ? 1e2L : kDigits == 3 ? 1e3L : 1e6L;
-    return std::isfinite(v) ? std::format("{:.{}f}", double(std::round(v * kScale) / kScale), kDigits) : std::format("{:.{}f}", v, kDigits);
+    char text[64];
+    std::snprintf(text, sizeof text, "%.*f", kDigits, std::isfinite(v) ? double(std::round(v * kScale) / kScale) : double(v));
+    return text;
 }
 void add(char* out, const std::string& text) { std::memcpy(out + std::strlen(out), text.c_str(), text.size() + 1); }
 std::string line(const char* what, const Plan& p) { return std::format("-{}->{} mot={}, p1={},p2={}\n", what, kPlanNames[p.action], number<6>(p.motivation), p.target, p.detail); }

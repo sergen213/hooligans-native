@@ -32,6 +32,9 @@ addr code(std::initializer_list<uint8_t> bytes) {
 class Compare : public testing::Test {
 protected:
     static void SetUpTestSuite() { init_memory(); init_thunks(); install_signal_handlers(); }
+#ifdef __SANITIZE_ADDRESS__ // the comparison copies pages in a signal handler with the thread pointer of the game, where the sanitizer cannot run
+    void SetUp() override { GTEST_SKIP() << "not with the address sanitizer"; }
+#endif
 };
 class Array : public Compare {};
 struct Counts { uint32_t compared, different; };

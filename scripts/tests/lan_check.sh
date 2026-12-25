@@ -31,6 +31,7 @@ for script in $scripts; do
     for pair in $pairs; do
         out=$work/$script-${pair/\//-} name=lan-$script
         [ "$script" = match ] && name=lan
+        # shellcheck disable=SC2016 # the inner shell expands them
         out=$out name=$name host=${pair%/*} guest=${pair#*/} unshare -Urn bash -c 'ip link set lo up; ip link add d0 type dummy; ip addr add 10.9.0.1/24 brd + dev d0; ip link set d0 up
             ip route add default dev d0; side host $host "$here/tests/saves/scripts/$name-host.txt" "$out/host" & side guest $guest "$here/tests/saves/scripts/$name-guest.txt" "$out/guest" & wait'
         why=
