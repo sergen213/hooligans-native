@@ -3,11 +3,13 @@
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
+#include <thread>
 using namespace hgn;
 using namespace hgn::guest;
 using port::Convention;
@@ -55,6 +57,38 @@ TEST_F(Compare, EqualFunctionsKeepTheStateOfOneCall) {
     EXPECT_EQ(ref<int>(object), 500500);
     EXPECT_EQ(c.compared, 1u);
     EXPECT_EQ(c.different, 0u);
+}
+// Another thread (network, sound) writes to memory of the game all the time. The comparison is void then, but it must not put contents of
+// one page into another one.
+uint32_t fill(uint8_t* self, uint32_t n) { std::memset(self, 0xaa, n); return 0; }
+TEST_F(Compare, AnotherThreadMayWriteAtAnyTime) {
+    constexpr uint32_t kPage = 4096, kPages = 48, kRounds = 4000;
+    const addr filled = alloc_pages(kPages * kPage), others = alloc_pages(kPages * kPage), object = alloc(64);
+    std::memset(ptr(filled), 0xaa, kPages * kPage);
+    // void fill(uint n), this = where: push edi; mov edi, ecx; mov ecx, [esp+8]; mov al, 0xaa; rep stosb; xor eax, eax; pop edi; ret 4
+    const addr filler = code({0x57, 0x89, 0xcf, 0x8b, 0x4c, 0x24, 0x08, 0xb0, 0xaa, 0xf3, 0xaa, 0x31, 0xc0, 0x5f, 0xc2, 0x04, 0x00});
+    setenv("HGN_PORT_SAMPLES", "1048576", 1);     // compares every call
+    const port::Binding b[] = {port::bind<&fill, Convention::Thiscall>(nullptr, filler, "fill")};
+    port::install(b, port::Mode::Check);
+    std::atomic<bool> stop{false};
+    std::thread writer([&] {
+        for (uint32_t n = 1; !stop; ++n) for (uint32_t i = 0; i < kPages; ++i) __atomic_store_n(ptr<uint32_t>(others + i * kPage), n, __ATOMIC_RELAXED);
+    });
+    uint32_t damaged = 0;
+    compare<&add>(adder(), [&](addr f) {
+        for (uint32_t round = 0; round < kRounds; ++round) {
+            thiscall(filler, filled, {kPages * kPage}); // its slots name these pages
+            thiscall(f, object, {1});             // now the other thread takes most of the slots
+            for (uint32_t i = 0; i < kPages; ++i) damaged += std::memcmp(ptr(filled + i * kPage), ptr(filled + i * kPage + 1), kPage - 1) != 0 || ref<uint8_t>(filled + i * kPage) != 0xaa;
+            if (damaged) std::memset(ptr(filled), 0xaa, kPages * kPage);
+        }
+    });
+    stop = true;
+    writer.join();
+    unsetenv("HGN_PORT_SAMPLES");
+    std::printf("damaged pages: %u in %u rounds\n", damaged, kRounds);
+    EXPECT_EQ(damaged, 0u);
+    EXPECT_EQ(ref<uint32_t>(object), kRounds);
 }
 template <auto Fn> void expect_caught() {
     const addr object = alloc(40000);

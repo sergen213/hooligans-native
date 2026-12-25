@@ -1,6 +1,7 @@
 #include "screens/plate_button.h"
 #include "screens/lists.h"
 #include "screens/pages.h"
+#include "screens/scroll.h"
 #include "screens/session.h"
 #include "screens/tables.h"
 #include "ui/buttons.h"
@@ -270,7 +271,7 @@ bool do_mouse_down_on_setting(ChangeButton* b, Input* input) {
 void change_setting(ChangeButton* b) {
     if (b->by) menu::change_setting(b->what, (b->repeats / 10 * 20 + 1) * b->by); // faster and faster
 }
-void scroll_list(ChangeButton* b) { port::Original<void(addr, int32_t)>{"hooligans", 0x421dc0, port::Convention::Thiscall}(addr(b->by), b->what); }
+void scroll_list(ChangeButton* b) { menu_scroll_bar::scroll_lines(guest::ptr<ScrollBar>(addr(b->by)), b->what); }
 void change_color(ChangeButton* b) {
     menu::take_player_names();
     menu::next_color(b->what, b->by);

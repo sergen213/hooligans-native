@@ -56,6 +56,7 @@ struct Pages { addr first, last; };
 std::vector<Pages> executable_pages();                           // given out by alloc_pages with execute permission
 constexpr addr arena_end() { return kArenaEnd; }
 void set_write_filter(bool (*)(uint64_t where));                 // asked first about every write fault, on any thread; true = go on. Must not use thread-local data
+void set_stop_filter(bool (*)(uint64_t where, uint64_t stack));   // asked first about int3; true = the instruction is back, run it again. The same rule
 void set_host_call_observer(void (*)(const char* name));         // sees every host call before it runs, and page allocations
 struct HeapMark { addr free[64 + 8 * 11], bump, bump_end; };     // what the heap keeps outside guest memory
 HeapMark mark_heap();

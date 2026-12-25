@@ -61,6 +61,8 @@ a name compared with capital and small letters as different, which gave cars of 
 pictures, which crashed missions 3 and 8; buttons that did not notice a new background. Therefore all recorded missions are played for every change, and
 `tools/port_audit.py` checks for all connected functions how many arguments the original removes and whether a caller reads a result that ours does not give.
 
+In network games one difference is open: when a guest runs in check mode, one received message leaves the badges of the teams unset with ours.
+
 ## Repeat it
 
 ```
@@ -68,7 +70,12 @@ scripts/tests/port_check.sh PROGRAM GAME_DIR victory EMPTY_FOLDER
 scripts/tests/save_check.sh PROGRAM GAME_DIR EMPTY_FOLDER
 scripts/tests/menu_check.sh PROGRAM GAME_DIR NEW_FOLDER
 tools/port_audit.py GAME_DIR EMPTY_FOLDER/report
+HGN_LEFTOVER=FILE HGN_LEFTOVER_LIST=INVENTORY.tsv scripts/tests/port_check.sh PROGRAM GAME_DIR victory NEW_FOLDER - native
 tools/port_inventory.py GAME_DIR LISTS_DIR --report EMPTY_FOLDER/report --markdown
 ```
+
+The last line overwrites all machine code of the original with stop instructions, except the jumps into ours, and lists each original function that
+runs all the same (both paths absolute). On 2026-12-25 these were 765 in seven missions, 571 of them functions of the game and the others the C library.
+The rewrite is complete when the list stays empty.
 
 `LISTS_DIR` holds a function list for each module, made with a disassembler from your own files.

@@ -14,6 +14,7 @@
 #include "match/bindings.h"
 #include "net/bindings.h"
 #include "opponents/bindings.h"
+#include "port/leftover.h"
 #include "port/port.h"
 #include "runtime/guest.h"
 #include "screens/bindings.h"
@@ -92,6 +93,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) 
     game::install_crash_guards();
     if (!original) base::reserve_texts();
     for (const auto table : {base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings()}) port::install(table, port::mode_from_environment());
+    port::watch_leftovers();
     if (!guest::start_main(*game, 0x100000, error)) return false;
     if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;

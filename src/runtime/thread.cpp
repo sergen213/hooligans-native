@@ -37,6 +37,7 @@ std::atomic<bool> g_exited{false}, g_crashed{false};
 std::atomic<uint32_t> g_exit_code{0};
 void (*g_crash_hook)(const char*) = nullptr;
 bool (*g_write_filter)(uint64_t) = nullptr;
+bool (*g_stop_filter)(uint64_t, uint64_t) = nullptr;
 void (*g_call_observer)(const char*) = nullptr;
 std::atomic<std::time_t> g_last_fault_time{0};
 
@@ -246,6 +247,10 @@ void install_signal_handlers() {
         struct sigaction sa{};
         sa.sa_sigaction = [](int s, siginfo_t* i, void* u) __attribute__((no_stack_protector, no_sanitize("address"))) {
             if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 2 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
+            if (auto& g = static_cast<ucontext_t*>(u)->uc_mcontext.gregs; s == SIGTRAP && g_stop_filter && g_stop_filter(uint64_t(g[REG_RIP]) - 1, uint64_t(g[REG_RSP]))) {
+                --g[REG_RIP];                     // the instruction is there again
+                return;
+            }
             const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
             stack_t ss;
             long rc;
@@ -316,6 +321,7 @@ Thread* current() { return t_thread; }
 void set_page_observer(void (*)(const char*)); // memory.cpp
 void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_page_observer(o); }
 void set_write_filter(bool (*f)(uint64_t)) { g_write_filter = f; }
+void set_stop_filter(bool (*f)(uint64_t, uint64_t)) { g_stop_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
 addr caller_address() { return t_thread && t_thread->host_rsp ? reinterpret_cast<const Regs*>(t_thread->host_rsp - 48)->eip : 0; }
 uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }

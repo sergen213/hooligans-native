@@ -8,6 +8,7 @@
 #include "game/viewport.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
+#include "port/leftover.h"
 #include "port/port.h"
 #include "runtime/guest.h"
 #include "version.h"
@@ -163,6 +164,7 @@ int main(int argc, char** argv) {
     guest::has_exited(&code);
     if (script.joinable()) script.join();
     if (port::report().different) result = 1;
+    port::write_leftovers();
     if (guest::crashed()) {
         // The report is written after the exit flag; give the faulting thread a moment.
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
