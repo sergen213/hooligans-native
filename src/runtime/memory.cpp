@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cerrno>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <sys/mman.h>
@@ -27,6 +28,19 @@ static_assert(std::size(HeapMark{}.free) == kClasses);
 std::vector<Pages> g_executable;
 void (*g_observer)(const char*) = nullptr;
 std::vector<Pages>* g_released = nullptr;
+// HGN_HEAP_FILL=ff: what a new block holds before the game writes to it, one byte in hexadecimal. The original reads some values it never
+// set; a comparison with ff (floats that are no numbers), 00 and 41 shows whether new code treats every leftover in the same way.
+const int g_fill = [] {
+    const char* const v = std::getenv("HGN_HEAP_FILL");
+    return v && *v ? int(std::strtoul(v, nullptr, 16) & 0xff) : -1;
+}();
+// HGN_HEAP_FREED=keep: blocks given back are never used again and stay as they are, so code that still reads them finds what it left there.
+// HGN_HEAP_FREED=dd does the same but fills them with that byte, so such code goes wrong every time.
+enum : int { kReuse = -2, kKeep = -1 };
+const int g_freed = [] {
+    const char* const v = std::getenv("HGN_HEAP_FREED");
+    return !v || !*v ? kReuse : std::strcmp(v, "keep") == 0 ? kKeep : int(std::strtoul(v, nullptr, 16) & 0xff);
+}();
 
 int class_of(uint32_t n) { // 16-byte steps to 1 KiB, then eight steps per power of two
     if (n <= 1024) return int((n + 15) / 16) - 1;
@@ -150,6 +164,7 @@ addr alloc(size_t bytes, bool zero) {
         header(a) = {n, uint32_t(c), kUsed, 0};
     }
     if (zero) std::memset(ptr(a), 0, n);
+    else if (g_fill >= 0) [[unlikely]] std::memset(ptr(a), g_fill, n);
     return a;
 }
 void free(addr a) {
@@ -160,6 +175,10 @@ void free(addr a) {
     std::lock_guard lock(g_mutex);
     if (g_released) [[unlikely]] g_released->push_back({a, a + class_size(int(h.cls))});
     h.magic = kFree;
+    if (g_freed != kReuse) [[unlikely]] {
+        if (g_freed >= 0) std::memset(ptr(a), g_freed, h.size);
+        return;
+    }
     h.next = g_free[h.cls];
     g_free[h.cls] = a;
 }
@@ -186,7 +205,7 @@ addr realloc(addr a, size_t bytes, bool zero) {
     if (h.magic != kUsed) return 0;
     const uint32_t old = h.size;
     if (h.cls != kLargeClass && bytes && bytes <= class_size(int(h.cls))) {
-        if (zero && bytes > old) std::memset(ptr<uint8_t>(a) + old, 0, bytes - old);
+        if (bytes > old && (zero || g_fill >= 0)) std::memset(ptr<uint8_t>(a) + old, zero ? 0 : g_fill, bytes - old);
         h.size = uint32_t(bytes);
         return a;
     }

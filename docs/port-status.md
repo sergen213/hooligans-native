@@ -44,6 +44,9 @@ the same step is equal to the save of the original in all 222,330 bytes except t
 Two matches between two programs on one computer stay equal on both sides (random number at steps 500 and 700): both with our network code and
 without the original file, and the original as host with our code as guest.
 
+Three menu pages (title, main menu, season) are equal to the original pixel by pixel, also with other contents of unused memory. Comparing
+functions cannot show this kind of fault: until 2026-12-24 the menu buttons had the wrong colour although no function differed.
+
 `src/logic`, the rules of the game, is in the repository but **not in use and not counted**: with it mission 4 ends differently, and the cause is
 not found yet. The triggers use its descriptions of the game's objects.
 
@@ -52,6 +55,7 @@ not found yet. The triggers use its descriptions of the game's objects.
 ```
 scripts/tests/port_check.sh PROGRAM GAME_DIR victory EMPTY_FOLDER
 scripts/tests/save_check.sh PROGRAM GAME_DIR EMPTY_FOLDER
+scripts/tests/menu_check.sh PROGRAM GAME_DIR NEW_FOLDER
 tools/port_inventory.py GAME_DIR LISTS_DIR --report EMPTY_FOLDER/report --markdown
 ```
 

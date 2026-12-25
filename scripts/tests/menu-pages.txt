@@ -1,0 +1,12 @@
+wait_page 11 120
+wait 2500
+shot title.png
+click 512 438
+wait_page 5 60
+wait 1500
+shot menu.png
+click 230 214
+wait_page 12 30
+wait 1500
+shot season.png
+quit

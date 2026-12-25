@@ -5,7 +5,8 @@
 #
 # SCRIPT is a name in tests/saves/scripts without ".txt"; PLAYER_FILE a Profiles file in which the mission is open (default: a new
 # player). MODE is check (default), native or original. The counts of each function are in WORK_DIR/report. Without a window, a graphics
-# card or sound. Exit status: 0 the script ended and no function differed.
+# card or sound. HGN_HEAP_FILL=ff, 00 or 41 fills new memory with that byte: compare with each, because the original reads values that it
+# never set. A mission then need not end as recorded, but no function may differ. Exit status: 0 the script ended and no function differed.
 set -u
 program=$(realpath "$1") game=$(realpath "$2") script=$3 work=$(realpath -m "$4") player=${5:--} mode=${6:-check}
 [ ! -e "$work/data" ] || { echo "port_check: $work already holds a player; choose an empty folder" >&2; exit 1; }
