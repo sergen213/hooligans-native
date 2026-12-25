@@ -25,6 +25,7 @@ wait 40000
 shot again.png
 click 558 301
 wait_mission 60
+wait 5000
 wait_frame 500 90
 state
 wait_frame 700 60

@@ -10,6 +10,20 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.1.0
+
+All on the source code of the tag `v0.1.0`, 2026-12-25, headless, with the rewritten functions in use:
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 | PASS, all end at the recorded step with the recorded random number |
+| Test suite without the renderer tests, GCC | 555 PASS, 1 SKIPPED (Turkish locale not installed), of 556 |
+| Mission 1, every rewritten function beside the original | PASS, 0 of 2,390 compared functions differ |
+| `save_check.sh`, `menu_check.sh`, `lan_check.sh` | PASS: equal saves, 9 equal pictures, 9 network runs |
+| Menus at 1280x800, 1920x1080 and 3440x1440 beside the original functions | PASS, equal pixel by pixel; missions differ only by water and moving figures |
+| Mission 9 in comparison mode | **FAIL**: one order to a group differs. Played normally it ends as recorded |
+| A real window, a real sound device, another graphics card | UNVERIFIED for this release |
+
 ## Builds and automated tests
 
 | Test | Result | Commit | Evidence |

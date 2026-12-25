@@ -264,6 +264,11 @@ constexpr port::Binding kTable[] = {
 
     // sounds
     at<&destruct_plain>(0x4236a0, "HGMenuAmbient::~HGMenuAmbient"),
+    // Jumps to destructors that need nothing more.
+    at<&destruct_plain>(0x425710, "HGMenuControl::~HGMenuControl"),
+    at<&destruct_plain>(0x4261d0, "XIIIPage::~XIIIPage"),
+    at<&destruct_plain>(0x4261e0, "XIIILabel::~XIIILabel"),
+    at<&destruct_plain>(0x430a70, "HGTutorialStep::~HGTutorialStep"),
     at<&sounds::construct>(0x423420, "HGMenuSound::HGMenuSound"),
     at<&sounds::destruct>(0x4234c0, "HGMenuSound::~HGMenuSound"),
     at<&sounds::on_populate>(0x423530, "HGMenuSound::on_populate"),

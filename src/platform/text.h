@@ -1,5 +1,6 @@
 #pragma once
 // Texts of the game are in code page 1252, everything else in this program is UTF-8.
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>

@@ -13,7 +13,7 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 run() { # NAME MODE SCRIPT [NAME of the run whose saves are used]
     local o=$work/$1
     mkdir -p "$o/config/hooligans-native" "$o/data/hooligans-native"
-    [ -z "${4:-}" ] || cp -r "$work/$4/data/hooligans-native/saves" "$o/data/hooligans-native/"
+    [ -z "${4:-}" ] || cp -R "$work/$4/data/hooligans-native/saves" "$o/data/hooligans-native/"
     printf '[gameplay]\nskip_intro=true\n' > "$o/config/hooligans-native/config.ini"
     HGN_PORT=$2 XDG_DATA_HOME=$o/data XDG_CONFIG_HOME=$o/config XDG_CACHE_HOME=$o/cache XDG_STATE_HOME=$o/state SDL_AUDIODRIVER=dummy \
         timeout 600 "$program" --skip-launcher --headless --resolution 800x600 --game-dir "$game" --script "$here/tests/saves/scripts/$3.txt" --output "$o" > "$o/log" 2>&1 ||

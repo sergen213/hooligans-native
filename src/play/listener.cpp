@@ -5,6 +5,7 @@
 #include "play/loading.h"
 #include "play/panels.h"
 #include "play/resources.h"
+#include "play/running.h"
 #include "play/shop_fronts.h"
 #include "play/sounds.h"
 #include <cstdlib>
@@ -153,7 +154,7 @@ void on_end(XIIINode*, int32_t player, bool won, int32_t) {
         game::open_page(true, 2, 49, won ? 13 : 14);
         return;
     }
-    auto* const m = static_cast<RunningMission*>(the_mission());
+    auto* const m = running::mission();
     m->has_ended = 1;
     m->won = won;
 }

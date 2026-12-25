@@ -4,6 +4,7 @@
 #include "play/listener.h"
 #include "play/loading.h"
 #include "play/panels.h"
+#include "play/running.h"
 #include "play/shop_fronts.h"
 #include "ui/media.h"
 #include <algorithm>
@@ -38,7 +39,6 @@ int32_t menu_page() { return menu_member<int32_t>(0xee); }
 XIIIGraphicNode* own_badge() { return guest::ref<Ptr<XIIIGraphicNode>>(menu_member<addr>(0x2e1) + 0x128).get(); }
 constexpr int32_t kMatchPage = 6, kMissionPage = 21;
 // ---- others
-constexpr port::Original<XIIILevel*(void*)> construct_running_mission{"hooligans", 0x406fb0, kThis};
 constexpr port::Original<XIIIObject*(void*)> construct_knowledge_listener{"hooligans", 0x478e00, kThis}, construct_task_listener{"hooligans", 0x478ac0, kThis};
 constexpr port::Original<uint32_t()> random_state{"hooligans", 0x459560, kC};
 constexpr port::Original<bool(uint32_t)> close_connection{"xiiiconnection", 0x10001760, kC};
@@ -201,7 +201,7 @@ bool start_mission(Game* g) {
 bool create_mission(Game* g) {
     if (engine()->level.get() == the_mission()) call(the_mission(), XIIILevel::kSetLeaveMode, XIIILevel::kDestroy);
     else if (the_mission()) destroy_object(the_mission());
-    XIIILevel* const m = make<XIIILevel>([](XIIILevel* l) { return construct_running_mission(l); }, sizeof(listener::RunningMission));
+    RunningMission* const m = make<RunningMission>([](RunningMission* l) { return running::construct(l); });
     variable<XIIILevel>(0x5460a8).value = guest::to_guest(m);
     engine()->append(m);
     call(engine(), XIIIEngine::kSelectLevel, m);

@@ -4,15 +4,6 @@
 #include "play/world.h"
 
 namespace hgn::play::listener {
-#pragma pack(push, 1)
-struct RunningMission : MissionLevel {            // HGGameLevel; the rest of it is not rewritten yet
-    uint8_t unknown[0x1c0];
-    int32_t has_ended;                            // a network match goes on for the others
-    bool won;
-    uint8_t last;
-};
-static_assert(offsetof(RunningMission, has_ended) == 0x27d && offsetof(RunningMission, won) == 0x281 && sizeof(RunningMission) == 0x283);
-#pragma pack(pop)
 XIIINode* construct(XIIINode*);
 void on_map(XIIINode*, logic::KnowledgeMap*);
 void on_thing(XIIINode*, ThingInfo*, const char* resource); // a new one

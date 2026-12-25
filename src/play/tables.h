@@ -11,5 +11,8 @@ inline constexpr addr kSpaceNode = 0x4bd01c, kSpaceBounds = 0x4bd0cc, kSpaceObje
     kResourceNode = 0x4ef834, kResourceList = 0x4ef954, kResourceSet = 0x4efa8c, kGraphicFile = 0x4efde4, kSoundFile = 0x4efecc, kSpeechNode = 0x4effdc, kComposite = 0x4f01bc,
     kEmoticon = 0x4f02cc, kAppearancePart = 0x4f0704, kShadow = 0x4f0b3c, kResourceMove = 0x4f0f84, kCleanPatch = 0x4f1114, kFightCrowd = 0x4f11cc, kChantNode = 0x4f1354, kTileGraphic = 0x4f14ec,
     kLayer = 0x4f1934, kSound2D = 0x4f1c3c, kBuilding = 0x4f1dec, kGore = 0x4f1ea4, kShopFronts = 0x4bd15c, kShopFront = 0x4bd28c, kListener = 0x4bd424, kListenerBase = 0x4bd54c, kGame = 0x4bd68c, kMissionFiles = 0x4bd6a4,
-    kFindHostsCommand = 0x4bd924;
+    kFindHostsCommand = 0x4bd924, kRunningMission = 0x4bda8c, kCheats = 0x4bdd4c, kBoxSelector = 0x4be35c, kMousePointer = 0x4be3f4, kPopupMenu = 0x4be82c, kTargetMark = 0x4bec64,
+    kShortcutPanel = 0x4bf09c, kMessageWindow = 0x4bf294, kEngine = 0x4bf6bc, kPushArrow = 0x4bf94c, kPopupIcon = 0x4bfd84, kShowPopup = 0x4c01bc, kMiniMap = 0x4c033c, kMiniMapPanel = 0x4c079c,
+    kPanel = 0x4c0994, kViewFrame = 0x4c0b8c, kPanelBack = 0x4c0fc4, kShortcut = 0x4c142c, kShortcutEnd = 0x4c1894, kChatBox = 0x4c1cec, kChatEdit = 0x4c1edc, kSpeechPage = 0x4c257c,
+    kExtensionPanel = 0x4c2ba4, kTimer = 0x4c2dc4, kWaitWindow = 0x4c33ec, kNoButton = 0x4c35dc, kYesButton = 0x4c3b24, kWaitBackground = 0x4c406c;
 } // namespace hgn::play::tables

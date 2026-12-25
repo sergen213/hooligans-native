@@ -25,7 +25,7 @@ export -f side
 mkdir -p "$work"
 printf 'wait_page 11 120\nwait 2500\nclick 512 438\nwait_page 5 60\nwait 1000\nquit\n' > "$work/player.txt"
 (side player original "$work/player.txt" "$work/player")
-[ "$(cat "$work/player/status")" = 0 ] && cp "$work/player/data/hooligans-native/saves/Profiles" "$work/Profiles" || { echo "FAIL: no player could be made, see $work/player/log"; exit 1; }
+if [ "$(cat "$work/player/status")" != 0 ] || ! cp "$work/player/data/hooligans-native/saves/Profiles" "$work/Profiles"; then echo "FAIL: no player could be made, see $work/player/log"; exit 1; fi
 failed=0
 for script in $scripts; do
     for pair in $pairs; do

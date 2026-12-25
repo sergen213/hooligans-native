@@ -7,11 +7,11 @@ State of 2026-12-25, computed by `tools/port_inventory.py`:
 
 | Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3914 | 559 | 3600 | 483 | 86.5 % | 2773 | 314 |
+| `Hooligans.exe` | 3915 | 559 | 3737 | 512 | 91.6 % | 2812 | 178 |
 | `Logix.dll` | 2319 | 337 | 2319 | 337 | 100.0 % | 1955 | 0 |
 | `XIIIGame.dll` | 443 | 117 | 443 | 117 | 100.0 % | 27 | 0 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6737** | **1021** | **6423** | **945** | **92.6 %** | **4755** | **314** |
+| **Together** | **6738** | **1021** | **6560** | **974** | **95.4 %** | **4794** | **178** |
 
 C library in the four files: 1299 functions, 245 KB; 546 replaced, or gone with a file that is no longer needed.
 

@@ -1,15 +1,22 @@
 // What the player sees of a mission: where the rewritten functions sit in the original program.
 #include "play/bindings.h"
+#include "logic/bindings.h"
 #include "play/arrays.h"
 #include "play/effects.h"
 #include "play/game.h"
 #include "play/listener.h"
 #include "play/loading.h"
+#include "play/panels.h"
+#include "play/popup.h"
 #include "play/resources.h"
+#include "play/running.h"
 #include "play/shop_fronts.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
+
+#include <string_view>
+#include <vector>
 
 namespace hgn::play {
 namespace {
@@ -17,6 +24,8 @@ using enum port::Convention;
 template <auto Function, port::Convention C = Thiscall> constexpr port::Binding at(addr place, const char* name) { return port::bind<Function, C>("hooligans", place, name); }
 
 // Functions of the original with other parameters than ours.
+SpaceBounds* construct_view_bounds(SpaceBounds* b, const Point* place, const Point* size) { return space::construct_bounds(b, *place, *size, tables::kSpaceBounds); }
+int32_t smallest_part_of_view(View*) { return guest::ref<int32_t>(kProgram.at(0x5320b8)); }
 SpaceNode* low_half(SpaceNode* n) { return n->create_half(SpaceNode::kLow); }
 SpaceNode* high_half(SpaceNode* n) { return n->create_half(SpaceNode::kHigh); }
 bool lies_in(SpaceBounds* o, SpaceBounds* n) { return n->contains(*o); }
@@ -444,7 +453,171 @@ constexpr port::Binding kTable[] = {
     at<&game::carry_out, Cdecl>(0x4059b0, "HGGame::carry_out"),
     at<&game::on_player_joined, Cdecl>(0x405ab0, "HGGame::on_player_joined"),
     at<&game::on_player_left, Cdecl>(0x405c80, "HGGame::on_player_left"),
+    // ---- the running mission, its panels and the mouse
+    at<&running::construct>(0x406fb0, "HGGameLevel::HGGameLevel"),
+    at<&running::set_lost_connection>(0x407050, "HGGameLevel::set_lost_connection"),
+    at<&running::on_populate>(0x407060, "HGGameLevel::on_populate"),
+    at<&running::on_free>(0x407b10, "HGGameLevel::on_free"),
+    at<&running::on_pause_audio>(0x407d20, "HGGameLevel::on_pause_audio"),
+    at<&running::do_select_frame>(0x407d50, "HGGameLevel::do_select_frame"),
+    at<&running::on_scrolled>(0x408250, "HGGameLevel::on_scrolled"),
+    at<&running::look_at>(0x408270, "HGGameLevel::look_at"),
+    at<&running::click_ground>(0x4082c0, "HGGameLevel::click_ground"),
+    at<&running::click_thing>(0x408450, "HGGameLevel::click_thing"),
+    at<&running::hover>(0x408a10, "HGGameLevel::hover"),
+    at<&running::enter_panel>(0x408c70, "HGGameLevel::enter_panel"),
+    at<&running::leave_panel>(0x408ca0, "HGGameLevel::leave_panel"),
+    at<&running::on_key>(0x408cf0, "HGGameLevel::on_key"),
+    at<&running::select_rectangle>(0x409340, "HGGameLevel::select_rectangle"),
+    at<&running::select_unit>(0x409510, "HGGameLevel::select_unit"),
+    at<&running::give_order>(0x409570, "HGGameLevel::give_order"),
+    at<&running::set_money>(0x409890, "HGGameLevel::set_money"),
+    at<&running::set_points>(0x4098c0, "HGGameLevel::set_points"),
+    at<&running::shows_shadows>(0x4098e0, "HGGameLevel::shows_shadows"),
+    at<&running::shows_gore>(0x4098f0, "HGGameLevel::shows_gore"),
+    at<&running::volume>(0x409900, "HGGameLevel::volume"),
+    at<&running::scroll_speed>(0x409910, "HGGameLevel::scroll_speed"),
+    at<&running::game_speed>(0x409920, "HGGameLevel::game_speed"),
+    at<&running::create_engine, Cdecl>(0x409980, "create_engine"),
+    at<&running::destroy_engine, Cdecl>(0x409a20, "destroy_hg_engine"),
+    at<&running::set_box>(0x419be0, "HGBSPSelector::set"),
+    at<&running::see>(0x419c10, "HGBSPSelector::see"),
+    at<&construct_view_port>(0x4079a0, "HGViewPort::HGViewPort"),
+    at<&destruct_view_port>(0x407a50, "HGViewPort::~HGViewPort"),
+    at<&construct_view_bounds>(0x407900, "XIIIBSPBounds::XIIIBSPBounds(place, size)"),
+    at<&smallest_part_of_view>(0x407af0, "HGView::get_smallest"),
+    at<&popup::on_populate_icon>(0x409a50, "HGPopupIcon::on_populate"),
+    at<&popup::light<PopupIcon>>(0x409ad0, "HGPopupIcon::on_mouse_enter"),
+    at<&popup::dim<PopupIcon>>(0x409af0, "HGPopupIcon::on_mouse_leave"),
+    at<&popup::on_populate>(0x409b30, "HGPopupMenu::on_populate"),
+    at<&popup::open>(0x409e80, "HGPopupMenu::open"),
+    at<&popup::hide>(0x40a280, "HGPopupMenu::hide"),
+    at<&popup::show>(0x40a2f0, "HGPopupMenu::show"),
+    at<&popup::cancel>(0x40a360, "HGPopupMenu::cancel"),
+    at<&popup::show_later>(0x40a3f0, "HGCommandShowPopup::execute"),
+    at<&popup::on_mouse_up>(0x40a400, "HGPopupMenu::on_mouse_up"),
+    at<&popup::on_populate_arrow>(0x40a660, "HGPushPopupArrow::on_populate"),
+    at<&popup::light<PushArrow>>(0x40a6f0, "HGPushPopupArrow::on_mouse_enter"),
+    at<&popup::dim<PushArrow>>(0x40a710, "HGPushPopupArrow::on_mouse_leave"),
+    at<&pointer::on_populate>(0x41aa70, "HGMouse::on_populate"),
+    at<&pointer::select>(0x41ade0, "HGMouse::select"),
+    at<&pointer::show_text>(0x41ae00, "HGMouse::show_text"),
+    at<&pointer::do_select_frame>(0x41ae60, "HGMouse::do_select_frame"),
+    at<&target_mark::on_populate>(0x41aec0, "HGTargetDesignator::on_populate"),
+    at<&target_mark::show>(0x41af40, "HGTargetDesignator::show"),
+    at<&panels::construct_minimap>(0x40a750, "HGMiniMap::construct_minimap"),
+    at<&panels::on_populate_minimap>(0x40a8b0, "HGMiniMap::on_populate_minimap"),
+    at<&panels::set_map>(0x40a950, "HGMiniMap::set_map"),
+    at<&panels::do_select_frame_minimap>(0x40aa80, "HGMiniMap::do_select_frame_minimap"),
+    at<&panels::remove_from_minimap>(0x40ab10, "HGMiniMap::remove_from_minimap"),
+    at<&panels::add_to_minimap>(0x40ad10, "HGMiniMap::add_to_minimap"),
+    at<&panels::on_free_minimap>(0x40af20, "HGMiniMap::on_free_minimap"),
+    at<&panels::on_click_minimap>(0x40afa0, "HGMiniMap::on_click_minimap"),
+    at<&panels::construct_minimap_panel>(0x40b110, "HGMiniMapPanel::construct_minimap_panel"),
+    at<&panels::on_populate_minimap_panel>(0x40b1c0, "HGMiniMapPanel::on_populate_minimap_panel"),
+    at<&panels::open_minimap>(0x40b500, "HGMiniMapPanel::open_minimap"),
+    at<&panels::close_minimap>(0x40b540, "HGMiniMapPanel::close_minimap"),
+    at<&panels::show_view>(0x40b580, "HGMiniMapPanel::show_view"),
+    at<&panels::show_money>(0x40b600, "HGMiniMapPanel::show_money"),
+    at<&panels::show_marks>(0x40b630, "HGMiniMapPanel::show_marks"),
+    at<&panels::hide_marks>(0x40b6a0, "HGMiniMapPanel::hide_marks"),
+    at<&panels::on_populate_view_frame>(0x40b6e0, "HGMiniMapPanel::on_populate_view_frame"),
+    at<&panels::set_view_frame>(0x40b740, "HGMiniMapPanel::set_view_frame"),
+    at<&panels::construct_shortcut>(0x40b810, "HGShortcut::construct_shortcut"),
+    at<&panels::on_populate_shortcut>(0x40b840, "HGShortcut::on_populate_shortcut"),
+    at<&panels::on_click_shortcut>(0x40b900, "HGShortcut::on_click_shortcut"),
+    at<&panels::do_select_frame_shortcut>(0x40b970, "HGShortcut::do_select_frame_shortcut"),
+    at<&panels::on_populate_shortcut_end>(0x40ba00, "HGShortcut::on_populate_shortcut_end"),
+    at<&panels::on_click_shortcut_end>(0x40ba30, "HGShortcut::on_click_shortcut_end"),
+    at<&panels::on_populate_shortcuts>(0x40ba90, "HGShortcut::on_populate_shortcuts"),
+    at<&panels::add_shortcut>(0x40bc40, "HGShortcut::add_shortcut"),
+    at<&panels::open_shortcuts>(0x40bd50, "HGShortcut::open_shortcuts"),
+    at<&panels::close_shortcuts>(0x40bd80, "HGShortcut::close_shortcuts"),
+    at<&panels::on_leave_back>(0x40b9d0, "HGPanel::on_leave_back"),
+    at<&panels::on_enter_back>(0x40ba60, "HGPanel::on_enter_back"),
+    at<&panels::set_closes>(0x4198f0, "HGPanel::set_closes"),
+    at<&panels::on_populate>(0x419900, "HGPanel::on_populate"),
+    at<&panels::close>(0x419950, "HGPanel::close"),
+    at<&panels::open>(0x4199f0, "HGPanel::open"),
+    at<&panels::on_populate_back>(0x419ae0, "HGPanel::on_populate_back"),
+    at<&panels::on_click_back>(0x419b10, "HGPanel::on_click_back"),
+    at<&panels::construct_chat>(0x40bdd0, "HGChatbox::construct_chat"),
+    at<&panels::on_populate_chat_edit>(0x40be00, "HGChatbox::on_populate_chat_edit"),
+    at<&panels::on_chat_key>(0x40be30, "HGChatbox::on_chat_key"),
+    at<&panels::insert_in_chat>(0x40be90, "HGChatbox::insert_in_chat"),
+    at<&panels::on_populate_chat>(0x40bed0, "HGChatbox::on_populate_chat"),
+    at<&panels::send_chat>(0x40c070, "HGChatbox::send_chat"),
+    at<&panels::add_chat>(0x40c120, "HGChatbox::add_chat"),
+    at<&panels::begin_chat>(0x40c4a0, "HGChatbox::begin_chat"),
+    at<&panels::show_speech_page>(0x40c4d0, "HGChatbox::show_speech_page"),
+    at<&panels::construct_extension>(0x40c620, "HGExtensionPanel::construct_extension"),
+    at<&panels::on_populate_extension>(0x40c710, "HGExtensionPanel::on_populate_extension"),
+    at<&panels::open_extension>(0x40caa0, "HGExtensionPanel::open_extension"),
+    at<&panels::close_extension>(0x40cac0, "HGExtensionPanel::close_extension"),
+    at<&panels::show_message>(0x40cae0, "HGExtensionPanel::show_message"),
+    at<&panels::open_chat>(0x40cb20, "HGExtensionPanel::open_chat"),
+    at<&panels::show_points>(0x40cb30, "HGExtensionPanel::show_points"),
+    at<&panels::show_value>(0x40cc00, "HGExtensionPanel::show_value"),
+    at<&panels::set_goals>(0x40ccd0, "HGExtensionPanel::set_goals"),
+    at<&panels::begin_mission>(0x40ccf0, "HGExtensionPanel::begin_mission"),
+    at<&panels::step>(0x40cd00, "HGExtensionPanel::step"),
+    at<&panels::show_speech>(0x40cfa0, "HGExtensionPanel::show_speech"),
+    at<&panels::look_at_speech>(0x40d000, "HGExtensionPanel::look_at_speech"),
+    at<&panels::on_click_speech>(0x40d140, "HGExtensionPanel::on_click_speech"),
+    at<&panels::construct_timer>(0x40d1b0, "HGTimer::construct_timer"),
+    at<&panels::on_populate_timer>(0x40d1d0, "HGTimer::on_populate_timer"),
+    at<&panels::set_timer>(0x40d270, "HGTimer::set_timer"),
+    at<&panels::hide_timer>(0x40d300, "HGTimer::hide_timer"),
+    at<&panels::step_timer>(0x40d310, "HGTimer::step_timer"),
+    at<&panels::do_select_frame_messages>(0x41a960, "HGMessageWindow::do_select_frame_messages"),
+    at<&panels::remove_message>(0x41a9e0, "HGMessageWindow::remove_message"),
+    at<&panels::construct_wait_window>(0x40d410, "HGPopupWindow::construct_wait_window"),
+    at<&panels::on_populate_wait_window>(0x40d430, "HGPopupWindow::on_populate_wait_window"),
+    at<&panels::begin_waiting>(0x40d790, "HGPopupWindow::begin_waiting"),
+    at<&panels::end_waiting>(0x40d7d0, "HGPopupWindow::end_waiting"),
+    at<&panels::pause>(0x40d810, "HGPopupWindow::pause"),
+    at<&panels::resume>(0x40d850, "HGPopupWindow::resume"),
+    at<&panels::ask>(0x40d890, "HGPopupWindow::ask"),
+    at<&panels::do_not_leave>(0x40d8f0, "HGPopupWindow::do_not_leave"),
+    at<&panels::leave>(0x40d970, "HGPopupWindow::leave"),
+    at<&panels::on_wait_window_key>(0x40d9e0, "HGPopupWindow::on_wait_window_key"),
+    at<&panels::on_yes>(0x40db00, "HGPopupWindow::on_yes"),
+    at<&panels::on_no>(0x40db10, "HGPopupWindow::on_no"),
+    at<&panels::construct_counters>(0x40db40, "TeamCounters::construct_counters"),
+    at<&panels::create_counters>(0x40db50, "TeamCounters::create_counters"),
+    at<&panels::show_counters>(0x40de10, "TeamCounters::show_counters"),
+    at<&panels::refresh_counters>(0x40de60, "TeamCounters::refresh_counters"),
 };
 } // namespace
-std::span<const port::Binding> bindings() { return kTable; }
+// The program calls the simulation through jumps, which lead to the functions of Logix.dll that src/logic replaces.
+struct Jump { addr from, to; };
+constexpr Jump kJumps[] = {
+    {0x433d20, 0x1005a2f0}, {0x433d26, 0x1005a1e0}, {0x433d2c, 0x1005a150}, {0x433d32, 0x1005a370}, {0x433d38, 0x1005a170},
+    {0x433d3e, 0x1005b690}, {0x433d44, 0x1005b470}, {0x433d4a, 0x1005e140}, {0x433d50, 0x1005a490}, {0x433d56, 0x1005aec0},
+    {0x433d5c, 0x1005aea0}, {0x433d62, 0x1005ae80}, {0x433d68, 0x1005b020}, {0x433d6e, 0x1005afc0}, {0x433d74, 0x1005b180},
+    {0x433d7a, 0x1005afa0}, {0x433d80, 0x1005b140}, {0x433d86, 0x1005b160}, {0x433d8c, 0x1005b1c0}, {0x433d92, 0x1005b110},
+    {0x433d98, 0x1005b420}, {0x433d9e, 0x1005b0f0}, {0x433da4, 0x1005b0a0}, {0x433daa, 0x1005b0d0}, {0x433db0, 0x1005b1a0},
+    {0x433db6, 0x1005b040}, {0x433dbc, 0x1005af60}, {0x433dc2, 0x1005b000}, {0x433dc8, 0x1005af80}, {0x433dce, 0x1005af40},
+    {0x433dd4, 0x1005af20}, {0x433dda, 0x1005d740}, {0x433de0, 0x1005b660}, {0x433de6, 0x1005b490}, {0x433dec, 0x1005b600},
+    {0x433df2, 0x1005dcd0}, {0x433df8, 0x1005db00}, {0x433dfe, 0x1005dd10}, {0x433e04, 0x1005db80}, {0x433e0a, 0x1005b1f0},
+    {0x433e10, 0x1005b2f0}, {0x433e16, 0x1005b210}, {0x433e1c, 0x1005b290}, {0x433e22, 0x1005da80}, {0x433e28, 0x1005dac0},
+    {0x433e2e, 0x1005b250}, {0x433e34, 0x1005d9c0}, {0x433e3a, 0x1005d9f0}, {0x433e40, 0x1005dba0}, {0x433e46, 0x1005b230},
+    {0x433e4c, 0x1005d7a0}, {0x433e52, 0x1005b2b0}, {0x433e58, 0x1005b2d0}, {0x433e5e, 0x1005b310}, {0x433e64, 0x1005b330},
+    {0x433e6a, 0x1005b270}, {0x433e70, 0x1005ada0}, {0x433e76, 0x1005ad50}, {0x433e7c, 0x1005dc70}, {0x433e82, 0x1005a400},
+    {0x433e88, 0x1005c560},
+};
+std::span<const port::Binding> bindings() {
+    static const std::vector<port::Binding> all = [] {
+        std::vector<port::Binding> v(std::begin(kTable), std::end(kTable));
+        for (const Jump& j : kJumps)
+            for (const port::Binding& b : logic::bindings()) if (b.at == j.to && b.module == std::string_view("logix")) {
+                v.push_back(b);
+                v.back().module = "hooligans";
+                v.back().at = j.from;
+                break;
+            }
+        return v;
+    }();
+    return all;
+}
 } // namespace hgn::play

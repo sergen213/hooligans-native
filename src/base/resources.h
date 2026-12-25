@@ -67,6 +67,7 @@ static_assert(sizeof(ThingResource) == 0x45);
 
 // ---- sequences that share the memory for their pixels ------------------------------------------------------
 struct CachedSequence : XIIINode {                // HGCachedSequence
+    static constexpr std::string_view kType = ".?AVHGCachedSequence@@";
     port::Ptr<XIIIList> source;
     int32_t users;                                // -1234 after the last one has gone
     port::Ptr<XIIIObject> owner;
@@ -121,6 +122,7 @@ static_assert(sizeof(FileResources) == 60);
 
 // ---- sprites -------------------------------------------------------------------------------------------------
 struct ColorMask : XIIIObject {                   // HGColorMask: which pixels of a picture get the colour of the player
+    static constexpr std::string_view kType = ".?AVHGColorMask@@";
     port::Ptr<uint8_t> runs;                      // lengths, in turns outside and inside; ends with two zeros
 
     void paint(uint32_t color, XIIIGraphicNode* graphic) const;
@@ -141,6 +143,7 @@ struct ScrollField : XIIISprite {                 // HGScroll: a border of the s
     int32_t direction;
     port::Ptr<XIIINode> frame_without_picture;
 
+    static inline bool is_used = true;            // a setting of ours
     void set_size(int32_t w, int32_t h);
 
     struct Own {

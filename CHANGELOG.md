@@ -1,8 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.1.0 – 2026-12-25
 
-There is no release yet. The project started on 2026-12-23 from the source code of
+First release. The project started on 2026-12-23 from the source code of
 [pizza2-native](https://github.com/sergen213/pizza2-native) (commit `a1599af`). What was tested is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
 - Runs the program of the USA disc without Wine: menus, films, missions, saves, CD music from imported tracks, network games.
@@ -30,6 +30,7 @@ There is no release yet. The project started on 2026-12-23 from the source code 
 - The rules of the game (men, fights, ways, police, shops) run completely as rewritten C++.
 - The computer opponents, the menus and most of what a mission shows run as rewritten C++ too.
 - Network games check every message of the other players.
+- Fixed: the option to switch off scrolling at the screen edge had stopped working with the rewritten functions.
 - Fixed: orange instead of white texts on the menu buttons, a fault since the first rewritten functions. The buttons of the original can miss
   a new background when it takes the place of the old one in memory; now they always notice it.
 - Fixed: a crash of the original, seen in mission 7, when the computer opponent wants to hand out vehicles and buildings and none is free.

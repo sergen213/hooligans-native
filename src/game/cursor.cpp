@@ -3,6 +3,7 @@
 #include "game/patch_set.h"
 #include "platform/pixels.h"
 #include "platform/pointer.h"
+#include "play/popup.h"
 #include <cmath>
 #include <mutex>
 #include <utility>
@@ -86,9 +87,7 @@ void enable_cursor(Call&) { if (ref<addr>(g_selected)) { g_node = 0; show(true);
 void disable_cursor(Call&) { show(false); }
 // Once per tick in a mission: the sprite has moved to the mouse. Take its picture and keep it from being drawn; the text
 // beside it is a sprite of its own and stays.
-void follow_mouse(Call& c) {
-    const addr sprite = c.r.ecx;
-    thiscall(g_follow_mouse, sprite);
+void take_mission_picture(addr sprite) {
     const addr node = ref<addr>(sprite + kNode), picture = node ? ref<addr>(node + kNodeData) : 0;
     ref<uint8_t>(sprite + kInvisible) = 1;
     if (!picture) return;
@@ -97,12 +96,17 @@ void follow_mouse(Call& c) {
                            -(ref<int>(node + kNodeY) + ref<int>(picture + kPictureY)));
     changed([&] { g_mission = std::move(p); });
 }
+void follow_mouse(Call& c) {                      // as long as the function of the original runs
+    thiscall(g_follow_mouse, c.r.ecx);
+    take_mission_picture(c.r.ecx);
+}
 } // namespace
 
 bool install_cursor(const Settings& s) {
     if (s.cursor != Cursor::Native) return true;
     if (g_installed) return true;
     g_original = guest::find_module("xiiigame") != nullptr;
+    play::pointer::moved = [](play::MousePointer* s) { take_mission_picture(to_guest(s)); };
     if (!g_original) {
         if (!apply("the pointer", {
                 {"hooligans", 0x41ae60, {0x83, 0xec, 0x08, 0x8d, 0x44, 0x24, 0x00, 0x56}, {}},

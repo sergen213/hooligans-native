@@ -103,6 +103,7 @@ struct XIIIMemoryStream : XIIIStream {
 static_assert(sizeof(XIIIMemoryStream) == 0x57);
 
 struct XIIIFileStream : XIIIStream {
+    static constexpr std::string_view kType = ".?AVXIIIFileStream@@";
     enum Slot : uint32_t { kSetHandle = kXIIIStreamSlots, kGetHandle, kSetFileMode, kSetOpenMode, kSetShareMode, kOpenCompound };
 
     addr handle;

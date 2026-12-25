@@ -16,7 +16,10 @@
 #include "play/game.h"
 #include "play/listener.h"
 #include "play/loading.h"
+#include "play/panels.h"
+#include "play/popup.h"
 #include "play/resources.h"
+#include "play/running.h"
 #include "play/shop_fronts.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
@@ -1097,7 +1100,7 @@ TEST_F(Play, LobbyOfAMatch) {
         run("HGGame::forget_players", g);
 
         auto* const listener = g->listener.get();
-        auto* const mission = room<listener::RunningMission>();
+        auto* const mission = room<RunningMission>();
         guest::ref<addr>(0x5460a8) = guest::to_guest(mission);
         g->own_number = 2;
         for (const int32_t player : {1, 2}) for (const bool won : {true, false}) run("HGEventListener::on_end", listener, player, won, 0);

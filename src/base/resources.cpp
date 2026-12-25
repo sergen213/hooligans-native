@@ -316,7 +316,10 @@ void ScrollField::set_size(int32_t w, int32_t h) { port::virtual_call<void>(gues
 namespace {
 void tell_mission_table(uint32_t slot, int32_t direction) { port::virtual_call<void>(guest::ptr(guest::ref<addr>(kProgram.at(kMissionTable))), slot, direction); }
 } // namespace
-bool ScrollField::Own::on_mouse_enter(ScrollField* field, addr) { tell_mission_table(159, field->direction); return false; }
+bool ScrollField::Own::on_mouse_enter(ScrollField* field, addr) {
+    if (is_used) tell_mission_table(159, field->direction);
+    return false;
+}
 bool ScrollField::Own::on_mouse_leave(ScrollField* field, addr) { tell_mission_table(160, field->direction); return false; }
 
 // ---- making them ---------------------------------------------------------------------------------------

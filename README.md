@@ -3,9 +3,9 @@
 *Hooligans: Storm Over Europe* (2002) on 64-bit Linux, for owners of the game, without Wine or Proton.
 
 **This is not a finished native port yet: the original Windows program still runs inside ours.** Its Windows functions are replaced by native
-ones, and the game itself is being rewritten in C++, function by function. [docs/port-status.md](docs/port-status.md) says how far that is.
+ones, and the game itself is being rewritten in C++, function by function; more than 95 % of its code is replaced. [docs/port-status.md](docs/port-status.md) says how far that is.
 
-**Status: early test version, no release yet.** You can import the disc, start the game, play missions, save and load. Missions 1 to 9
+**Status: early version, first release 0.1.0.** You can import the disc, start the game, play missions, save and load. Missions 1 to 9
 and 11 were won in tests, not all by the same player; mission 10 starts and runs, but nobody has completed it here. There was one short session on a real desktop, and nobody
 has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
 used. A test in a window failed after 65 minutes when the graphics driver crashed, so save often. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
@@ -19,9 +19,19 @@ used. A test in a window failed after 65 minutes when the graphics driver crashe
 
 **No game files are included, and none can be downloaded here.**
 
+## Install
+
+Download the AppImage from the [releases](https://github.com/sergen213/hooligans-native/releases), make it executable and start it:
+
+```sh
+chmod +x hooligans-native-linux-x86_64-0.1.0.AppImage
+./hooligans-native-linux-x86_64-0.1.0.AppImage
+```
+
+It needs glibc 2.38 or newer and the C++ runtime of GCC 14, for example Ubuntu 24.04 or a current Arch or Fedora.
+
 ## Build and start
 
-There is no download yet. Build the programs:
 
 ```sh
 scripts/install-deps.sh

@@ -21,11 +21,11 @@ play() { # NAME MODE
 }
 compare() { # NAME
     for page in title menu season; do
-        cmp -s "$work/original/$page.png" "$work/$1/$page.png" && echo "PASS $1 $page" || { echo "FAIL $1 $page"; failed=1; }
+        if cmp -s "$work/original/$page.png" "$work/$1/$page.png"; then echo "PASS $1 $page"; else echo "FAIL $1 $page"; failed=1; fi
     done
 }
 play original original
 play native native; compare native
-HGN_HEAP_FREED=dd play freed native; compare freed
+HGN_HEAP_FREED='dd' play freed native; compare freed
 HGN_HEAP_FILL=ff play filled native; compare filled
 exit $failed
