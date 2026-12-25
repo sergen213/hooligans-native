@@ -28,6 +28,8 @@ struct Sector : GameObject {                          // HLSector
 
     SectorBorder* border(int32_t i) const;
     void connect(int32_t number, SectorBorder*);  // replaces the number
+    void add_thing(int32_t number);
+    void remove_thing(int32_t number);
 };
 static_assert(sizeof(SectorBorder) == 0x1d && sizeof(Sector) == 0x2a);
 struct SectorPath : GameObject { uint32_t reserved_8, reserved_c; };                  // HLSectorPath, never used
@@ -107,10 +109,10 @@ struct Police : Unit { float threat; int32_t worst_unit; float worst_value; int3
     bool is_riot_squad() { return port::virtual_call<bool>(this, 155); }
 };
 struct Rat : HardCore {};                                                                 // HLUnitRat and so on
-struct Raver : HardCore { int32_t reserved_f9, reserved_fd; };
-struct Bulch : HardCore { int32_t reserved_f9, reserved_fd; };
-struct Chick : HardCore { int32_t clothes, reserved_fd, reserved_101; };
-struct Hooligan : HardCore { bool reserved_f9; };
+struct Raver : HardCore { int32_t rave_steps, raver; };                                   // since he heard of the rave of another raver
+struct Bulch : HardCore { int32_t baricade_x, baricade_y; };                              // where he stands to push it, 10000 = not known yet
+struct Chick : HardCore { int32_t clothes, flirts, most_flirts; };
+struct Hooligan : HardCore { bool thrown; };
 struct Suit : HardCore {                          // HLUnitSuit
     int32_t hangout;                              // number of the building
     uint8_t job;                                  // 0 = none yet, 1 bomb laid, 2 safe opened
@@ -118,7 +120,7 @@ struct Suit : HardCore {                          // HLUnitSuit
 
     void begin_job();                             // healthy, with one bomb
 };
-struct ShopOwner : Unit { int32_t shop, reserved_f1; Numbers attackers; };                // HLUnitShopOwner
+struct ShopOwner : Unit { int32_t shop, watch_time; Numbers attackers; };                // HLUnitShopOwner
 static_assert(offsetof(Police, crimes) == 0xf9 && sizeof(Police) == 0x119 && sizeof(ShopOwner) == 0x111 && offsetof(Suit, job) == 0xfd && offsetof(Suit, employer) == 0xfe);
 
 struct CountedPlan : Plan { int32_t steps; };     // plans that end after a time, or take part of the way at once

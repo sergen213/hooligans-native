@@ -45,7 +45,7 @@ std::string_view next_block(int32_t player) {
 void set_badge(int32_t player, base::Image* i) { variables().badges[player] = {guest::to_guest(i)}; }
 void drop_badge(int32_t player) {
     if (base::Image* const old = variables().badges[player].get()) old->delete_this();
-    set_badge(player, nullptr);                   // the original keeps the address and deletes it again in the next match
+    set_badge(player, nullptr);                   // the original keeps the address; see src/game/crash_guards.cpp
 }
 base::Image* own_badge() {
     const program::GraphicSource* const from = variables().menu->badge->picture.get();

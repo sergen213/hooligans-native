@@ -31,5 +31,8 @@ void take_over_cells(Map*, KnowledgeMap*);        // the other cells keep their 
 
 // Things of a list, sorted by x and y.
 void place(ThingSector*, Thing*, int32_t x, int32_t y);
+void things_within(const ThingSector*, int32_t x, int32_t y, int32_t range, int32_t, Numbers*); // adds the living ones
+void things_around(const ThingSector*, Thing*, int32_t range, int32_t, Numbers*);
+Unit* nearest_unit(const ThingSector*, int32_t x, int32_t y);
 bool move_in_sector(ThingSector*, Thing*, int32_t x, int32_t y); // false when another thing is there
 } // namespace hgn::logic

@@ -92,6 +92,14 @@ struct MemoryStream {
 };
 Logic* load_level(int number);                    // with a listener that writes down what it hears
 void compute(int steps);
+void forget_lost_things();
+void add_missing_players();
+
+struct Place { int32_t x, y; };
+Place free_place();                               // most of the time with room around it
+ThingInfo* spawn(const char* name, int32_t x, int32_t y, uint32_t direction, int32_t owner);
+Thing* thing_of(const ThingInfo*);
+std::string text_of(Thing*);                      // what the developers saw
 
 struct Things {
     std::vector<Thing*> all;

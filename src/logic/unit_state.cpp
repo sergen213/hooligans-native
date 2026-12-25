@@ -1,4 +1,5 @@
 // How a unit feels: health, consciousness, fear, beer and dope. All values are between 0 and 1 if not said otherwise.
+#include "logic/characters.h"
 #include "logic/info.h"
 #include "logic/things.h"
 #include "logic/world.h"
@@ -259,20 +260,8 @@ void release(Unit* u) {
     release(static_cast<Thing*>(u));
 }
 void after_loading_mission(Unit* u) {
-    UnitInfo& i = u->unit();
     u->goal_x = u->goal_y = 0;
     u->frustration = 0;
-    i.loyalty = 1.1f;                             // more than any order needs
-    switch (UnitKind(i.picture)) {
-    case UnitKind::Rat: i.armour = 0; break;
-    case UnitKind::Raver: i.armour = 0.05f; break;
-    case UnitKind::Police: i.armour = 0.3f; break;
-    case UnitKind::RiotSquad: i.armour = 0.35f; break;
-    case UnitKind::Biker: i.armour = 0.15f; break;
-    case UnitKind::Bulch: i.armour = 0.25f; break;
-    case UnitKind::Leader: i.armour = 0.2f; break;
-    case UnitKind::Hooligan: i.armour = 0.1f; break;
-    default: break;
-    }
+    set_loyalty_and_armour(u);
 }
 } // namespace hgn::logic

@@ -76,6 +76,7 @@ ThingResource* use(ResourceSet* s, const char* name) {
     return guest::ptr<ThingResource>(node->data);
 }
 void stop_using(ResourceSet* s, ThingResource* r) {
+    if (!s->things) return;
     for (XIIINode* node = s->things->first.get(); node; node = node->next.get())
         if (node->data == guest::to_guest(r)) return stop_using_node(s, static_cast<ResourceNode*>(node));
 }

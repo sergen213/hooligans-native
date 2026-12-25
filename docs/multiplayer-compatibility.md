@@ -41,6 +41,9 @@ Weak points of the DLL:
   messages.
 * A close with an error number is only logged, the connection is not removed (0x10001020). After a crash of one computer
   the others can wait for ever.
+* The EXE keeps the addresses of the badges after it has deleted them (0x406743, 0x406de8). A second `7 1` or `6 1` on the same
+  connection deletes one again (0x40683b), a second `7 2` writes into freed memory. The normal order of messages never does this, because
+  every new exchange clears the addresses first (0x405455). The port clears them at once.
 * While a message is incomplete the EXE reads in a loop without a pause (0x472130 and similar places).
 
 ## 3. Messages on the TCP connection
@@ -112,7 +115,7 @@ Nothing of this is written; the Classic profile must keep the original's behavio
 
 ## 6. Results
 
-Scripts: `tests/saves/scripts/lan-host.txt` and `lan-guest.txt`.
+Scripts: `tests/saves/scripts/lan-*.txt`; `scripts/tests/lan_check.sh` runs them.
 
 | Check | Result |
 |---|---|

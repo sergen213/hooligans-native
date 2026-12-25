@@ -259,7 +259,7 @@ TEST_F(Messages, GuestEndsAnOrderWithAnImpossibleLength) {
     }
 }
 TEST_F(Messages, AnOldHostCannotDisturbTheNextGame) { // the original takes the exchange of a mission for that of the match
-    as_guest([this](const Peer& host) {
+    as_guest([](const Peer& host) {
         hang_up();
         end_exchange();
         start_game(callbacks_);                   // a mission

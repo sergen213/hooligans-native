@@ -16,6 +16,8 @@ std::span<const port::Binding> record_bindings();
 std::span<const port::Binding> unit_bindings();
 std::span<const port::Binding> way_bindings();
 std::span<const port::Binding> object_bindings();
+std::span<const port::Binding> character_bindings();
+std::span<const port::Binding> saving_bindings();
 namespace {
 
 // ---- small functions that only read or write one member -------------------------------------------------
@@ -328,7 +330,8 @@ std::span<const port::Binding> bindings() {
     static const std::vector<port::Binding> all = [] {
         std::vector<port::Binding> v;
         for (const std::span<const port::Binding> part : {std::span<const port::Binding>(kInfo), std::span<const port::Binding>(kWeapons), std::span<const port::Binding>(kPlayers),
-                 std::span<const port::Binding>(kWorld), std::span<const port::Binding>(kCombat), std::span<const port::Binding>(kOrders), std::span<const port::Binding>(kPlans), std::span<const port::Binding>(kInterface), std::span<const port::Binding>(kPlanning), unit_bindings(), way_bindings(), record_bindings(), object_bindings()})
+                 std::span<const port::Binding>(kWorld), std::span<const port::Binding>(kCombat), std::span<const port::Binding>(kOrders), std::span<const port::Binding>(kPlans), std::span<const port::Binding>(kInterface), std::span<const port::Binding>(kPlanning), unit_bindings(), way_bindings(), record_bindings(), object_bindings(),
+                 character_bindings(), saving_bindings()})
             v.insert(v.end(), part.begin(), part.end());
         return v;
     }();

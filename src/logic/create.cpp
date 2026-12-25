@@ -197,7 +197,7 @@ template <> Unit* construct_thing(Unit* u) {
 }
 template <> Supporter* construct_thing(Supporter* u) {
     construct_thing<Unit>(u);
-    u->last_thrower = u->follow_leader = u->reserved_f5 = 0;
+    u->last_thrower = u->follow_leader = u->chick = 0;
     return finish(u, Table::Supporter, Table::SupporterBrain);
 }
 template <> HardCore* construct_thing(HardCore* u) {
@@ -215,7 +215,7 @@ template <> Leader* construct_thing(Leader* u) {
 }
 template <> Raver* construct_thing(Raver* u) {
     construct_thing<HardCore>(u);
-    u->reserved_f9 = u->reserved_fd = 0;
+    u->rave_steps = u->raver = 0;
     return finish(u, Table::Raver, Table::RaverBrain);
 }
 template <> Biker* construct_thing(Biker* u) {
@@ -226,18 +226,18 @@ template <> Biker* construct_thing(Biker* u) {
 }
 template <> Bulch* construct_thing(Bulch* u) {
     construct_thing<HardCore>(u);
-    u->reserved_f9 = u->reserved_fd = 10000;
+    u->baricade_x = u->baricade_y = 10000;
     return finish(u, Table::Bulch, Table::BulchBrain);
 }
 template <> Chick* construct_thing(Chick* u) {
     construct_thing<HardCore>(u);
-    u->clothes = u->reserved_fd = 0;
-    u->reserved_101 = 8;
+    u->clothes = u->flirts = 0;
+    u->most_flirts = 8;
     return finish(u, Table::Chick, Table::ChickBrain);
 }
 template <> Hooligan* construct_thing(Hooligan* u) {
     construct_thing<HardCore>(u);
-    u->reserved_f9 = false;
+    u->thrown = false;
     return finish(u, Table::Hooligan, Table::HooliganBrain);
 }
 template <> Suit* construct_thing(Suit* u) {
@@ -262,7 +262,7 @@ template <> RiotOfficer* construct_thing(RiotOfficer* u) {
 template <> ShopOwner* construct_thing(ShopOwner* u) {
     construct_thing<Unit>(u);
     initialize(u->attackers);
-    u->shop = u->reserved_f1 = 0;
+    u->shop = u->watch_time = 0;
     return finish(u, Table::ShopOwner, Table::ShopOwnerBrain);
 }
 template <> InnocentDriver* construct_thing(InnocentDriver* u) {

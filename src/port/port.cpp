@@ -194,7 +194,9 @@ addr place(const char* module, addr at) {
     if (!module) return at;
     if (const auto* const functions = provided(module)) {
         const auto it = functions->find(at);
-        return it == functions->end() ? 0 : it->second;
+        if (it != functions->end()) return it->second;
+        log::error(log::Cat::Compat, "{} is gone, and nothing of ours takes the place of {:#x}", module, at);
+        return 0;
     }
     const Module* const m = find_module(module);
     return m ? m->base + (at - m->preferred) : 0;
@@ -212,8 +214,8 @@ void install(std::span<const Binding> table, Mode mode) {
     const std::string list = only ? "," + std::string(only) + "," : "";
     for (const Binding& b : table) {
         if (only && !b.library && list.find("," + std::string(b.name) + ",") == std::string::npos) continue; // both sides need the same library
-        const addr where = place(b.module, b.at);
         if (provided(b.module)) continue;         // inner functions of a module that is gone
+        const addr where = place(b.module, b.at);
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
         if (g_bound.contains(where)) { log::error(log::Cat::Compat, "{}: {:#x} is bound twice", b.name, b.at); continue; }
         if (changed(where)) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }

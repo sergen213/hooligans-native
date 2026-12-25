@@ -256,6 +256,7 @@ TEST_F(LogicTest, Members) {
             uint8_t* const whole = reinterpret_cast<uint8_t*>(o) - (driver ? sizeof(DriverPart) : 0);
             for (const std::string& name : names_with(std::string(k.type) + "::save_")) {
                 if (!name.starts_with(k.type) || name == "Thing::save_info" || name == "Unit::save_move") continue; // whole objects, see below
+                if (name == "ThingInfo::save_action") static_cast<ThingInfo*>(o)->action = Things(l).all[0]->info->action; // a thing in the game always does something
                 MemoryStream s({}, 4096);
                 for (int i = 0; i < 2; ++i) run(name, whole, s.stream);
                 s.stream->seek(0);

@@ -2,8 +2,11 @@
 #include "play/bindings.h"
 #include "play/arrays.h"
 #include "play/effects.h"
+#include "play/game.h"
+#include "play/listener.h"
 #include "play/loading.h"
 #include "play/resources.h"
+#include "play/shop_fronts.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
@@ -375,6 +378,72 @@ constexpr port::Binding kTable[] = {
     at<&resources::part>(0x4411b0, "HGResourceMove::part"),
     at<&resources::copy_colored>(0x4411d0, "HGResourceMove::copy_colored"),
     at<&resources::copy_transparent>(0x441360, "HGResourceMove::copy_transparent"),
+    // ---- painted pubs, the listener of the simulation, the game
+    at<&shop_fronts::construct>(0x401a80, "HGPubMarkers::HGPubMarkers"),
+    at<&shop_fronts::blend, Cdecl>(0x401940, "HGPubMarkers::blend"),
+    at<&shop_fronts::set_badge>(0x401ac0, "HGPubMarkers::set_badge"),
+    at<&shop_fronts::add>(0x401ad0, "HGPubMarkers::add"),
+    at<&shop_fronts::remove>(0x401c90, "HGPubMarkers::remove"),
+    at<&shop_fronts::paint, Stdcall>(0x401e80, "HGPubMarkers::paint"),
+    at<&shop_fronts::make_signs>(0x4020d0, "HGPubMarkers::make_signs"),
+    at<&shop_fronts::make_sign, Stdcall>(0x402120, "HGPubMarkers::make_sign"),
+    at<&shop_fronts::clear>(0x4023e0, "HGPubMarkers::clear"),
+    at<&game::on_populate>(0x402580, "HGEngine::on_populate"),
+    at<&game::on_free>(0x402670, "HGEngine::on_free"),
+    at<&listener::construct>(0x4026b0, "HGEventListener::HGEventListener"),
+    at<&listener::on_map>(0x402770, "HGEventListener::on_map"),
+    at<&listener::on_thing>(0x4027f0, "HGEventListener::on_thing"),
+    at<&listener::on_action>(0x4029d0, "HGEventListener::on_action"),
+    at<&listener::on_enter>(0x402bf0, "HGEventListener::on_enter"),
+    at<&listener::on_exit>(0x402d90, "HGEventListener::on_exit"),
+    at<&listener::on_speech>(0x402ed0, "HGEventListener::on_speech"),
+    at<&listener::on_selection>(0x403090, "HGEventListener::on_selection"),
+    at<&listener::on_blood>(0x403260, "HGEventListener::on_blood"),
+    at<&listener::on_effect>(0x403300, "HGEventListener::on_effect"),
+    at<&listener::on_value>(0x4033a0, "HGEventListener::on_value"),
+    at<&listener::on_throw>(0x4034c0, "HGEventListener::on_throw"),
+    at<&listener::on_end>(0x403560, "HGEventListener::on_end"),
+    at<&listener::on_goals>(0x403650, "HGEventListener::on_goals"),
+    at<&listener::on_script>(0x4036e0, "HGEventListener::on_script"),
+    at<&game::construct>(0x403770, "HGGame::construct"),
+    at<&game::destruct>(0x4038b0, "HGGame::~HGGame"),
+    at<&game::forget_players>(0x4038f0, "HGGame::forget_players"),
+    at<&game::begin>(0x403970, "HGGame::begin"),
+    at<&game::load_level>(0x403a40, "HGGame::load_level"),
+    at<&game::start_mission>(0x403ae0, "HGGame::start_mission"),
+    at<&game::create_mission>(0x403d30, "HGGame::create_mission"),
+    at<&game::end_mission, Cdecl>(0x403e20, "HGGame::end_mission"),
+    at<&game::end>(0x403f00, "HGGame::end"),
+    at<&game::quit>(0x403fc0, "HGGame::quit"),
+    at<&game::save>(0x404090, "HGGame::save"),
+    at<&game::load>(0x404820, "HGGame::load"),
+    at<&game::open_page, Stdcall>(0x404cd0, "HGGame::open_page"),
+    at<&game::give_order, Stdcall>(0x404dd0, "HGGame::give_order"),
+    at<&game::play_alone>(0x404df0, "HGGame::play_alone"),
+    at<&game::end_alone>(0x404e40, "HGGame::end_alone"),
+    at<&game::host>(0x404e50, "HGGame::host"),
+    at<&game::close>(0x405000, "HGGame::close"),
+    at<&game::rename>(0x405020, "HGGame::rename"),
+    at<&game::browse>(0x405060, "HGGame::browse"),
+    at<&game::leave>(0x4051a0, "HGGame::leave"),
+    at<&game::choose_badges>(0x405230, "HGGame::choose_badges"),
+    at<&game::pause_for_all>(0x4052a0, "HGGame::pause_for_all"),
+    at<&game::greet>(0x405300, "HGGame::greet"),
+    at<&game::tell_level>(0x4053b0, "HGGame::tell_level"),
+    at<&game::run_match>(0x405420, "HGGame::run_match"),
+    at<&game::tell_name>(0x405510, "HGGame::tell_name"),
+    at<&game::take_place>(0x4055c0, "HGGame::take_place"),
+    at<&game::free_place>(0x405610, "HGGame::free_place"),
+    at<&game::number_of_place>(0x405700, "HGGame::number_of_place"),
+    at<&game::search_network>(0x405710, "HGGame::search_network"),
+    at<&game::on_search_ends>(0x4057f0, "HGGame::on_search_ends"),
+    at<&game::search_address>(0x405820, "HGGame::search_address"),
+    at<&game::ask_address>(0x405930, "HGGame::ask_address"),
+    at<&game::join>(0x405980, "HGGame::join"),
+    at<&game::load_running_level, Cdecl>(0x4059a0, "HGGame::load_running_level"),
+    at<&game::carry_out, Cdecl>(0x4059b0, "HGGame::carry_out"),
+    at<&game::on_player_joined, Cdecl>(0x405ab0, "HGGame::on_player_joined"),
+    at<&game::on_player_left, Cdecl>(0x405c80, "HGGame::on_player_left"),
 };
 } // namespace
 std::span<const port::Binding> bindings() { return kTable; }

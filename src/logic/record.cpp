@@ -11,12 +11,12 @@ void write_label(base::XIIIStream* s, std::string_view label) {
     s->write_text(*text);
     text->clear();
 }
-bool read_label(base::XIIIStream* s, std::string_view label) {
+bool read_label(base::XIIIStream* s, std::string_view label, uint32_t longest) {
     constexpr uint32_t kLength = 4;               // bytes in front of a text
     struct Buffer { char text[256]; };
     const port::Temporary<Buffer> buffer;
     const int32_t start = s->tell();
-    s->read_chars(buffer->text, 15);
+    s->read_chars(buffer->text, longest);
     const bool found = std::memcmp(buffer->text + kLength, label.data(), label.size()) == 0;
     s->seek(start + (found ? int32_t(kLength + label.size()) : 0));
     return found;

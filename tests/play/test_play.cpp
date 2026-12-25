@@ -6,11 +6,18 @@
 #include "logic/classes.h"
 #include "logic/info.h"
 #include "logic/units.h"
+#include "match/bindings.h"
+#include "match/session.h"
+#include "net/bindings.h"
+#include "platform/events.h"
 #include "play/arrays.h"
 #include "play/bindings.h"
 #include "play/effects.h"
+#include "play/game.h"
+#include "play/listener.h"
 #include "play/loading.h"
 #include "play/resources.h"
+#include "play/shop_fronts.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
@@ -22,6 +29,8 @@
 #include "ui/media.h"
 #include "ui/selector.h"
 #include "win32/host.h"
+#include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <functional>
 #include <gtest/gtest.h>
@@ -410,15 +419,16 @@ protected:
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;
+        net::provide_exports(&hgn::platform::post_task);
         win32::install(options, g_host);
         std::vector<guest::Module> modules;
-        for (const char* const name : {"XIIIGame.dll", "Logix.dll", "XIIIConnection.dll", "Hooligans.exe"}) {
+        for (const char* const name : {"XIIIGame.dll", "Logix.dll", "Hooligans.exe"}) {
             std::string error;
             const auto m = guest::load_module(std::filesystem::path(dir) / name, std::string_view(name).ends_with("dll"), error);
             ASSERT_TRUE(m) << error;
             modules.push_back(*m);
         }
-        for (const auto table : {base::bindings(), ui::bindings(), logic::bindings()}) port::install(table, port::Mode::Native);
+        for (const auto table : {base::bindings(), ui::bindings(), logic::bindings(), match::bindings()}) port::install(table, port::Mode::Native);
         port::install(play::bindings(), port::Mode::Check);
         std::set<addr> registrations;
         for (const port::Binding& b : base::bindings()) if (std::string_view(b.name).starts_with("register_") && b.module == std::string_view("hooligans")) registrations.insert(b.at);
@@ -429,7 +439,7 @@ protected:
             port::Original<void(addr)>{"xiiigame", 0x1000cf40, port::Convention::Cdecl}(0x535830); // the window and screen of the library
             auto* const settings = guest::ptr<addr>(guest::alloc(28));
             const addr title = guest::ref<addr>(0x52a014);
-            const addr values[] = {modules[3].base, guest::to_guest(chars("")), 1, title, title, guest::ref<addr>(0x52a018), guest::ref<addr>(0x545214)};
+            const addr values[] = {modules[2].base, guest::to_guest(chars("")), 1, title, title, guest::ref<addr>(0x52a018), guest::ref<addr>(0x545214)};
             std::ranges::copy(values, settings);
             EXPECT_EQ((port::Original<int32_t(addr*, addr)>{"xiiigame", 0x1000cd60, port::Convention::Cdecl}(settings, 0)), 0);
         });
@@ -954,6 +964,145 @@ TEST_F(Play, SelectorAndFiles) {
         run("HGDesktop::on_populate", [] { XIIICell* const c = construct_cell(kProgram, room<XIIICell>()); c->width = 800; c->height = 600; return c; }());
         for (int i = 0; i < 10; ++i) run("HGHooliganzLevel::look_at", world.level, pick(-10, 1300), pick(-10, 1100));
         run("HGLevel::on_free", f);
+    });
+}
+// Functions that make pictures or send texts: a comparison in the program ends there and goes on with the original, so run() gives the
+// result of the original, and the test compares it with ours.
+std::vector<uint32_t> pixels(XIIIGraphicNode* g) {
+    std::vector<uint32_t> all;
+    if (!g) return all;
+    const bool was_locked = bool(g->canvas);
+    const addr at = was_locked ? addr(g->canvas) : g->create_lock();
+    for (int32_t y = 0; y < g->height; ++y) for (int32_t x = 0; x < g->width; ++x) all.push_back(base::platform::get_pixel_color_at(at, x, y));
+    if (!was_locked) g->release_lock();
+    return all;
+}
+XIIIGraphicNode* badge(int32_t side) {
+    XIIIGraphicNode* const g = canvas(side, side);
+    const addr at = g->create_lock();
+    for (int32_t y = 0; y < side; ++y)
+        for (int32_t x = 0; x < side; ++x) base::platform::set_pixel_color_at(at, x, y, pick(0, 5) ? base::platform::get_color(x * 2, y * 2, pick(0, 255)) : base::platform::get_color(255, 0, 255));
+    g->release_lock();
+    return g;
+}
+struct Street {                                   // everything that a painted pub changes
+    std::vector<uint16_t> map;
+    std::vector<std::vector<uint32_t>> tiles;
+    std::vector<std::array<int32_t, 5>> pubs;
+    std::vector<uint32_t> screen;
+    explicit Street(const World& w, const ShopFronts* s) {
+        map.assign(w.files->map->tiles.get(), w.files->map->tiles.get() + World::kWidth * World::kHeight);
+        for (int32_t i = 0; i < w.files->tiles->array.count; ++i) tiles.push_back(pixels(static_cast<Tile*>(w.files->tiles->items()[i].get())->graphic.get()));
+        for (const XIIINode* n = s->first.get(); n; n = n->next.get()) {
+            const auto& f = *static_cast<const ShopFront*>(n);
+            pubs.push_back({f.x, f.y, f.player, f.direction, f.first_tile});
+        }
+        screen = pixels(tile_layer()->graphic->picture.get());
+    }
+    bool operator==(const Street&) const = default;
+};
+TEST_F(Play, PaintedPubs) {
+    play([] {
+        for (uint32_t seed = 0; seed < kSeeds; ++seed) {
+            std::vector<Street> results[2];
+            std::vector<std::vector<uint32_t>> signs[2];
+            for (const bool ours : {false, true}) {
+                const World world(seed);
+                auto* const s = run<ShopFronts*>("HGPubMarkers::HGPubMarkers", room<ShopFronts>());
+                guest::ref<addr>(0x5451f4) = guest::to_guest(s);
+                for (int32_t player = 1; player < 6; ++player) run("HGPubMarkers::set_badge", s, player, player == 3 ? badge(60) /* no sign: add() would then keep what was in the memory */ : player == 5 ? nullptr : badge(98));
+                if (ours) shop_fronts::make_signs(s);
+                else run("HGPubMarkers::make_signs", s);
+                for (int32_t i = 0; i < ShopFronts::kPlayers; ++i) for (const auto& g : {s->right[i], s->left[i]}) signs[ours].push_back(pixels(g.get()));
+                std::vector<std::array<int32_t, 4>> pubs;
+                for (int i = 0; i < 9; ++i) pubs.push_back({pick(6, 48), pick(3, 78), std::array{1, 2, 4, 5}[size_t(pick(0, 3))], std::array{1, 7, 7, 1, 3}[size_t(pick(0, 4))]});
+                pubs.push_back(pubs[0]);          // is there already
+                for (const auto& [x, y, player, direction] : pubs) {
+                    if (ours) shop_fronts::add(s, x, y, player, direction);
+                    else run("HGPubMarkers::add", s, x, y, player, direction);
+                    results[ours].emplace_back(world, s);
+                }
+                for (int i = 0; i < 4; ++i) {
+                    const auto& [x, y, player, direction] = pubs[size_t(pick(0, 8))];
+                    if (ours) shop_fronts::remove(s, x, y, player);
+                    else run("HGPubMarkers::remove", s, x, y, player);
+                    results[ours].emplace_back(world, s);
+                }
+                if (ours) shop_fronts::clear(s);
+                else run("HGPubMarkers::clear", s);
+                results[ours].emplace_back(world, s);
+            }
+            EXPECT_TRUE(signs[0] == signs[1]) << "signs, seed " << seed;
+            EXPECT_GT(std::ranges::count_if(signs[0], [](const auto& p) { return !p.empty(); }), 5);
+            ASSERT_EQ(results[0].size(), results[1].size());
+            for (size_t i = 0; i < results[0].size(); ++i) {
+                EXPECT_TRUE(results[0][i].map == results[1][i].map) << "map, seed " << seed << " step " << i;
+                EXPECT_TRUE(results[0][i].tiles == results[1][i].tiles) << "tiles, seed " << seed << " step " << i;
+                EXPECT_EQ(results[0][i].pubs, results[1][i].pubs) << "pubs, seed " << seed << " step " << i;
+                EXPECT_TRUE(results[0][i].screen == results[1][i].screen) << "screen, seed " << seed << " step " << i;
+            }
+            EXPECT_GT(results[0][8].pubs.size(), 1u);
+        }
+    });
+}
+std::vector<std::string> g_texts;
+uint32_t record_text(uint32_t text) {
+    const auto& t = guest::ref<match::Text>(text);
+    g_texts.emplace_back(t.data.get(), size_t(t.size));
+    return 0;
+}
+TEST_F(Play, LobbyOfAMatch) {
+    play([] {
+        const World world(5);
+        auto* const g = run<Game*>("HGGame::construct", room<Game>());
+        match::session().host_events.text = guest::cdecl_thunk<record_text>("record_text");
+        const auto compare = [&]<class R, class... A>(const char* name, R (*ours)(Game*, A...), std::type_identity_t<A>... arguments) {
+            g_texts.clear();
+            const R wanted = run<R>(name, g, arguments...);
+            const auto sent = std::exchange(g_texts, {});
+            EXPECT_EQ(ours(g, arguments...), wanted) << name;
+            EXPECT_EQ(g_texts, sent) << name;
+            return sent.size();
+        };
+        const char *const level = chars("Hool Town"), *const name = chars("Big Bad John");
+        for (const int32_t number : {1, 2, 4, 5}) {
+            EXPECT_EQ(compare("HGGame::greet", &game::greet, number, level), 1u);
+            EXPECT_EQ(compare("HGGame::tell_name", &game::tell_name, number, name), 1u);
+            compare("HGGame::tell_name", &game::tell_name, number, nullptr);
+            EXPECT_EQ(compare("HGGame::tell_level", &game::tell_level, level, number), 1u);
+            compare("HGGame::tell_level", &game::tell_level, nullptr, number);
+        }
+        for (const bool on : {false, true}) EXPECT_EQ(compare("HGGame::pause_for_all", &game::pause_for_all, on), 1u);
+        for (int32_t i = 0; i < 6; ++i) {
+            const int32_t expected[] = {1, 2, 4, 5, 0, 0}, number = run<int32_t>("HGGame::take_place", g, i ? 2u : 1u);
+            EXPECT_EQ(number, expected[i]);
+        }
+        for (int32_t i = 0; i < 4; ++i) run<int32_t>("HGGame::number_of_place", g, i);
+        for (int32_t i = 3; i > 0; --i) run<int32_t>("HGGame::free_place", g, i);
+        std::vector<std::string> sent[2];
+        for (const bool ours : {false, true}) {
+            const addr record = allocate(sizeof(match::Player));
+            std::memset(guest::ptr<void>(record), 0, sizeof(match::Player));
+            g->players[2] = record;
+            g_texts.clear();
+            EXPECT_EQ(ours ? game::free_place(g, 2) : run<int32_t>("HGGame::free_place", g, 2), 4);
+            EXPECT_EQ(g->players[2], 0u);
+            sent[ours] = g_texts;
+        }
+        EXPECT_EQ(sent[0], sent[1]);
+        EXPECT_EQ(sent[0].size(), 1u);
+        run<bool>("HGGame::end_alone", g);
+        run("HGGame::play_alone", g);
+        EXPECT_TRUE(g->alone && g->own_number == 1);
+        run("HGGame::forget_players", g);
+
+        auto* const listener = g->listener.get();
+        auto* const mission = room<listener::RunningMission>();
+        guest::ref<addr>(0x5460a8) = guest::to_guest(mission);
+        g->own_number = 2;
+        for (const int32_t player : {1, 2}) for (const bool won : {true, false}) run("HGEventListener::on_end", listener, player, won, 0);
+        run("HGEventListener::on_map", listener, world.files->cells.get());
+        guest::ref<addr>(0x5460a8) = guest::to_guest(world.level);
     });
 }
 } // namespace

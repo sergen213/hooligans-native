@@ -112,8 +112,9 @@ bool move_in_sector(ThingSector* s, Thing* t, int32_t x, int32_t y) {
     }
     return true;
 }
-void things_within(const Map* m, int32_t x, int32_t y, int32_t range, int32_t, Numbers* found) {
-    Thing* first = static_cast<Thing*>(all_things(m)->things->first.get());
+void things_within(const Map* m, int32_t x, int32_t y, int32_t range, int32_t kind, Numbers* found) { things_within(all_things(m), x, y, range, kind, found); }
+void things_within(const ThingSector* s, int32_t x, int32_t y, int32_t range, int32_t, Numbers* found) {
+    Thing* first = static_cast<Thing*>(s->things->first.get());
     if (!first) return;                           // the original needs at least one thing
     while (Thing* const n = next(first)) {
         if (n->info->x >= x - range) break;
@@ -128,8 +129,9 @@ void things_within(const Map* m, int32_t x, int32_t y, int32_t range, int32_t, N
     for (Thing* t = first; t != last; t = next(t)) // fault of the original: never looks at the last one, and always at the one in front of the range
         if (std::abs(t->info->y - y) <= range && is_alive(t)) found->append(t->info->number);
 }
-Unit* nearest_unit(const Map* m, int32_t x, int32_t y) {
-    Thing* t = static_cast<Thing*>(all_things(m)->things->first.get());
+Unit* nearest_unit(const Map* m, int32_t x, int32_t y) { return nearest_unit(all_things(m), x, y); }
+Unit* nearest_unit(const ThingSector* s, int32_t x, int32_t y) {
+    Thing* t = static_cast<Thing*>(s->things->first.get());
     Unit* nearest = nullptr;
     while (t && !nearest) {
         nearest = as<Unit>(t);
@@ -155,7 +157,10 @@ void things_around(const Map* m, Thing* t, int32_t range, int32_t, Numbers* foun
     static constexpr struct { int8_t dx, dy, direction; } kWalls[] = {{-1, -1, 7}, {0, -1, 0}, {1, -1, 1}, {-1, 0, 2}, {1, 0, 6}, {-1, 1, 5}, {0, 1, 4}, {1, 1, 3}};
     for (const auto& w : kWalls)
         if (cells.is_blocked(x + w.dx, y + w.dy)) found->append(kNoThing + w.direction);
-
+    things_around(all_things(m), t, range, 0, found);
+}
+void things_around(const ThingSector*, Thing* t, int32_t range, int32_t, Numbers* found) {
+    const int32_t x = t->info->x, y = t->info->y;
     Thing *first = t, *last = t;
     while (Thing* const p = previous(first)) {
         if (p->info->x + range < x) break;
@@ -174,8 +179,6 @@ void things_around(const Map* m, Thing* t, int32_t range, int32_t, Numbers* foun
 // ---- things on the cells --------------------------------------------------------------------------------
 namespace {
 Sector* find_sector(const KnowledgeMap& cells, int32_t sector) { return static_cast<const Sectors*>(cells.sectors.get())->sector(sector); }
-constexpr port::Original<void(GameObject*, int32_t)> sector_add{"logix", 0x100657d0}, sector_remove{"logix", 0x10065850};
-constexpr port::Original<void(GameObject*, Numbers*)> sector_numbers{"logix", 0x100658a0};
 
 template <class F> void for_each_covered(const ThingInfo& info, int32_t direction, F f) { // all cells besides its own
     int32_t x = 0, y = 0;
@@ -188,10 +191,10 @@ void clear_covered(KnowledgeMap& cells, const ThingInfo& info) {
 }
 bool belongs_to_sector(Thing* t) { return as<Unit>(t) || as<Car>(t); }
 void leave_sector(const KnowledgeMap& cells, uint8_t sector, int32_t number) {
-    if (Sector* const s = find_sector(cells, sector)) sector_remove(s, number);
+    if (Sector* const s = find_sector(cells, sector)) s->remove_thing(number);
 }
 void enter_sector(const KnowledgeMap& cells, uint8_t sector, int32_t number) {
-    if (Sector* const s = find_sector(cells, sector)) sector_add(s, number);
+    if (Sector* const s = find_sector(cells, sector)) s->add_thing(number);
 }
 } // namespace
 
@@ -220,7 +223,10 @@ int32_t neighbour_of_vehicle(const Map* m, ContainerThing* c, int32_t dx, int32_
 }
 void things_in_sector(const Map* m, int32_t sector, Numbers* found) {
     found->clear();
-    if (Sector* const s = find_sector(*m->strategy, sector)) sector_numbers(s, found);
+    const Sector* const s = find_sector(*m->strategy, sector);
+    if (!s) return;
+    found->set_count(s->things.count);
+    std::copy(s->things.begin(), s->things.end(), found->begin());
 }
 
 void add_thing(Map* m, Thing* t) {

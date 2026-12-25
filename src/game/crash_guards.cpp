@@ -7,6 +7,7 @@ namespace hgn::game {
 namespace {
 using namespace guest;
 constexpr addr kPictureMade = 0x441402, kNewBackground = 0x423bd9, kButtonRemembers = 0x41b946, kButtonKeeps = 0x41b960, kNewButtons[] = {0x41b730, 0x41c870, 0x41ca54};
+constexpr addr kBadges = 0x5450d0, kBadgeUsed[] = {0x40673f, 0x406de4}; // pictures by player; the host and a guest delete them
 // Writes a short piece of 32-bit code at `at` in our own page.
 struct Writer {
     addr at;
@@ -46,6 +47,16 @@ bool install_detours() {
         if (!place) return false;
         Writer{place}.bytes({0xe8}).to(page + 0x1c0).bytes({0x90});
     }
+    // When the badges of a match have been used, the original deletes the pictures and keeps their addresses. The next match clears them
+    // first, but a second "7 1" (or "6 1") from the other computer deletes the same picture again (0x40683b), and "7 2" writes into it.
+    // Here the address is cleared at once, as in src/match/lobby.cpp:
+    // mov edx, [ecx]; push 1; call [edx+8]; and dword [esi*4+badges], 0; ret
+    Writer{page + 0x200}.bytes({0x8b, 0x11, 0x6a, 0x01, 0xff, 0x52, 0x08, 0x83, 0x24, 0xb5}).word(game(kBadges)).bytes({0x00, 0xc3});
+    for (const addr at : kBadgeUsed) {
+        const addr place = game(at);
+        if (!place) return false;
+        Writer{place}.bytes({0xe8}).to(page + 0x200).bytes({0x90, 0x90});
+    }
     return true;
 }
 } // namespace
@@ -63,6 +74,8 @@ bool install_crash_guards() {
         {"hooligans", kNewButtons[0], {0x89, 0x86, 0x49, 0x01, 0x00, 0x00}, {}},
         {"hooligans", kNewButtons[1], {0x89, 0x86, 0x49, 0x01, 0x00, 0x00}, {}},
         {"hooligans", kNewButtons[2], {0x89, 0x86, 0x49, 0x01, 0x00, 0x00}, {}},
+        {"hooligans", kBadgeUsed[0], {0x8b, 0x11, 0x6a, 0x01, 0xff, 0x52, 0x08}, {}},
+        {"hooligans", kBadgeUsed[1], {0x8b, 0x11, 0x6a, 0x01, 0xff, 0x52, 0x08}, {}},
         // The page with the objectives writes each name of a mask into its stack frame, and the parts of the page keep that address when it
         // has returned. Here the text lies at kObjectiveName: push eax; push format; push text, and push text again for the part.
         {"hooligans", 0x42fab7, {0x8d, 0x4c, 0x24, 0x20, 0x50, 0x68, 0x08, 0x05, 0x53, 0x00, 0x51}, {0x50, 0x68, 0x08, 0x05, 0x53, 0x00, 0x68, 0x50, 0xa0, 0x54, 0x00}},

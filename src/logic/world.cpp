@@ -8,8 +8,6 @@
 
 namespace hgn::logic {
 namespace {
-constexpr port::Original<void(Logic*, int32_t)> surrender_original{"logix", 0x10055900};
-
 template <class T> Ptr<T> pointer(T* p) { return {guest::to_guest(p)}; }
 
 // A listener that crashes was skipped by the original (catch (...)); ours is not expected to crash.
@@ -40,6 +38,7 @@ void param(Logic* l, int32_t player, int32_t which, int32_t value) { tell(l, 65,
 void shot(Logic* l, int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y, int32_t projectile) { tell(l, 66, from_x, from_y, to_x, to_y, projectile); }
 void countdown(Logic* l, int32_t player, int32_t steps, const char* text) { tell(l, 68, player, steps, text); }
 void data(Logic* l, int32_t bytes, const void* content) { tell(l, 69, bytes, content); }
+void result(Logic* l, int32_t player, bool won, const Numbers* params) { tell(l, 67, player, uint32_t(won), params); }
 void opponent_objective(Logic* l, int32_t first, int32_t second, int32_t third) { tell(l, 70, first, second, third); }
 void opponent_task(Logic* l, int32_t first, const char* text) { tell(l, 71, first, text); }
 } // namespace notify
@@ -143,7 +142,6 @@ Player* add_player(Logic* l, int32_t number) {
     return p;
 }
 int32_t player_count(const Logic* l) { return l->players->size() - 1; }
-void surrender(Logic* l, int32_t player) { surrender_original(l, player); }
 void celebrate(Logic* l, int32_t player) {
     Plan* const song = make_plan(plans::kChant, 0, 0, 2, true); // never given back, as in the original
     for (int32_t i = 0; i < l->things->size(); ++i)

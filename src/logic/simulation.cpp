@@ -11,6 +11,7 @@
 #include "logic/weapons.h"
 #include "logic/world.h"
 #include <algorithm>
+#include "triggers/plan.h"
 #include <string_view>
 
 namespace hgn::logic {
@@ -20,7 +21,6 @@ constexpr int32_t kSight = 20;                    // cells
 constexpr uint32_t kThinkEvery = 12;              // steps; not all units in the same one
 
 template <class T> Ptr<T> pointer(T* p) { return {guest::to_guest(p)}; }
-constexpr port::Original<void(Logic*)> run_due_events{"logix", 0x10055590};
 
 void make_moves() {
     make_thing_moves();
@@ -141,9 +141,9 @@ void spread(Logic* l) {
     }
 }
 } // namespace
-bool step(Logic* l) {
-    if (!l->running) return true; // the original says so when the mission is over, too
-    run_due_events(l);
+bool step(Logic* l) {                             // always true, also when the mission is over
+    if (!l->running) return true;
+    triggers::run_due_events(l);
     {
         NumberList near;
         for (int32_t i = 1; i < l->things->size(); ++i) {

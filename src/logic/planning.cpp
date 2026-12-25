@@ -1,5 +1,5 @@
 // How units turn a plan into smaller ones and take over new plans (HLUnit, Police, MEUnit).
-#include "logic/units.h"
+#include "logic/characters.h"
 #include "logic/ways.h"
 #include "logic/world.h"
 
@@ -93,18 +93,9 @@ bool expand_police_plan(Police* u) {
     }
 }
 bool expand_riot_plan(RiotOfficer* u) {
-    Plan& p = u->plan.current();
     // Fault of the original: it crashes when the officer still counts as driver but is not in the van any more (mission 6). Such an officer
     // walks here, like one without a van.
-    if (Action(p.action) == Action::Enter && u->driver_part.is_driving() && u->inside) {
-        if (Thing* const t = target_of(p)) {
-            const int32_t from_x = u->info->x, from_y = u->info->y, x = t->entrance_x(), y = t->entrance_y();
-            const bool found = plan_way(u, from_x, from_y, x, y, &p, 0);
-            add_sub_plan(&p, make_plan(plans::kLeave, u->inside->info->number, 0, p.motivation, p.fast));
-            add_sub_plan(&p, make_plan(plans::kGotoThing, p.target, 0, p.motivation, p.fast));
-            if (found) p.expandable = false;
-        }
-    }
+    if (Action(u->plan.current().action) == Action::Enter && u->driver_part.is_driving()) expand_enter_plan(u);
     return expand_police_plan(u);
 }
 

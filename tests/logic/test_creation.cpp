@@ -12,29 +12,6 @@ constexpr const char* kNames[] = {"UnitRat", "UnitRaver", "UnitSupporter", "Unit
     "Vehicle020-mebus", "Vehicle021-spelersbus", "Vehicle022-Manta", "Vehicle023-Tram", "Vehicle025-golf", "Vehicle026-truck", "Vehicle036-2CV", "Vehicle038-bus2", "Cup", "Push773", "Pushbox", "Movebox", "Obst763_flowerfield",
     "Obst776-flowerfield", "Obst777-flowerfield", "Obst773", "Obst100", "Scene12", "Brick4"};
 Logic* l() { return world(); }
-ThingInfo* spawn(const char* name, int32_t x, int32_t y, uint32_t direction, int32_t owner) { return run_for<ThingInfo>("CreateThing", 0, guest_text(name), x, y, 0, direction, owner); }
-struct Place { int32_t x, y; };
-Place free_place() {
-    const KnowledgeMap& cells = *l()->map->strategy;
-    for (;;) {
-        const Place p{roll(8, cells.width - 9), roll(8, cells.height - 9)};
-        bool open = true;
-        for (int32_t dx = -3; dx <= 3; ++dx) for (int32_t dy = -3; dy <= 3; ++dy) open &= !cells.is_blocked(p.x + dx, p.y + dy) && !cells.thing(p.x + dx, p.y + dy);
-        if (open || roll(0, 400) == 0) return p;
-    }
-}
-// The conductor of a train has taken its place in the list of things.
-Thing* thing_of(const ThingInfo* i) {
-    Thing* const t = i ? l()->thing(i->number) : nullptr;
-    if (!t || t->info.get() == i) return t;
-    return &static_cast<Car*>(reinterpret_cast<TrainConductor*>(reinterpret_cast<uint8_t*>(t) - offsetof(TrainConductor, unit))->vehicle.get())->thing;
-}
-std::string text_of(Thing* t) {
-    char* const out = memory<char>(512);
-    port::virtual_call<void>(t, 82, out);
-    return out;
-}
-
 TEST_F(LogicTest, Constructors) {
     play([] {
         load_level(1);

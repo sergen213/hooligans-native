@@ -33,7 +33,7 @@ template <uint32_t kOffset, addr kMember, uint32_t kObject = 0> bool save_value(
 
 // Newer files have a word in front of some values.
 void write_label(base::XIIIStream*, std::string_view label);
-bool read_label(base::XIIIStream*, std::string_view label); // false: it is not there, and nothing was read
+bool read_label(base::XIIIStream*, std::string_view label, uint32_t longest = 15); // false: it is not there, and nothing was read
 
 // Function of a property: files older than the game's last format have no such value.
 inline constexpr uint32_t kSince = 0x1060006;

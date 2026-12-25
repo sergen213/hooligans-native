@@ -10,5 +10,6 @@ inline constexpr addr kSpaceNode = 0x4bd01c, kSpaceBounds = 0x4bd0cc, kSpaceObje
     kSelectionResource = 0x4eef1c, kTileSet = 0x4eefc4, kTileMap = 0x4ef04c, kBot = 0x4ef0bc, kBots = 0x4ef1d4, kThing = 0x4ef34c, kThingNode = 0x4ef324, kAppearance = 0x4ef3ec,
     kResourceNode = 0x4ef834, kResourceList = 0x4ef954, kResourceSet = 0x4efa8c, kGraphicFile = 0x4efde4, kSoundFile = 0x4efecc, kSpeechNode = 0x4effdc, kComposite = 0x4f01bc,
     kEmoticon = 0x4f02cc, kAppearancePart = 0x4f0704, kShadow = 0x4f0b3c, kResourceMove = 0x4f0f84, kCleanPatch = 0x4f1114, kFightCrowd = 0x4f11cc, kChantNode = 0x4f1354, kTileGraphic = 0x4f14ec,
-    kLayer = 0x4f1934, kSound2D = 0x4f1c3c, kBuilding = 0x4f1dec, kGore = 0x4f1ea4;
+    kLayer = 0x4f1934, kSound2D = 0x4f1c3c, kBuilding = 0x4f1dec, kGore = 0x4f1ea4, kShopFronts = 0x4bd15c, kShopFront = 0x4bd28c, kListener = 0x4bd424, kListenerBase = 0x4bd54c, kGame = 0x4bd68c, kMissionFiles = 0x4bd6a4,
+    kFindHostsCommand = 0x4bd924;
 } // namespace hgn::play::tables

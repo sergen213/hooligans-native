@@ -105,32 +105,32 @@ bool server_info(uint32_t s, char* to) { return put(program().servers.get(s), to
 void multi_cast(uint32_t server, const char* from, uint32_t bytes) { if (const auto s = program().servers.get(server)) s->send_to_all({from, bytes}); }
 
 constexpr port::Binding kExports[] = {
-    port::bind<&close_connection, Cdecl>("xiiiconnection", 0x10001760, "CloseConnection"),
-    port::bind<&close_network, Cdecl>("xiiiconnection", 0x10001af0, "CloseNetwork"),
-    port::bind<&create_server, Cdecl>("xiiiconnection", 0x10002280, "CreateServer"),
-    port::bind<&create_server_ex, Cdecl>("xiiiconnection", 0x100024c0, "CreateServerEx"),
-    port::bind<&destroy_server, Cdecl>("xiiiconnection", 0x10002500, "DestroyServer"),
-    port::bind<&host_address, Cdecl>("xiiiconnection", 0x10001a70, "GetHostAddress"),
-    port::bind<&host_info, Cdecl>("xiiiconnection", 0x10001a10, "GetHostInfo"),
-    port::bind<&host_name, Cdecl>("xiiiconnection", 0x100019d0, "GetHostName"),
-    port::bind<&host_ping, Cdecl>("xiiiconnection", 0x10001a50, "GetHostPing"),
-    port::bind<&host_port, Cdecl>("xiiiconnection", 0x10001ac0, "GetHostPort"),
-    port::bind<&local_address, Cdecl>("xiiiconnection", 0x10001390, "GetLocalAddress"),
-    port::bind<&local_port, Cdecl>("xiiiconnection", 0x10001430, "GetLocalPort"),
-    port::bind<&remote_address, Cdecl>("xiiiconnection", 0x10001310, "GetRemoteAddress"),
-    port::bind<&remote_port, Cdecl>("xiiiconnection", 0x10001360, "GetRemotePort"),
-    port::bind<&server_info, Cdecl>("xiiiconnection", 0x10002720, "GetServerInfo"),
-    port::bind<&server_name, Cdecl>("xiiiconnection", 0x100026e0, "GetServerName"),
-    port::bind<&multi_cast, Cdecl>("xiiiconnection", 0x10002610, "MultiCast"),
-    port::bind<&network_count, Cdecl>("xiiiconnection", 0x10001900, "NetworkCount"),
-    port::bind<&open_connection, Cdecl>("xiiiconnection", 0x10001510, "OpenConnection"),
-    port::bind<&open_network, Cdecl>("xiiiconnection", 0x100017f0, "OpenNetwork"),
-    port::bind<&read, Cdecl>("xiiiconnection", 0x100014b0, "Read"),
-    port::bind<&read_network, Cdecl>("xiiiconnection", 0x10001950, "ReadNetwork"),
-    port::bind<&refresh_network, Cdecl>("xiiiconnection", 0x100018c0, "RefreshNetwork"),
-    port::bind<&set_server_info, Cdecl>("xiiiconnection", 0x100026a0, "SetServerInfo"),
-    port::bind<&set_server_name, Cdecl>("xiiiconnection", 0x10002660, "SetServerName"),
-    port::bind<&write, Cdecl>("xiiiconnection", 0x10001480, "Write"),
+    port::bind_library<&close_connection>("xiiiconnection", 0x10001760, "CloseConnection"),
+    port::bind_library<&close_network>("xiiiconnection", 0x10001af0, "CloseNetwork"),
+    port::bind_library<&create_server>("xiiiconnection", 0x10002280, "CreateServer"),
+    port::bind_library<&create_server_ex>("xiiiconnection", 0x100024c0, "CreateServerEx"),
+    port::bind_library<&destroy_server>("xiiiconnection", 0x10002500, "DestroyServer"),
+    port::bind_library<&host_address>("xiiiconnection", 0x10001a70, "GetHostAddress"),
+    port::bind_library<&host_info>("xiiiconnection", 0x10001a10, "GetHostInfo"),
+    port::bind_library<&host_name>("xiiiconnection", 0x100019d0, "GetHostName"),
+    port::bind_library<&host_ping>("xiiiconnection", 0x10001a50, "GetHostPing"),
+    port::bind_library<&host_port>("xiiiconnection", 0x10001ac0, "GetHostPort"),
+    port::bind_library<&local_address>("xiiiconnection", 0x10001390, "GetLocalAddress"),
+    port::bind_library<&local_port>("xiiiconnection", 0x10001430, "GetLocalPort"),
+    port::bind_library<&remote_address>("xiiiconnection", 0x10001310, "GetRemoteAddress"),
+    port::bind_library<&remote_port>("xiiiconnection", 0x10001360, "GetRemotePort"),
+    port::bind_library<&server_info>("xiiiconnection", 0x10002720, "GetServerInfo"),
+    port::bind_library<&server_name>("xiiiconnection", 0x100026e0, "GetServerName"),
+    port::bind_library<&multi_cast>("xiiiconnection", 0x10002610, "MultiCast"),
+    port::bind_library<&network_count>("xiiiconnection", 0x10001900, "NetworkCount"),
+    port::bind_library<&open_connection>("xiiiconnection", 0x10001510, "OpenConnection"),
+    port::bind_library<&open_network>("xiiiconnection", 0x100017f0, "OpenNetwork"),
+    port::bind_library<&read>("xiiiconnection", 0x100014b0, "Read"),
+    port::bind_library<&read_network>("xiiiconnection", 0x10001950, "ReadNetwork"),
+    port::bind_library<&refresh_network>("xiiiconnection", 0x100018c0, "RefreshNetwork"),
+    port::bind_library<&set_server_info>("xiiiconnection", 0x100026a0, "SetServerInfo"),
+    port::bind_library<&set_server_name>("xiiiconnection", 0x10002660, "SetServerName"),
+    port::bind_library<&write>("xiiiconnection", 0x10001480, "Write"),
 };
 
 // The program's functions can only be called on threads that have a 32-bit side.
@@ -145,6 +145,6 @@ void start_guest_thread(Loop::Task task) {
 
 void provide_exports(std::function<void(std::function<void()>)> post) {
     start_program({&start_guest_thread, std::move(post), [] { return guest::has_exited(); }});
-    for (const port::Binding& b : kExports) guest::export_symbol(b.module, b.name, guest::make_thunk(b.name, b.run, 0));
+    port::provide(kExports);
 }
 } // namespace hgn::net

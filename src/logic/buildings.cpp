@@ -297,7 +297,7 @@ void sell_pleasure(SexShop* s, Unit* u, Player* p) {
 void dress(Chick* c, int32_t clothes) {
     c->clothes = clothes;
     set_weapon(c, clothes);
-    c->reserved_101 = clothes == 0 ? 2 : clothes == 1 ? 4 : 8;
+    c->most_flirts = clothes == 0 ? 2 : clothes == 1 ? 4 : 8;
 }
 void sell_whore(SexShop* s, Player* p, int32_t clothes) {
     const int32_t price = clothes == 0 ? 200 : clothes == 1 ? 500 : 1000;

@@ -1,3 +1,4 @@
+#include "logic/characters.h"
 #include "logic/plans.h"
 #include "logic/units.h"
 
@@ -105,11 +106,6 @@ namespace {
 template <class... A> int32_t act(void* unit, uint32_t slot, A... args) { return port::virtual_call<int32_t>(unit, slot, args...); }
 int32_t at_target(Plan* p, void* unit, uint32_t slot) { return unit ? act(unit, slot, p->motivation, p->target, int32_t(p->fast)) : kNoMove; }
 int32_t at_place(Plan* p, void* unit, uint32_t slot) { return unit ? act(unit, slot, p->motivation, p->target, p->detail, int32_t(p->fast)) : kNoMove; }
-// Plans of one class only.
-using AtTarget = port::Original<int32_t(void*, float, int32_t, int32_t)>;
-using AtPlace = port::Original<int32_t(void*, float, int32_t, int32_t, int32_t)>;
-int32_t at_target(Plan* p, void* unit, const AtTarget& f) { return unit ? f(unit, p->motivation, p->target, p->fast) : kNoMove; }
-int32_t at_place(Plan* p, void* unit, const AtPlace& f) { return unit ? f(unit, p->motivation, p->target, p->detail, p->fast) : kNoMove; }
 } // namespace
 int32_t stand(Plan*, Unit*) { return 0; }
 int32_t berserk(Plan*, Unit*) { return kNoMove; }
@@ -148,36 +144,29 @@ int32_t spawn(Plan* p, Unit* u) {                 // out of the building where t
     return building ? act(u, 114, p->motivation, u->container()->info->number, int32_t(p->fast)) : kNoMove;
 }
 int32_t attack_shoot(Plan* p, Unit* u) {
-    static constexpr AtTarget by_leader{"logix", 0x10015810}, by_shop_owner{"logix", 0x10016b00};
-    if (Leader* const l = as<Leader>(u)) return at_target(p, l, by_leader);
-    if (ShopOwner* const s = as<ShopOwner>(u)) return at_target(p, s, by_shop_owner);
+    if (Leader* const l = as<Leader>(u)) return shoot_as_leader(l, p->motivation, p->target, p->fast);
+    if (ShopOwner* const s = as<ShopOwner>(u)) return shoot_as_shop_owner(s, p->motivation, p->target, p->fast);
     return at_target(p, as<Police>(u), 150);
 }
-int32_t bomb(Plan* p, Unit* u) { return at_place(p, as<Suit>(u), AtPlace{"logix", 0x100172f0}); }
-int32_t burgle(Plan* p, Unit* u) { return at_target(p, as<Rat>(u), AtTarget{"logix", 0x10015bc0}); }
-int32_t hijack(Plan* p, Unit* u) { return at_target(p, as<Biker>(u), AtTarget{"logix", 0x10011c20}); }
-int32_t throw_molotov(Plan* p, Unit* u) { return at_target(p, as<Hooligan>(u), AtTarget{"logix", 0x100146c0}); }
-int32_t throw_molotov_place(Plan* p, Unit* u) { return at_place(p, as<Hooligan>(u), AtPlace{"logix", 0x10014760}); }
-int32_t baricade(Plan* p, Unit* u) {
-    static constexpr port::Original<int32_t(Bulch*, float, int32_t, int32_t, int32_t, int32_t)> put{"logix", 0x10012810};
-    Bulch* const b = as<Bulch>(u);
-    return b ? put(b, p->motivation, p->target, p->detail, p->fast, static_cast<PlanBaricade*>(p)->down) : kNoMove;
+namespace {
+// Plans of one class only.
+template <class T, class... A> int32_t only(Unit* u, int32_t (*step)(T*, float, A...), const Plan* p, std::type_identity_t<A>... args) {
+    T* const one = as<T>(u);
+    return one ? step(one, p->motivation, args...) : kNoMove;
 }
-int32_t rave(Plan* p, Unit* u) {
-    static constexpr port::Original<int32_t(Raver*, float)> dance{"logix", 0x10016130};
-    Raver* const r = as<Raver>(u);
-    return r ? dance(r, p->motivation) : kNoMove;
+} // namespace
+int32_t bomb(Plan* p, Unit* u) { return only(u, &lay_bomb_at, p, p->target, p->detail, p->fast); }
+int32_t burgle(Plan* p, Unit* u) { return as<Rat>(u) ? burgle_building(u, p->motivation, p->target, p->fast) : kNoMove; }
+int32_t hijack(Plan* p, Unit* u) { return at_target(p, as<Biker>(u), 112); }
+int32_t throw_molotov(Plan* p, Unit* u) { return only(u, &throw_molotov_at, p, p->target, p->fast); }
+int32_t throw_molotov_place(Plan* p, Unit* u) { return only(u, &throw_molotov_to, p, p->target, p->detail, p->fast); }
+int32_t baricade(Plan* p, Unit* u) { return only(u, &move_baricade, p, p->target, p->detail, p->fast, static_cast<PlanBaricade*>(p)->down); }
+int32_t rave(Plan*, Unit* u) {
+    constexpr int32_t kDance = 24;
+    return as<Raver>(u) ? kDance : kNoMove;
 }
-int32_t join_rave(Plan* p, Unit* u) {
-    static constexpr port::Original<int32_t(Raver*, float, int32_t)> join{"logix", 0x100160a0};
-    Raver* const r = as<Raver>(u);
-    return r ? join(r, p->motivation, p->target) : kNoMove;
-}
-int32_t flirt(Plan* p, Unit* u) {
-    static constexpr port::Original<int32_t(Chick*, float, int32_t)> smile{"logix", 0x100132d0};
-    Chick* const c = as<Chick>(u);
-    return c ? smile(c, p->motivation, p->target) : kNoMove;
-}
+int32_t join_rave(Plan* p, Unit* u) { return only(u, &join_rave_at, p, p->target); }
+int32_t flirt(Plan* p, Unit* u) { return only(u, &flirt_with, p, p->target); }
 int32_t chant(Plan* p, Unit* u) { return static_cast<CountedPlan*>(p)->steps == 0 ? kNoMove : act(u, 116, p->motivation); }
 int32_t walk_out(Plan* p, Unit* u) {              // lies down, then stays there
     constexpr int32_t kLieDown = 15, kLie = 18;

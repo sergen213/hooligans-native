@@ -42,6 +42,13 @@ void Sector::connect(int32_t number, SectorBorder* b) {
     }
 }
 
+void Sector::add_thing(int32_t number) {
+    if (std::ranges::find(things, number) == things.end()) things.insert(things.count, number);
+}
+void Sector::remove_thing(int32_t number) {
+    if (const int32_t* const place = std::ranges::find(things, number); place != things.end()) things.erase(int32_t(place - things.begin()));
+}
+
 // ---- points ---------------------------------------------------------------------------------------------
 WayPoint* construct(const WayModule& m, WayPoint* p, int32_t x, int32_t y, SectorBorder* border) {
     p->table = table_of(m, m.point_table);

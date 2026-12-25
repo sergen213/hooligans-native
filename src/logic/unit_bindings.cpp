@@ -145,8 +145,8 @@ constexpr port::Binding kThings[] = {
 };
 constexpr port::Binding kMap[] = {
     at<&cells>(0x100289d0, "Map::cells"), at<&number_at>(0x10028ec0, "Map::number_at"), at<&neighbour>(0x10028ee0, "Map::neighbour"), at<&neighbour_of_vehicle>(0x10028fd0, "Map::neighbour_of_vehicle"),
-    at<&is_open>(0x100289e0, "Map::is_open"), at<&things_around>(0x100290b0, "Map::things_around"), at<&things_within>(0x10029080, "Map::things_within"), at<&things_in_sector>(0x10028450, "Map::things_in_sector"),
-    at<&nearest_unit>(0x10029300, "Map::nearest_unit"), at<&add_thing>(0x100284a0, "Map::add_thing"), at<&remove_thing>(0x10028680, "Map::remove_thing"), at<&clear_place>(0x10028880, "Map::clear_place"),
+    at<&is_open>(0x100289e0, "Map::is_open"), at<static_cast<void (*)(const Map*, Thing*, int32_t, int32_t, Numbers*)>(&things_around)>(0x100290b0, "Map::things_around"), at<static_cast<void (*)(const Map*, int32_t, int32_t, int32_t, int32_t, Numbers*)>(&things_within)>(0x10029080, "Map::things_within"), at<&things_in_sector>(0x10028450, "Map::things_in_sector"),
+    at<static_cast<Unit* (*)(const Map*, int32_t, int32_t)>(&nearest_unit)>(0x10029300, "Map::nearest_unit"), at<&add_thing>(0x100284a0, "Map::add_thing"), at<&remove_thing>(0x10028680, "Map::remove_thing"), at<&clear_place>(0x10028880, "Map::clear_place"),
     at<&move_on_map>(0x10028a30, "Map::move_thing"), at<&create_cells>(0x10028360, "Map::create"), at<&take_over_cells>(0x100282c0, "Map::take_over_cells"), at<&uses_knowledge>(0x100282a0, "Map::after_loading"),
     at<&place>(0x10029560, "ThingSector::place"), at<&move_in_sector>(0x100293d0, "ThingSector::move"),
 };

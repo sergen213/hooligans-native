@@ -1,0 +1,36 @@
+# Guest for lan-removal-host.txt. "frame", units and money must be the same on both sides at frame 500.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 276
+wait_page 15 10
+wait 16000
+click 393 150
+wait_page 19 10
+wait 4000
+click 470 222
+wait_page 20 10
+wait 1500
+click 512 438
+wait_page 21 10
+wait 1000
+shot joined.png
+wait_page 22 90
+wait 1000
+shot removed.png
+click 490 274
+wait_page 19 10
+wait 5000
+click 470 222
+wait_page 20 10
+wait 1500
+click 512 438
+wait_page 21 10
+wait 1000
+shot again.png
+wait_mission 120
+wait_frame 500 90
+state
+wait_page 22 90
+quit

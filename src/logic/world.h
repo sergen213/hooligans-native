@@ -19,6 +19,7 @@ void param(Logic*, int32_t player, int32_t which, int32_t value);
 void shot(Logic*, int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y, int32_t projectile);
 void countdown(Logic*, int32_t player, int32_t steps, const char* text);
 void data(Logic*, int32_t bytes, const void* content);
+void result(Logic*, int32_t player, bool won, const Numbers* params); // of a mission or match
 void opponent_objective(Logic*, int32_t first, int32_t second, int32_t third); // for the computer players
 void opponent_task(Logic*, int32_t first, const char* text);
 } // namespace notify
@@ -41,7 +42,7 @@ const char* picture_name(const Logic*, int32_t picture);
 // ---- players --------------------------------------------------------------------------------------------
 Player* add_player(Logic*, int32_t number);
 int32_t player_count(const Logic*);
-void surrender(Logic*, int32_t player);
+void surrender(Logic*, int32_t player);           // his men run away (match_setup.cpp)
 void celebrate(Logic*, int32_t player);           // all units of the player sing without end
 void alert_around(Logic*, int32_t thing, uint32_t what, uint32_t how); // units within 10 cells notice the thing
 void alert(Logic*, int32_t thing, int32_t unit, uint32_t what, uint32_t how);

@@ -16,6 +16,7 @@ Thing* create_building(Logic*, int32_t x, int32_t y, int32_t z, uint8_t directio
 Thing* create_store(Logic*, int32_t x, int32_t y, int32_t z, uint8_t direction, int32_t picture, const char* name);
 Thing* create_car(Logic*, int32_t x, int32_t y, int32_t z, uint8_t direction, int32_t picture, const char* name); // buses and trains come with a driver
 Thing* create_object(Logic*, int32_t x, int32_t y, int32_t z, uint8_t direction, int32_t picture, const char* name);
+Thing* create_cup(Logic*, int32_t x, int32_t y, const char* name);
 ThingInfo* create(Logic*, const char* name, int32_t x, int32_t y, int32_t z, uint8_t direction, int32_t owner);  // of any kind
 ThingInfo* new_record(int32_t x, int32_t y, int32_t z, uint8_t direction, int32_t owner, const char* name);
 } // namespace hgn::logic

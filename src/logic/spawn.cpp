@@ -15,6 +15,7 @@ namespace hgn::logic {
 // ---- spawning -------------------------------------------------------------------------------------------
 namespace {
 bool begins(const char* name, std::string_view text) { return name && begins_with(name, text); }
+bool begins_exactly(const char* name, std::string_view text) { return name && std::string_view(name).starts_with(text); } // only people: "owner" is no owner
 Unit* make_of_kind(UnitKind kind) {
     switch (kind) {
     case UnitKind::Rat: return make<Rat>();
@@ -75,8 +76,8 @@ void put_inside(Unit* u, ContainerThing* c, int32_t picture) {
 // Bystanders that look like these belong to the class of innocents but have the durations and weapons of others.
 void take_picture_of_kind(const Logic* l, Unit* u, int32_t picture) {
     const char* const name = picture_name(l, picture);
-    if (begins(name, "Innocent15-S")) u->set_picture(int32_t(UnitKind::Suit));
-    if (begins(name, "Innocent16-C")) u->set_picture(int32_t(UnitKind::Chick));
+    if (begins_exactly(name, "Innocent15-S")) u->set_picture(int32_t(UnitKind::Suit));
+    if (begins_exactly(name, "Innocent16-C")) u->set_picture(int32_t(UnitKind::Chick));
 }
 void add_to_list(Logic* l, Thing* u) {
     ++l->thing_count;
@@ -109,7 +110,7 @@ Unit* spawn_unit(Logic* l, int32_t x, int32_t y, int32_t z, uint8_t direction, i
     else if ((u = make_of_kind(UnitKind(picture)))) begin_life(u, owner);
     else {
         const char* const name = picture_name(l, picture);
-        u = begins(name, "Owner") ? make<ShopOwner>() : begins(name, "InnocentDriver") ? make<InnocentDriver>() : make<Unit>();
+        u = begins_exactly(name, "Owner") ? make<ShopOwner>() : begins_exactly(name, "InnocentDriver") ? make<InnocentDriver>() : make<Unit>();
         begin_life(u, 0);
     }
     if (!number(l, u)) return nullptr;
@@ -127,7 +128,7 @@ Unit* spawn_unit_inside(Logic* l, int32_t picture, int32_t owner, ContainerThing
     if (owner != 0 && picture == kLeaderPicture) u = begin_leader(owner, kUnnamed);
     else if (owner != 0 && (u = make_of_kind(UnitKind(picture)))) begin_life(u, owner);
     else {
-        u = owner != 0 && begins(picture_name(l, picture), "Owner") ? make<ShopOwner>() : make<Unit>();
+        u = owner != 0 && begins_exactly(picture_name(l, picture), "Owner") ? make<ShopOwner>() : make<Unit>();
         begin_life(u, 0);
     }
     take_picture_of_kind(l, u, picture);          // fault of the original: put_inside overwrites it
@@ -207,7 +208,7 @@ Building* begin_building(const char* name) {
     if (begins(name, "Home")) return begin_building<Building>(kind::kHome);
     if (begins(name, "Hotel")) return begin_building<SuitHangout>(kind::kHangout);
     if (begins(name, "Bank")) return begin_building<Bank>(kind::kBank);
-    if (name && std::string_view(name) == "PDept") return begin_building<PoliceStation>(kind::kPoliceStation); // fault of the original: with anything behind it this is a shop
+    if (constexpr std::string_view kPolice = "PDept"; begins(name, kPolice) && !name[kPolice.size()]) return begin_building<PoliceStation>(kind::kPoliceStation); // fault of the original: with anything behind it this is a shop
     Building* const shop = begin_building<Building>(kind::kShop);
     static_cast<BuildingInfo&>(*shop->info).money = 500;
     return shop;
@@ -313,7 +314,6 @@ Thing* create_car(Logic* l, int32_t x, int32_t y, int32_t z, uint8_t direction, 
 }
 
 // ---- things of any kind ---------------------------------------------------------------------------------
-namespace {
 Thing* create_cup(Logic* l, int32_t x, int32_t y, const char* name) {
     Cup* const c = construct_cup(allocate<Cup>(), x, y);
     l->cup = {guest::to_guest(static_cast<Thing*>(c))};
@@ -326,6 +326,7 @@ Thing* create_cup(Logic* l, int32_t x, int32_t y, const char* name) {
     notify::created(l, c->info.get(), name);
     return c;
 }
+namespace {
 struct KindName { std::string_view name; UnitKind kind; };
 constexpr KindName kKindNames[] = {{"Rat", UnitKind::Rat}, {"Raver", UnitKind::Raver}, {"Supporter", UnitKind::Supporter}, {"Suit", UnitKind::Suit}, {"Police", UnitKind::Police}, {"Riot", UnitKind::RiotSquad},
     {"Biker", UnitKind::Biker}, {"Skin", UnitKind::Skin}, {"Bulch", UnitKind::Bulch}, {"Leader", UnitKind::Leader}, {"Chick", UnitKind::Chick}, {"Hooligan", UnitKind::Hooligan}};

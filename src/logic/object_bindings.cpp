@@ -3,6 +3,7 @@
 #include "logic/bind.h"
 #include "logic/buildings.h"
 #include "logic/create.h"
+#include "logic/describe.h"
 #include "logic/info.h"
 #include "logic/objects.h"
 #include "logic/simulation.h"
@@ -81,23 +82,22 @@ bool load_pushable(PushableThing* t, XIIIStream* s) { return load(&t->pushable, 
 bool save_car(ContainerThing* t, XIIIStream* s) { return save(&car_of(t)->pushable, s); }
 
 // Descriptions for the developers.
-void describe(char* out, const std::string& text) { std::memcpy(out, text.c_str(), text.size() + 1); }
-template <const char* const& kText> void describe_as(void*, char* out) { describe(out, kText); }
+template <const char* const& kText> void describe_as(void*, char* out) { write_text(out, kText); }
 constexpr const char *kNothing = "", *kDopeHouse = "dopehouse\n", *kStore = "shack", *kWeaponShop = "weaponshop\n", *kPushable = "pushable\n";
-void describe_pub(Pub* p, char* out) { describe(out, std::format("pub -- owned by player {}\n", p->owner())); }
-void describe_sex_shop(const SexShop* s, char* out) { describe(out, std::format("sexshop: {} whores\n", static_cast<BuildingInfo&>(*s->info).suit_chick)); }
-void describe_hangout(const SuitHangout* s, char* out) { describe(out, std::format("suithangout: {} suits\n", static_cast<BuildingInfo&>(*s->info).suit_chick)); }
+void describe_pub(Pub* p, char* out) { write_text(out, std::format("pub -- owned by player {}\n", p->owner())); }
+void describe_sex_shop(const SexShop* s, char* out) { write_text(out, std::format("sexshop: {} whores\n", static_cast<BuildingInfo&>(*s->info).suit_chick)); }
+void describe_hangout(const SuitHangout* s, char* out) { write_text(out, std::format("suithangout: {} suits\n", static_cast<BuildingInfo&>(*s->info).suit_chick)); }
 void describe_cup(const Cup* c, char* out) {
     const ThingInfo& i = *c->info;
-    describe(out, i.owner ? std::format("cup carried by {}\n", i.owner) : std::format("cup on ground ({},{})\n", i.x, i.y));
+    write_text(out, i.owner ? std::format("cup carried by {}\n", i.owner) : std::format("cup on ground ({},{})\n", i.x, i.y));
 }
-void describe_flowers(const FlowerBed* f, char* out) { describe(out, std::format("bloembollen {}\n", f->info->status & status::kAlive ? "intact" : "trashed")); }
-void describe_baricade(const Baricade* b, char* out) { describe(out, std::format("baricade : border {}\n", b->border)); }
-void describe_fence(const Fence* f, char* out) { describe(out, std::format("lvl11 border: {}\n", f->border)); }
+void describe_flowers(const FlowerBed* f, char* out) { write_text(out, std::format("bloembollen {}\n", f->info->status & status::kAlive ? "intact" : "trashed")); }
+void describe_baricade(const Baricade* b, char* out) { write_text(out, std::format("baricade : border {}\n", b->border)); }
+void describe_fence(const Fence* f, char* out) { write_text(out, std::format("lvl11 border: {}\n", f->border)); }
 void describe_car(ContainerThing* t, char* out) {
     Car* const c = car_of(t);
     const int32_t number = static_cast<VehicleInfo&>(*t->info).driver;
-    describe(out, c->driver ? std::format("car - driven by {} ({})\n", c->driver->number(), number) : std::format("car - not driven ({})\n", number));
+    write_text(out, c->driver ? std::format("car - driven by {} ({})\n", c->driver->number(), number) : std::format("car - not driven ({})\n", number));
 }
 
 // ---- the exported interface -----------------------------------------------------------------------------

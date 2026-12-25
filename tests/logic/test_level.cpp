@@ -16,7 +16,11 @@ Place near(const Thing* t) { return {t->info->x + roll(-4, 4), t->info->y + roll
 Place walkable() {
     for (;;) if (const Place p = place(); !cells().is_blocked(p.x, p.y) && !cells().is_covered(p.x, p.y)) return p;
 }
-int32_t* number() { static int32_t* const n = memory<int32_t>(64); return n + roll(0, 7); }
+int32_t* number() {                               // a place for a result; two in one call are never the same, like those of all callers in the game
+    static int32_t* const places = memory<int32_t>(64);
+    static uint32_t next = 0;
+    return places + next++ % 8;
+}
 
 void read_map() {
     Map* const m = world()->map.get();
@@ -218,10 +222,12 @@ void change_units() {
         for (const char* const name : {"walk_to_thing", "flee_from", "walk_away", "dodge"}) run(std::string("Unit::") + name, u, motivation, n, i % 2);
         if (as<ContainerThing>(const_cast<Thing*>(t))) run("Unit::walk_in", u, motivation, n, i % 2);
         if (!all.officers.empty() && as<Police>(u)) run("Unit::follow_officer", u, motivation, any(all.officers)->info->number, i % 2);
+        forget_lost_things();
         run("Unit::react", u);
         run("Unit::idle", u);
         run("Unit::cancel_plans", u);
         run("Unit::calm", u, 0);
+        forget_lost_things();
         run("Brain::think_at_once", &u->brain);
         run("Unit::get_bored", &u->brain);
         run("alert", world(), n, u->info->number, roll(0, 9), motivation);
@@ -249,10 +255,11 @@ void follow_plans(const std::string& plan) {
         if (plan.ends_with("AttackShoot") && as<ShopOwner>(u)) continue; // he shoots only at those who attacked him; without any the original crashes
         Plan* const p = run_for<Plan>(plan, 0);
         const bool to_place = plan.ends_with("Goto") || plan.ends_with("Patrol") || plan.ends_with("Place") || plan.ends_with("TearGas") || plan.ends_with("Cordon") || plan.ends_with("Charge") || plan.ends_with("Bomb")
-            || plan.ends_with("Baricade") || plan.ends_with("Arrested") || plan.ends_with("Out");
+            || plan.ends_with("Arrested") || plan.ends_with("Out");
         const Place at = near(u);
         p->target = to_place ? at.x : any(i % 2 && !all.buildings.empty() ? std::vector<Thing*>(all.buildings.begin(), all.buildings.end()) : all.all)->info->number;
         if (to_place) p->detail = at.y;
+        if (plan.ends_with("Baricade")) p->detail = roll(0, 7); // the direction to push it
         if (plan.ends_with("BringIn")) {
             if (!as<Police>(u)) continue;
             static_cast<Police*>(u)->worst_unit = any(all.units)->info->number; // the original needs somebody

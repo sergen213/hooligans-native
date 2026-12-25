@@ -221,7 +221,7 @@ static_assert(offsetof(Unit, brain) == 0x2c && offsetof(Unit, move) == 0x72 && o
 static_assert(offsetof(Unit, inside) == 0x9d && offsetof(Unit, frustration) == 0xe1 && sizeof(Unit) == 0xed);
 
 struct Supporter : Unit {                         // HLUnitSupporter
-    int32_t last_thrower, follow_leader, reserved_f5;
+    int32_t last_thrower, follow_leader, chick;   // numbers: who threw something near him, whom he follows
 };
 static_assert(offsetof(Supporter, last_thrower) == 0xed && offsetof(Supporter, follow_leader) == 0xf1);
 

@@ -1,0 +1,35 @@
+# Guest for lan-leave-host.txt.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 276
+wait_page 15 10
+wait 16000
+click 393 150
+wait_page 19 10
+wait 4000
+click 470 222
+wait_page 20 10
+wait 1500
+click 512 438
+wait_page 21 10
+wait 1000
+shot joined.png
+wait 16000
+click 512 300
+wait_page 19 10
+wait 5000
+shot left.png
+click 470 222
+wait_page 20 10
+wait 1500
+click 512 438
+wait_page 21 10
+wait 1000
+shot again.png
+# The host closes the lobby.
+wait_page 22 90
+wait 1000
+shot closed.png
+quit

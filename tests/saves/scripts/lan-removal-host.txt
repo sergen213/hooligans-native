@@ -1,0 +1,31 @@
+# Host who removes the guest from the lobby. The guest joins again and the match starts. See lan-host.txt for the network.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 276
+wait_page 15 10
+wait 1000
+click 393 128
+wait_page 16 10
+wait 1500
+click 470 238
+wait_page 17 10
+wait 800
+click 512 438
+wait_page 18 10
+wait 30000
+shot joined.png
+click 500 373
+wait 800
+click 625 340
+wait 3000
+shot removed.png
+wait 40000
+shot again.png
+click 558 301
+wait_mission 60
+wait_frame 500 90
+state
+wait_frame 700 60
+quit

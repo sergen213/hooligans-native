@@ -1,0 +1,27 @@
+# Host of a lobby. The guest joins, leaves and joins again; then the host closes the lobby. See lan-host.txt for the network.
+wait_page 5 60
+wait 1500
+click 512 438
+wait 1500
+click 230 276
+wait_page 15 10
+wait 1000
+click 393 128
+wait_page 16 10
+wait 1500
+click 470 238
+wait_page 17 10
+wait 800
+click 512 438
+wait_page 18 10
+wait 30000
+shot joined.png
+wait 14000
+shot left.png
+wait 14000
+shot again.png
+click 465 300
+wait_page 16 10
+wait 1000
+shot closed.png
+quit
