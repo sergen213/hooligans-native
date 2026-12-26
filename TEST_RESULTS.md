@@ -10,6 +10,21 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.2.0, 2026-12-26
+
+On the published AppImage, built in the container from the tag `v0.2.0` (`a7848b2`), without a display or loudspeaker.
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 with the program of the image | PASS, recorded step and random number. 1 to 5 on openSUSE Leap 15.6, the others on the development machine |
+| `smoke-test.sh`: Leap 15.6 with the USA disc, Ubuntu 24.04 with the European disc and as an upgrade of 0.1.0 | PASS: import, first mission, save, second start |
+| `smoke-test.sh --incomplete` with the RIP version | PASS: imported without programs, clear message, menu reached |
+| Edge scrolling on and off at 1920x1080 | PASS: the view moves with it and stays without it |
+| Contents compared with the original media, sources of bundled libraries | PASS |
+| GitHub workflows on `a7848b2`: GCC, Clang, sanitizers, scripts, AppImage | PASS |
+| Downloaded again and compared with the tested file | PASS, identical |
+| A visible desktop, real sound, another graphics card | UNVERIFIED |
+
 ## Native port, 2026-12-26
 
 On the source code of the commit that added this section, headless. The game folder was a fresh import of the USA disc without any program file,
