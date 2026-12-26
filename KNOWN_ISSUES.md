@@ -10,7 +10,8 @@
   and drops what no original game sends, but a manipulated program can still cheat, stop the match, or find a hole that we did not.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
-- **The selection rectangle of the window and the enlarged menus with Vulkan.** They are new in 0.2.1 and were only seen with OpenGL in software.
+- **Smooth scrolling, the selection rectangle of the window and the enlarged menus with Vulkan.** They are new in 0.2.1 and 0.2.2 and were only seen
+  with OpenGL in software. Smooth scrolling was measured at 60 pictures per second, not on faster screens.
 - **Hardware.** Only one computer with an NVIDIA card was used. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.
 - **Display.** Several monitors, a real X11 session, and very large windows.
 - **Two hours without a break in a window.** Without a window, 1 hour 58 minutes were stable. See the next section.
@@ -30,6 +31,7 @@
 - Controller buttons can only be changed through SDL's own mapping. There is no radial menu.
 - Doppler effect, sound cones and EAX are not implemented.
 - With the native pointer, the amount of money beside the pointer still moves only once per step.
+- People and cars still move only once per step, also while the city scrolls smoothly.
 - The game's picture gets its size when the program starts. A window that is resized later scales it and may show bars until the next start.
 - On 32:9 screens the picture is at most 2120 pixels wide, because the smallest map is not larger. Above 596 lines there are bars at
   the sides.
@@ -46,7 +48,7 @@
 
 Not faults of this project. Seen in the original under Wine or read in its code.
 
-- A mission runs at 12 steps and 12 pictures per second. The slider GAMESPEED changes both together.
+- A mission runs at 12 steps per second, with one picture each. The slider GAMESPEED changes both together.
 - **Scenery can be missing after loading a game**, such as a piece of roof or a bench. Each piece of scenery starts a short idle action at
   random; if the game is saved during it, the piece is invisible after loading until it leaves the view and returns. Missions 3 and 8 can
   start with such gaps. The option to repair this is on in Enhanced and off in Classic. It was not tested in network games.

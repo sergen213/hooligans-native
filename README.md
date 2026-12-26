@@ -26,8 +26,8 @@ used. A test in a window failed after 65 minutes when the graphics driver crashe
 Download the AppImage from the [releases](https://github.com/sergen213/hooligans-native/releases), make it executable and start it:
 
 ```sh
-chmod +x hooligans-native-linux-x86_64-0.2.1.AppImage
-./hooligans-native-linux-x86_64-0.2.1.AppImage
+chmod +x hooligans-native-linux-x86_64-0.2.2.AppImage
+./hooligans-native-linux-x86_64-0.2.2.AppImage
 ```
 
 It needs glibc 2.38 or newer and the C++ runtime of GCC 14, for example Ubuntu 24.04 or a current Arch or Fedora.
@@ -61,9 +61,9 @@ More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.
 
 - **Classic**: 4:3 picture and pointer as in 2002.
 - **Enhanced**: the city fills wide windows, the desktop draws the pointer, and scenery that the original loses after loading is shown.
-  Menus and films are enlarged to the height of the window.
+  Menus and films are enlarged to the height of the window, and the city scrolls smoothly.
 
-Both keep rules, speed and saves as they are. The game draws 12 pictures per second in a mission, as the original does; a fast screen does
+Both keep rules, speed and saves as they are. People and cars move 12 times per second in a mission, as in the original; a fast screen does
 not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.
 
 ## Documentation

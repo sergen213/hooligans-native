@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.2.2 – 2026-12-26
 
 - Smooth scrolling: the city moves with every picture of the screen instead of 12 times per second, at the same speed. New switch in the launcher
   under Input; on in Enhanced and for everyone who already uses the hardware pointer, off in Classic.
