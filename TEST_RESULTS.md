@@ -10,6 +10,24 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.2.1, 2026-12-26
+
+On the published AppImage, built in the container from the tag `v0.2.1` (`9062ee0`), without a display or loudspeaker, unless a row says otherwise.
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 with the program of the image | PASS, recorded step and random number. 1 to 5 on openSUSE Leap 15.6, the others on the development machine |
+| Missions 1 to 5 once more with native pointer and wide aspect | PASS, recorded step and random number |
+| `smoke-test.sh`: Leap 15.6 with the USA disc, Ubuntu 24.04 with the European disc and as an upgrade of 0.2.0 | PASS: import, first mission, save, second start |
+| `smoke-test.sh --incomplete` with the RIP version | PASS: menu reached |
+| Selection rectangle with a real mouse in a private window, OpenGL in software, 1704x960 → `9129812` | PASS: about 113 pictures per second at 12 steps; people inside are selected; behind the panels; its start moves with the scrolling map |
+| Menu, film and loading picture at 2560x1440, clicks with a real mouse at 1704x960, the same way → `9129812` | PASS: 640x480 fills the height, clicks arrive on the intended pixel |
+| Classic pointer and 4:3 picture, the same way → `9129812` | PASS: the game draws its own rectangle |
+| Rectangle and enlarged menus with Vulkan, or on a graphics card | UNVERIFIED: no Vulkan driver in software on this computer |
+| Contents compared with the original media, sources of bundled libraries | PASS |
+| GitHub workflows on `9062ee0`: GCC, Clang, sanitizers, scripts, AppImage | PASS |
+| Downloaded again and compared with the tested file | PASS, identical |
+
 ## Release 0.2.0, 2026-12-26
 
 On the published AppImage, built in the container from the tag `v0.2.0` (`a7848b2`), without a display or loudspeaker.
