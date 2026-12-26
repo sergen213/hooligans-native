@@ -254,6 +254,8 @@ void XIIILevel::Own::do_timer(XIIILevel* level) {
 }
 void XIIILevel::Own::do_animate_frame(XIIILevel* level) {
     XIIIAnimator::Own::do_animate_frame(level);
+    if (pass == Pass::Draw) return;
+    pass = Pass::Whole;                           // what the player does now may load something, which draws
     platform::handle_messages();
 }
 void XIIILevel::Own::do_update_audio(XIIILevel* level) {

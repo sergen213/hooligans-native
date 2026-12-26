@@ -34,6 +34,9 @@ void stop_background() {}
 void begin_screen_update() { update_films(); }
 void end_screen_update() {
     tell_new_regions();
+    show_screen();
+}
+void show_screen() {
     Graphic* const g = get_background();
     if (!g) return;
     draw_pointer(*g);

@@ -154,8 +154,21 @@ void XIIIEngine::Own::animate(XIIIEngine* engine) {
     platform::begin_screen_update();
     if (engine->level) engine->level->timer(); // the original reports a missing level as an exception
     engine->select_frame();
-    engine->animate_frame();
-    platform::end_screen_update();
+    if (between_steps.wanted && between_steps.wanted()) {
+        // Animations and input wait until the last picture, so the game finds everything where a single picture would have left it.
+        engine->pass = Pass::Draw;
+        do {
+            engine->animate_frame();
+            between_steps.show();
+        } while (between_steps.next());
+        engine->pass = Pass::Advance;
+        engine->animate_frame();
+        engine->pass = Pass::Whole;
+        between_steps.finish();
+    } else {
+        engine->animate_frame();
+        platform::end_screen_update();
+    }
     if (engine->retired->first) engine->retired->clear();
 }
 void XIIIEngine::Own::do_start(XIIIEngine* engine) {

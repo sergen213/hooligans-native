@@ -92,6 +92,15 @@ struct XIIIEngine : XIIIAnimator {
 static_assert(sizeof(XIIIEngine) == 0x253 && offsetof(XIIIEngine, transparent_color) == 0xd4 && offsetof(XIIIEngine, picture_names) == 0xf3);
 #pragma pack(pop)
 
+// Ours: more pictures between two steps, while something moves evenly. Without them each step has one picture, as in the original.
+struct BetweenSteps {
+    bool (*wanted)() = nullptr;                   // before the first picture of every step
+    void (*show)() = nullptr;                     // the picture that has been drawn
+    bool (*next)() = nullptr;                     // waits until it is time for one more; false: the next step comes first
+    void (*finish)() = nullptr;                   // tells the sprites where the mouse is now
+};
+inline BetweenSteps between_steps;
+
 XIIIEngine* the_engine();
 XIIIEngine* construct_engine(const Library&, XIIIEngine*);
 

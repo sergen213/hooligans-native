@@ -91,5 +91,6 @@ void run_free() {
 }
 void set_paused(bool on) { g_gate.paused = on; g_gate.changed.notify_all(); }
 void set_fast(bool on) { g_gate.fast = on; }
+bool plays_freely() { return !g_gate.fast && !g_gate.used; }
 Rates rates() { return {g_ticks, g_tick_ms}; }
 } // namespace hgn::game

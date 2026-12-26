@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Smooth scrolling: the city moves with every picture of the screen instead of 12 times per second, at the same speed. New switch in the launcher
+  under Input; on in Enhanced and for everyone who already uses the hardware pointer, off in Classic.
+
 ## 0.2.1 – 2026-12-26
 
 - With the hardware pointer, the selection rectangle follows the mouse at the rate of the screen instead of 12 times per second.

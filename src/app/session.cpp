@@ -110,6 +110,7 @@ bool start_game(const SessionOptions& o, platform::Host& host, std::string& erro
 #endif
     if (!prepare(o, host, error)) return false;
     provide_platform(o.settings);
+    if (o.settings.smooth_scroll) game::install_smooth_scroll(); // not beside the original: it has no pictures between two steps
     if (!image::build(image::kLogix, guest::stdcall_thunk<start_simulation>("start of the simulation"), error)
         || !image::build(image::kHooligans, guest::stdcall_thunk<start_program>("start of the program"), error)) return false;
     image::read_player_texts(image::kHooligans, o.settings.game_dir);

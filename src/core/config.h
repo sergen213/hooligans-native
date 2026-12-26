@@ -47,6 +47,7 @@ struct Settings {
     bool confine_cursor = true;                   // keep the pointer in the game window while it has the focus
     double mouse_sensitivity = 1.0;
     bool edge_scroll = true;                      // the original always scrolls at the edge
+    bool smooth_scroll = false;                   // the city moves with every picture of the screen, not 12 times a second
     int scroll_speed = 100;                       // percent of the speed set inside the game
     bool controller = false;
 

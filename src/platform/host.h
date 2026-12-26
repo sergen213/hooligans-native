@@ -1,5 +1,6 @@
 #pragma once
 // What the game needs from the application around it: a place for its pictures and sounds, and a way to tell the player something.
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -14,6 +15,8 @@ class Host {
 public:
     virtual ~Host() = default;
     virtual void present(const Frame&) = 0;
+    // Until the window has taken the last picture, at most so long. False: no window shows them, so more pictures are of no use.
+    virtual bool wait_until_taken(std::chrono::microseconds) { return false; }
     virtual int message_box(std::string_view text, std::string_view caption, uint32_t flags) = 0; // blocks; UTF-8
     // Only the original program calls these (src/compare).
     virtual void set_cursor(uint32_t) {}

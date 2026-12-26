@@ -48,10 +48,8 @@ More pictures per second therefore show nothing new without extra work:
 * Running the callback more often would speed up the whole game. Never do that.
 * **Smooth movement needs interpolation** between two steps: positions of people and vehicles and the map position would have to
   be taken from the last two steps and drawn in between, at the price of one step (83 ms) delay. The original draws into one
-  picture during the step, so this needs either own drawing of the scene or a second pass of the original drawing code
-  without its update. Neither exists.
-* Cheaper parts: the pointer can be drawn by the host at full rate, and the map can be shifted smoothly between two pictures
-  while scrolling, with a strip at the edge that is one step old.
+  picture during the step, so this needs a second pass of the drawing code without its update. That pass exists since 0.2.2
+  (`XIIIAnimator::Pass`) and serves smooth scrolling of the map; people and vehicles are not interpolated.
 
 ## 4. Orders and people
 

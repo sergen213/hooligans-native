@@ -168,7 +168,7 @@ std::string report(const Settings& s, const Paths& paths) {
     r += "\nSettings\n";
     IniFile ini;
     ini.load(paths.config_file());
-    constexpr const char* keys[] = {"display.renderer", "display.window_mode", "display.width", "display.height", "display.aspect", "display.filter", "display.vsync", "display.fps_limit", "audio.master", "input.edge_scroll", "input.controller"};
+    constexpr const char* keys[] = {"display.renderer", "display.window_mode", "display.width", "display.height", "display.aspect", "display.filter", "display.vsync", "display.fps_limit", "audio.master", "input.edge_scroll", "input.smooth_scroll", "input.controller"};
     for (const char* k : keys) r += std::format("  {} = {}\n", k, ini.get(k, "(default)"));
     r += "\nLast log\n";
     std::ifstream log(paths.log_file());

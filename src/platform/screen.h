@@ -18,7 +18,8 @@ int32_t screen_height();
 int32_t bits_per_pixel();
 Graphic* get_background();                        
 void begin_screen_update();                       // draws the pictures of the films
-void end_screen_update();                         // draws the pointer, and shows the picture
+void show_screen();                               // draws the pointer, and shows the picture
+void end_screen_update();                         // the same, after telling new regions where the mouse is
 void stop_background();                           // stopped the filling of the background, which this game never uses
 
 Viewport* create_viewport(int32_t left, int32_t top, int32_t width, int32_t height); // cut at the edges; nullptr: outside

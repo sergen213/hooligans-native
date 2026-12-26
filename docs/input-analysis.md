@@ -57,6 +57,8 @@ Exe 0x408cf0; the table is at 0x409288.
 
 `src/game/camera.cpp`: with edge scrolling off, *enter* does nothing; the keys still work. The speed in percent scales the value the level method returns; seen: 200 % moves 124 pixels per step.
 
+With smooth scrolling (`input.smooth_scroll`, off in Classic) the step only decides how far the view goes. Until the next step is due the game draws more pictures, each as soon as the window has taken the last one, and moves the view by the time that has passed. Animations, input and the news about the mouse wait until the last of these pictures (`XIIIEngine::Own::animate`), so the game finds the view, the sprites and the mouse exactly where the original has them after its single picture. People and cars still move once per step. Without a window, and while a script stops or speeds up the steps, the view jumps as in the original.
+
 A pointer that leaves the window while it is on a strip never sends *leave*. The host therefore posts one move away from the edge when the pointer leaves an unconfined window, when the window loses the focus, and while the pointer passes over a window without focus.
 
 ## Pointer

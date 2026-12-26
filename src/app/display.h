@@ -52,6 +52,7 @@ public:
 
     // platform::Host, on guest threads
     void present(const platform::Frame&) override;
+    bool wait_until_taken(std::chrono::microseconds t) override { frames_.wait_taken(t); return true; }
     void set_cursor(uint32_t) override;
     void warp_mouse(int x, int y) override;
     int message_box(std::string_view text, std::string_view caption, uint32_t flags) override;

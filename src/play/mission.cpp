@@ -158,6 +158,15 @@ void run_opponents() {
     constexpr uint32_t kStep = 64;
     for (XIIINode* bot = files()->bots->first.get(); bot; bot = bot->next.get()) if (bot->id != files()->player) call(bot, kStep);
 }
+void move_view(MissionLevel* l, int32_t x, int32_t y) {
+    SoundController* const c = sounds::controller();
+    sounds::set_ear(c, c->ear_x + x, c->ear_y + y);
+    call(tile_layer().get(), XIIICell::kXIIICellSlots, x, y);
+    call(thing_layer().get(), XIIICell::kXIIICellSlots, x, y);
+    call(projectile_layer().get(), XIIICell::kXIIICellSlots, x, y);
+    view_port::scroll_by(view().get(), x, y);
+    call(l, MissionLevel::kEmpty, x, y);
+}
 void do_select_frame(MissionLevel* l) {
     if (l->step == -1) write_error_text("(INT) Game took more than 0 seconds, you were too slow.");
     else ++l->step;
@@ -181,21 +190,15 @@ void do_select_frame(MissionLevel* l) {
         const TileLayer* const ground = tile_layer().get();
         if (place.x + x + size.x > ground->virtual_width) x = ground->virtual_width - place.x - size.x;
         if (place.y + y + size.y > ground->virtual_height) y = ground->virtual_height - place.y - size.y;
-        if (x || y) {
-            SoundController* const c = sounds::controller();
-            sounds::set_ear(c, c->ear_x + x, c->ear_y + y);
-            call(tile_layer().get(), XIIICell::kXIIICellSlots, x, y);
-            call(thing_layer().get(), XIIICell::kXIIICellSlots, x, y);
-            call(projectile_layer().get(), XIIICell::kXIIICellSlots, x, y);
-            view_port::scroll_by(view().get(), x, y);
-            call(l, MissionLevel::kEmpty, x, y);
-        }
+        if (way.in_parts) way.left = {x, y};
+        else if (x || y) move_view(l, x, y);
     }
     effect_manager::advance(static_cast<HGEffectManager*>(l->effects.get()));
 }
 void start_scroll(MissionLevel* l, int32_t way) { l->scrolls |= uint8_t(1 << (way & 31)); }
 void stop_scroll(MissionLevel* l, int32_t way) { l->scrolls &= uint8_t(~(1 << (way & 31))); }
 void look_at(MissionLevel*, int32_t x, int32_t y) {
+    way.left = {};
     const Point size = window_size(), half{size.x / 2, size.y / 2};
     const TileLayer* const ground = tile_layer().get();
     x = std::max(x - half.x, 0);

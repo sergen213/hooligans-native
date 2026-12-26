@@ -313,6 +313,10 @@ void on_resume(MissionLevel*);
 void start_scroll(MissionLevel*, int32_t way);
 void stop_scroll(MissionLevel*, int32_t way);
 void look_at(MissionLevel*, int32_t x, int32_t y); // a place on the map in the middle of the screen
+void move_view(MissionLevel*, int32_t x, int32_t y); // by so many pixels, which must stay on the map
+// Ours: with in_parts a step only leaves here how far the view has to go until the next one. The original jumps there at once.
+struct Way { bool in_parts = false; Point left{}; };
+inline Way way;
 void look_at_thing(MissionLevel*, Thing*);
 void set_money(MissionLevel*, int32_t);
 void create_selector(MissionLevel*, int32_t width, int32_t height);

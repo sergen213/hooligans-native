@@ -395,6 +395,7 @@ void do_prepare_frame(XIIISprite* s) {
     call(s, XIIISprite::kOnDragging, mouse.x, mouse.y);
 }
 void do_animate_frame(XIIISprite* s) {
+    if (XIIISprite::pass == XIIISprite::Pass::Advance) return;
     const Frame* const frame = s->frame.get();
     XIIIGraphicNode* const graphic = frame ? frame->graphic() : nullptr;
     if (!graphic) return;

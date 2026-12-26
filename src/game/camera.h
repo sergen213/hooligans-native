@@ -1,5 +1,5 @@
 #pragma once
-// Scrolling the city view. The game moves the view once per simulation tick, never per presented picture.
+// Scrolling the city view. The original moves the view once per step, 12 times a second.
 #include "core/config.h"
 
 namespace hgn::game {
@@ -12,4 +12,7 @@ constexpr int scaled_scroll(int original, int percent) {
     return v > 0 ? v : 1;
 }
 void install_camera(const Settings&);
+// How far the view is after this part of a step, 0 to 1.
+constexpr int part_of_way(int whole, double part) { const double v = whole * part; return int(v < 0 ? v - 0.5 : v + 0.5); }
+void install_smooth_scroll(); // from now on the view glides to where the original jumps, with more pictures in between
 } // namespace hgn::game

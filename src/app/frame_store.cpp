@@ -25,7 +25,13 @@ bool FrameStore::take(Picture& out) {
     std::lock_guard l(mutex_);
     if (latest_.sequence == out.sequence) return false;
     out = latest_; // same size after the first frame, so no allocation
+    taken_ = latest_.sequence;
+    cv_.notify_all();
     return true;
+}
+bool FrameStore::wait_taken(std::chrono::microseconds t) {
+    std::unique_lock l(mutex_);
+    return cv_.wait_for(l, t, [&] { return taken_ == latest_.sequence; });
 }
 bool FrameStore::wait_change(uint64_t after, std::chrono::milliseconds t) {
     std::unique_lock l(mutex_);

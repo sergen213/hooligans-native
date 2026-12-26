@@ -13,6 +13,7 @@ uint32_t step_of(uint32_t times, uint32_t period) { return period / std::max(tim
 } // namespace
 
 uint32_t get_system_up_time() { return uint32_t(now()); }
+double exact_up_time() { return double(nanoseconds() - g_start) / 1e6; }
 void sleep_until(uint32_t due) {
     while (!guest::has_exited()) {
         const int64_t start = now(), left = int32_t(due - uint32_t(start));

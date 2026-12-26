@@ -17,4 +17,5 @@ bool stop_at(int frame, int seconds);                      // when the mission's
 bool advance(int steps, int seconds);                      // from a stop, then stopped again
 void run_free();                                           // ends a stop
 void set_fast(bool);                                       // steps follow each other without waiting
+bool plays_freely();                                       // neither: the steps follow the clock
 } // namespace hgn::game

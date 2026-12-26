@@ -1200,6 +1200,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Bewege den Zeiger an den Rand, um zu scrollen.</translation>
     </message>
     <message>
+        <source>Smooth scrolling</source>
+        <translation>Flüssiges Scrollen</translation>
+    </message>
+    <message>
+        <source>The city moves as often as the screen shows a picture. The original moves it 12 times per second.</source>
+        <translation>Die Stadt bewegt sich mit jedem Bild des Bildschirms. Das Original bewegt sie 12-mal pro Sekunde.</translation>
+    </message>
+    <message>
         <source>Scroll speed</source>
         <translation>Scrolltempo</translation>
     </message>

@@ -22,10 +22,12 @@ public:
     uint64_t stored() const { return stored_; }   // presents by the game
     uint64_t changed() const { return changed_; } // presents with different content
     bool wait_change(uint64_t after_changed, std::chrono::milliseconds);
+    bool wait_taken(std::chrono::microseconds);   // until the newest picture has been taken
 private:
     std::mutex mutex_;
     std::condition_variable cv_;
     Picture latest_;
+    uint64_t taken_ = 0;                          // sequence
     std::atomic<uint64_t> stored_{0}, changed_{0};
 };
 } // namespace hgn::app

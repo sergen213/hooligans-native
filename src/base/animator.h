@@ -12,6 +12,10 @@ struct XIIIAnimator : XIIIList {
         kCanPrevent, kDoPrevent, kCanForce, kDoForce, kOnStart, kOnStop, kOnPrevent, kOnForce, kOnTimer, kOnSelectFrame, kXIIIAnimatorSlots
     };
 
+    // animate_frame() draws and goes on to the next picture of each animation. Our pictures between two steps need these apart.
+    enum class Pass { Whole, Draw, Advance };
+    static inline Pass pass = Pass::Whole;
+
     uint32_t frame_counter, frame;                // all steps since the start; and within one pulse of the engine
     bool animating, prevented;                    // prevented: cannot be started
     uint8_t unused[2];

@@ -1192,6 +1192,14 @@ The earlier folder is no longer there: %2</source>
         <translation>Kaydırmak için imleci kenara götür.</translation>
     </message>
     <message>
+        <source>Smooth scrolling</source>
+        <translation>Akıcı kaydırma</translation>
+    </message>
+    <message>
+        <source>The city moves as often as the screen shows a picture. The original moves it 12 times per second.</source>
+        <translation>Şehir, ekran her görüntü gösterdiğinde hareket eder. Orijinal oyun onu saniyede 12 kez hareket ettirir.</translation>
+    </message>
+    <message>
         <source>Scroll speed</source>
         <translation>Kaydırma hızı</translation>
     </message>

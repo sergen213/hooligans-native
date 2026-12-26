@@ -4,6 +4,7 @@
 
 namespace hgn::platform {
 uint32_t get_system_up_time();                    // milliseconds, never goes back
+double exact_up_time();                           // the same with fractions
 void sleep_until(uint32_t due);                   // on that clock; ends early when the game is told to exit
 
 struct Clock {

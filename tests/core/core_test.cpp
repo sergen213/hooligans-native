@@ -86,8 +86,16 @@ TEST_F(Core, ProfilesLeaveOtherSettingsAlone) {
     s.apply_classic();
     EXPECT_EQ(others(s), before);
     const Settings fresh;
-    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery); };
+    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll); };
     EXPECT_EQ(look(s), look(fresh));
+}
+// Older files do not have the setting: whoever chose the hardware pointer gets it, Classic stays as it was, and a choice counts.
+TEST_F(Core, SmoothScrollingOfOlderFiles) {
+    const auto of = [&](const char* text) { put(dir / "s.ini", text); return Settings::load(dir / "s.ini").smooth_scroll; };
+    EXPECT_TRUE(of("[input]\ncursor = native\n"));
+    EXPECT_FALSE(of("[input]\ncursor = original\n"));
+    EXPECT_FALSE(of(""));
+    EXPECT_FALSE(of("[input]\ncursor = native\nsmooth_scroll = false\n"));
 }
 TEST_F(Core, SettingsKeepDefaultsForGarbage) {
     put(dir / "c.ini", "[input]\nmouse_sensitivity = nan\n[display]\nvsync = maybe\nfps_limit = 99999\ngame_height = 1\nwidth = 12x\nrenderer = metal\n");

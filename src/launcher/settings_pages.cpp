@@ -184,6 +184,7 @@ QWidget* make_input_page(Context& context) {
     page->body->addWidget(mouse);
     auto* scroll = new Card(P::tr("Moving around the city"));
     scroll->add_row(P::tr("Scroll at the screen edge"), P::tr("Move the pointer to the edge to scroll."), bind_toggle(context, &Settings::edge_scroll));
+    scroll->add_row(P::tr("Smooth scrolling"), P::tr("The city moves as often as the screen shows a picture. The original moves it 12 times per second."), bind_toggle(context, &Settings::smooth_scroll));
     auto* speed = bind_slider(context, &Settings::scroll_speed, 25, 400, 25);
     enable_when(context, speed, [](const Settings& s) { return s.edge_scroll; });
     scroll->add_row(P::tr("Scroll speed"), P::tr("100% is the speed set in the game's own options."), speed);

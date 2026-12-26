@@ -47,6 +47,20 @@ TEST(Camera, ScrollSpeedScalesTheChosenSpeedAndNeverStops) {
     EXPECT_EQ(scaled_scroll(1, 10), 1);
     EXPECT_EQ(scaled_scroll(0, 300), 0);
 }
+// The parts of a step must add up to exactly the way of the original, in both directions.
+TEST(Camera, PartsEndWhereTheOriginalJumps) {
+    static_assert(part_of_way(62, 0) == 0 && part_of_way(-62, 0) == 0);
+    for (const int whole : {62, -62, 1, -1, 7, 124}) {
+        int last = 0;
+        for (int i = 0; i <= 100; ++i) {
+            const int at = part_of_way(whole, i / 100.0);
+            EXPECT_LE(std::abs(last), std::abs(at));
+            EXPECT_EQ(part_of_way(-whole, i / 100.0), -at);
+            last = at;
+        }
+        EXPECT_EQ(last, whole);
+    }
+}
 
 TEST(Pointer, EnlargingRepeatsWholePixelsAndMovesTheHotSpotWithThem) {
     const Pointer p{{0xff0000ffu, 0, 0, 0xff00ff00u}, 2, 2, 1, 1};

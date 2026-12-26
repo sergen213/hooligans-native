@@ -25,7 +25,7 @@ void XIIIAnimator::select_frame() {
 void XIIIAnimator::animate_frame() {
     if (!animating) return;
     tell(this, kDoAnimateFrame);
-    if (ask(this, kCanSelectFrame)) tell(this, kDoNextFrame);
+    if (pass != Pass::Draw && ask(this, kCanSelectFrame)) tell(this, kDoNextFrame);
 }
 void XIIIAnimator::start_animation() {
     if (prevented) return;
