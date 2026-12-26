@@ -15,6 +15,7 @@ struct XIIIAnimator : XIIIList {
     // animate_frame() draws and goes on to the next picture of each animation. Our pictures between two steps need these apart.
     enum class Pass { Whole, Draw, Advance };
     static inline Pass pass = Pass::Whole;
+    static inline void (*before_children)(const XIIIAnimator*) = nullptr; // ours: may draw something behind the children of this one
 
     uint32_t frame_counter, frame;                // all steps since the start; and within one pulse of the engine
     bool animating, prevented;                    // prevented: cannot be started
@@ -37,7 +38,10 @@ struct XIIIAnimator : XIIIList {
         static void do_timer(XIIIAnimator* a) { a->each(&XIIIAnimator::timer); }
         static void update_timer(XIIIAnimator*);
         static void do_select_frame(XIIIAnimator* a) { a->each(&XIIIAnimator::select_frame); }
-        static void do_animate_frame(XIIIAnimator* a) { a->each(&XIIIAnimator::animate_frame); }
+        static void do_animate_frame(XIIIAnimator* a) {
+            if (before_children) before_children(a);
+            a->each(&XIIIAnimator::animate_frame);
+        }
         static void set_animating(XIIIAnimator* a, bool on) { a->animating = on; }
         static void do_start(XIIIAnimator* a) { a->each(&XIIIAnimator::start_animation); }
         static void do_stop(XIIIAnimator* a) { a->each(&XIIIAnimator::stop_animation); }

@@ -26,7 +26,7 @@ Profile profile_of(const Settings& s) {
     const auto matches = [&](void (Settings::*apply)()) {
         Settings p = s;
         (p.*apply)();
-        return p.aspect == s.aspect && p.game_height == s.game_height && p.filter == s.filter && p.repair_scenery == s.repair_scenery && p.cursor == s.cursor && p.edge_scroll == s.edge_scroll && p.smooth_scroll == s.smooth_scroll && p.scroll_speed == s.scroll_speed;
+        return p.aspect == s.aspect && p.game_height == s.game_height && p.filter == s.filter && p.repair_scenery == s.repair_scenery && p.cursor == s.cursor && p.edge_scroll == s.edge_scroll && p.smooth_scroll == s.smooth_scroll && p.cast_shadows == s.cast_shadows && p.tutorial_hint == s.tutorial_hint && p.scroll_speed == s.scroll_speed;
     };
     if (matches(&Settings::apply_classic)) return Profile::Classic;
     if (matches(&Settings::apply_enhanced)) return Profile::Enhanced;

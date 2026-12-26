@@ -401,7 +401,10 @@ void do_animate_frame(XIIISprite* s) {
     if (!graphic) return;
     const int32_t left = s->left + frame->left, top = s->top + frame->top;
     if (s->redraw) call(s, XIIISprite::kSetActualBounds, graphic->blit.left + left, graphic->blit.top + top, int32_t(graphic->width), int32_t(graphic->height));
-    if (!s->invisible) graphic->render_to(s->cell()->data, left - s->cell()->offset_x, top - s->cell()->offset_y);
+    if (!s->invisible && !(extras.hides && extras.hides(s))) {
+        graphic->render_to(s->cell()->data, left - s->cell()->offset_x, top - s->cell()->offset_y);
+        if (extras.drawn) extras.drawn(s, x_on_screen(s, graphic->blit.left + left), y_on_screen(s, graphic->blit.top + top));
+    }
     platform::order_region(s->data);
 }
 void do_next_frame(XIIISprite* s) {

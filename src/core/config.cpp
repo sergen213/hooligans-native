@@ -60,13 +60,13 @@ template <class S, class V> void visit(S& s, V&& f) {
     f("game.directory", s.game_dir); f("game.saves", s.save_dir);
     f("display.renderer", s.renderer); f("display.window_mode", s.window_mode);
     f("display.width", s.width, 0, 16384); f("display.height", s.height, 0, 16384); f("display.display", s.display, 0, 64);
-    f("display.aspect", s.aspect); f("display.game_height", s.game_height, 480, 960); f("display.filter", s.filter); f("display.repair_scenery", s.repair_scenery);
+    f("display.aspect", s.aspect); f("display.game_height", s.game_height, 480, 960); f("display.filter", s.filter); f("display.repair_scenery", s.repair_scenery); f("display.cast_shadows", s.cast_shadows);
     f("display.vsync", s.vsync); f("display.fps_limit", s.fps_limit, 0, 1000); f("display.background_fps", s.background_fps, 1, 1000);
     f("audio.master", s.master_volume, 0, 100); f("audio.music", s.music_volume, 0, 100); f("audio.effects", s.effects_volume, 0, 100); f("audio.device", s.audio_device);
     f("input.cursor", s.cursor); f("input.confine_cursor", s.confine_cursor);
     f("input.mouse_sensitivity", s.mouse_sensitivity, 0.1, 10); f("input.edge_scroll", s.edge_scroll); f("input.smooth_scroll", s.smooth_scroll);
     f("input.scroll_speed", s.scroll_speed, 10, 1000); f("input.controller", s.controller);
-    f("gameplay.skip_intro", s.skip_intro);
+    f("gameplay.skip_intro", s.skip_intro); f("gameplay.tutorial_hint", s.tutorial_hint);
     f("launcher.skip", s.skip_launcher); f("launcher.language", s.launcher_language); f("launcher.theme", s.launcher_theme);
     f("debug.log_level", s.log_level); f("debug.overlay", s.overlay);
 }
@@ -105,7 +105,11 @@ Settings Settings::load(const fs::path& p) {
     ini.load(p);
     Settings s;
     visit(s, Reader{ini});
-    if (ini.get("input.smooth_scroll", "").empty()) s.smooth_scroll = s.cursor == Cursor::Native; // an older file
+    // An older file: whoever chose the hardware pointer wants the improvements that came later, too.
+    const auto add_later = [&](std::string_view key, bool& setting) { if (ini.get(key).empty()) setting = s.cursor == Cursor::Native; };
+    add_later("input.smooth_scroll", s.smooth_scroll);
+    add_later("display.cast_shadows", s.cast_shadows);
+    add_later("gameplay.tutorial_hint", s.tutorial_hint);
     return s;
 }
 bool Settings::save(const fs::path& p) const {
@@ -116,7 +120,10 @@ bool Settings::save(const fs::path& p) const {
 }
 void Settings::apply_classic() {
     aspect = Aspect::Original; game_height = 600; filter = Filter::Nearest; repair_scenery = false;
-    cursor = Cursor::Original; edge_scroll = true; smooth_scroll = false; scroll_speed = 100;
+    cursor = Cursor::Original; edge_scroll = true; smooth_scroll = false; scroll_speed = 100; cast_shadows = tutorial_hint = false;
 }
-void Settings::apply_enhanced() { aspect = Aspect::Wide; game_height = 720; filter = Filter::Smooth; repair_scenery = true; cursor = Cursor::Native; smooth_scroll = true; }
+void Settings::apply_enhanced() {
+    aspect = Aspect::Wide; game_height = 720; filter = Filter::Smooth; repair_scenery = true;
+    cursor = Cursor::Native; smooth_scroll = true; cast_shadows = tutorial_hint = true;
+}
 } // namespace hgn

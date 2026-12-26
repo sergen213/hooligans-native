@@ -40,7 +40,7 @@ Exe 0x408cf0; the table is at 0x409288.
 | Space | Hide or show the panels |
 | Esc | In-game menu |
 | T | Chat, multiplayer only |
-| F8 | Ends the tutorial |
+| F8 | Ends the tutorial. While it runs it refuses to attack, loot or throw at a pub in every lesson (exe 0x430210). With `gameplay.tutorial_hint` (off in Classic) each refusal also names this key |
 | F3 | Looks for `save\save0.x13` and would load it without asking. The game never writes that name, so nothing happens (tested) |
 | F2 | Only builds the name of that file and does nothing with it |
 | Shift+0 | Debug boxes of the depth order |

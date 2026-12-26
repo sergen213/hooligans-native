@@ -57,6 +57,7 @@ struct Tutorial : XIIISprite {                    // HGTutorial
 static_assert(offsetof(Tutorial, shown) == 0xd8 && offsetof(Tutorial, voice) == 0xe8 && sizeof(Tutorial) == 0xed);
 #pragma pack(pop)
 
+inline bool shows_hint = false;                   // ours: with a warning, that F8 ends the tutorial
 inline bool& may(uint32_t permission) { return guest::ref<bool>(kProgram.at(0x530dfc) + permission * 4); }
 
 // ---- conditions

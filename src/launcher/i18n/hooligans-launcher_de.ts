@@ -1012,6 +1012,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Nach dem Laden eines Spielstands lässt das Original einzelne Gebäude, Bänke oder Zäune weg, bis du weg- und wieder zurückscrollst. Hiermit sind sie sofort zu sehen. Weder die Regeln noch deine Spielstände ändern sich.</translation>
     </message>
     <message>
+        <source>Shadows</source>
+        <translation>Schatten</translation>
+    </message>
+    <message>
+        <source>Houses, vehicles and people cast shadows, in the same direction as those of the trees and lamps.</source>
+        <translation>Häuser, Fahrzeuge und Menschen werfen Schatten, in derselben Richtung wie die Bäume und Laternen.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Fenstergröße</translation>
     </message>
@@ -1186,6 +1194,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>Goes straight to the main menu.</source>
         <translation>Führt direkt zum Hauptmenü.</translation>
+    </message>
+    <message>
+        <source>Explain how to end the tutorial</source>
+        <translation>Erklären, wie die Einführung endet</translation>
+    </message>
+    <message>
+        <source>When the tutorial of the first mission refuses an order, the game adds that F8 ends it.</source>
+        <translation>Wenn die Einführung in der ersten Mission einen Befehl ablehnt, ergänzt das Spiel, dass F8 sie beendet.</translation>
     </message>
     <message>
         <source>Moving around the city</source>

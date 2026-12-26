@@ -76,6 +76,11 @@ bool set_dragging(XIIISprite*, bool);
 bool can_select_frame(XIIISprite*);               // at every step of the sequence
 void do_prepare_frame(XIIISprite*);
 void do_animate_frame(XIIISprite*);
+struct Extras {                                   // ours, not in the original
+    bool (*hides)(const XIIISprite*) = nullptr;   // this one is not drawn
+    void (*drawn)(const XIIISprite*, int32_t left, int32_t top) = nullptr; // the picture has just been drawn at this place of the screen
+};
+inline Extras extras;
 void do_next_frame(XIIISprite*);
 bool can_start(XIIISprite*);
 void do_start(XIIISprite*);

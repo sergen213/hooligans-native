@@ -86,16 +86,21 @@ TEST_F(Core, ProfilesLeaveOtherSettingsAlone) {
     s.apply_classic();
     EXPECT_EQ(others(s), before);
     const Settings fresh;
-    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll); };
+    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll, v.cast_shadows, v.tutorial_hint); };
     EXPECT_EQ(look(s), look(fresh));
 }
-// Older files do not have the setting: whoever chose the hardware pointer gets it, Classic stays as it was, and a choice counts.
-TEST_F(Core, SmoothScrollingOfOlderFiles) {
-    const auto of = [&](const char* text) { put(dir / "s.ini", text); return Settings::load(dir / "s.ini").smooth_scroll; };
-    EXPECT_TRUE(of("[input]\ncursor = native\n"));
-    EXPECT_FALSE(of("[input]\ncursor = original\n"));
-    EXPECT_FALSE(of(""));
-    EXPECT_FALSE(of("[input]\ncursor = native\nsmooth_scroll = false\n"));
+// Older files do not have these settings: whoever chose the hardware pointer gets them, Classic stays as it was, and a choice counts.
+TEST_F(Core, ImprovementsForOlderFiles) {
+    const auto of = [&](const char* text) {
+        put(dir / "s.ini", text);
+        const Settings s = Settings::load(dir / "s.ini");
+        return std::tuple(s.smooth_scroll, s.cast_shadows, s.tutorial_hint);
+    };
+    EXPECT_EQ(of("[input]\ncursor = native\n"), std::tuple(true, true, true));
+    EXPECT_EQ(of("[input]\ncursor = original\n"), std::tuple(false, false, false));
+    EXPECT_EQ(of(""), std::tuple(false, false, false));
+    EXPECT_EQ(of("[input]\ncursor = native\nsmooth_scroll = false\n[display]\ncast_shadows = false\n"), std::tuple(false, false, true));
+    EXPECT_EQ(of("[gameplay]\ntutorial_hint = true\n"), std::tuple(false, false, true));
 }
 TEST_F(Core, SettingsKeepDefaultsForGarbage) {
     put(dir / "c.ini", "[input]\nmouse_sensitivity = nan\n[display]\nvsync = maybe\nfps_limit = 99999\ngame_height = 1\nwidth = 12x\nrenderer = metal\n");

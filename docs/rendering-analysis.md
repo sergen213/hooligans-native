@@ -59,6 +59,25 @@ Shift+0 in a mission draws the original's own debug boxes for this: boxes of lar
 
 A native renderer must keep this order as it is. It is done in the guest, so the host only sees the finished picture.
 
+### Shadows
+
+The original has two kinds. Trees, lamps, benches, billboards, market stalls and some other things have a shadow painted on the ground tiles. People can have a dark spot under them, which a new player profile leaves off. Houses, vehicles, containers and walls have nothing.
+
+The painted light is the same on all 18 maps. Measured by laying the pictures of the trees and lamps of a map flat on its ground and looking for the direction in which they cover its dark places best:
+
+| Maps | Shadow of one pixel of height, to the left | up |
+|---|---|---|
+| campaign 1 to 10, multiplayer 1 to 7 (32 to 170 trees and lamps each) | 0.04 to 0.09 | 0.37 to 0.41 |
+| campaign 11 (7 lamps, not reliable) | 0.09 | 0.63 |
+
+The width stays, so the picture is only flattened. The darkest parts keep 58 to 71 % of the light.
+
+With `display.cast_shadows` (off in Classic) `src/play/shadows.cpp` adds the shadows of houses, vehicles and people with this light (0.07 and 0.40), and hides the dark spots. They are drawn after the ground and before the things, so they never lie on a wall or a roof. The light comes almost from the front: the shadow of a house lies behind the house, and only a narrow strip on its left is seen. For the same reason containers, walls and shelters got none; theirs would be hidden.
+
+A shadow is the present picture of the thing, laid flat on the ground (`src/play/shade.cpp`). For people the ground is the row of the feet. For houses and vehicles it follows from the lower edge of the picture, at most half as steep as it is long, because walls run along the axes of the map; what lies higher, such as awnings and arms of cranes, does not touch the ground. Somebody who stands in the shadow of a house or a vehicle is drawn darker.
+
+Shadows only read the state of the game. Houses that are painted on the ground, such as the station and the stadium of mission 1, are no things and cast none. Tests: `tests/play/test_shade.cpp`.
+
 ## Checks
 
 `tests/app/check_viewport.sh` plays the first minute of level 1 headless at several sizes and saves pictures to look at.

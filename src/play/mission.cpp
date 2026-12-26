@@ -2,6 +2,7 @@
 #include "base/debug.h"
 #include "play/arrays.h"
 #include "play/effects.h"
+#include "play/shadows.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
@@ -113,6 +114,7 @@ void on_populate(MissionLevel* l) {
     l->effects.value = guest::to_guest(effects);
 }
 void on_free(MissionLevel* l) {
+    shadows::forget();
     l->unknown_98.value = l->unknown_94.value = 0;
     l->scrolls = 0;
     l->selector.value = 0;

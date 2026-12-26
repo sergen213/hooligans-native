@@ -30,6 +30,7 @@
 - In a 1280x720 picture two test orders ended slightly beside the target. Not explained yet.
 - Controller buttons can only be changed through SDL's own mapping. There is no radial menu.
 - Doppler effect, sound cones and EAX are not implemented.
+- Houses and cars that are painted on the ground, such as the station of mission 1, cast no shadow.
 - With the native pointer, the amount of money beside the pointer still moves only once per step.
 - People and cars still move only once per step, also while the city scrolls smoothly.
 - The game's picture gets its size when the program starts. A window that is resized later scales it and may show bars until the next start.

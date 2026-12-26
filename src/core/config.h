@@ -36,6 +36,7 @@ struct Settings {
     int game_height = 600;                        // lines of the game's picture, 480 to 960 because the smallest map has 960; the width follows from aspect
     Filter filter = Filter::Nearest;
     bool repair_scenery = false;                  // show buildings and benches that the original loses after loading a game
+    bool cast_shadows = false;                    // of houses, vehicles and people; the original has only dark spots under people
     bool vsync = true;
     int fps_limit = 0;                            // 0 = uncapped (vsync still applies)
     int background_fps = 30;
@@ -51,6 +52,7 @@ struct Settings {
     int scroll_speed = 100;                       // percent of the speed set inside the game
     bool controller = false;
 
+    bool tutorial_hint = false;                   // when the tutorial refuses an order: that F8 ends it
     bool skip_intro = false;
     bool skip_launcher = false;
     std::string launcher_language;                // "en", "de", "tr"; empty = desktop locale

@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Houses, vehicles and people cast shadows, in the direction of those that the original painted under trees and lamps. New switch in the launcher
+  under Display; on in Enhanced and for everyone who already uses the hardware pointer, off in Classic.
+- When the tutorial of the first mission refuses an order, the game adds that F8 ends it. On and off as above; the switch is under Gameplay.
+
 ## 0.2.2 – 2026-12-26
 
 - Smooth scrolling: the city moves with every picture of the screen instead of 12 times per second, at the same speed. New switch in the launcher

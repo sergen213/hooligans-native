@@ -126,6 +126,9 @@ QWidget* make_display_page(Context& context) {
     auto* scenery = bind_toggle(context, &Settings::repair_scenery);
     scenery->setObjectName("repair_scenery");
     picture->add_row(P::tr("Repair missing scenery"), P::tr("After loading a saved game, the original leaves out single buildings, benches or fences until you scroll away and back. This shows them at once. It changes neither the rules nor your saved games."), scenery);
+    auto* shadows = bind_toggle(context, &Settings::cast_shadows);
+    shadows->setObjectName("cast_shadows");
+    picture->add_row(P::tr("Shadows"), P::tr("Houses, vehicles and people cast shadows, in the same direction as those of the trees and lamps."), shadows);
     page->body->addWidget(picture);
 
     auto* window = new Card(P::tr("Window"));
@@ -212,6 +215,7 @@ QWidget* make_gameplay_page(Context& context) {
     page->body->addWidget(make_profile_cards(context));
     auto* extras = new Card(P::tr("Comfort"));
     extras->add_row(P::tr("Skip the intro films"), P::tr("Goes straight to the main menu."), bind_toggle(context, &Settings::skip_intro));
+    extras->add_row(P::tr("Explain how to end the tutorial"), P::tr("When the tutorial of the first mission refuses an order, the game adds that F8 ends it."), bind_toggle(context, &Settings::tutorial_hint));
     page->body->addWidget(extras);
     auto* start = new Card(P::tr("Start"));
     auto* skip = bind_toggle(context, &Settings::skip_launcher);

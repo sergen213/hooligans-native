@@ -4,6 +4,7 @@
 #include "screens/menu.h"
 #include "ui/sprite.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 namespace hgn::screens::tutorial {
@@ -400,7 +401,13 @@ void show(Tutorial* t, Step* s) {
     const bool is_new = t->shown.get() != s;
     if (t->text_box && call<bool>(s, Step::kEndsText)) forget_text(t);
     if (t->voice && call<bool>(s, Step::kEndsVoice)) forget_voice(t);
-    if (text(s)) t->text_box = show_text(text_boxes(), text(s), -1);
+    if (text(s)) {
+        struct Text { char text[4096]; };         // as large as that of the window
+        const port::Temporary<Text> shown;
+        const bool hints = shows_hint && call<bool>(s, Step::kIsWarning);
+        std::snprintf(shown->text, sizeof shown->text, "%s%s", text(s), hints ? "  (Press F8 to end the tutorial.)" : "");
+        t->text_box = show_text(text_boxes(), shown->text, -1);
+    }
     if (is_new && load_voice(s)) {
         XIIIMediaNode* const voice = load_voice(s);
         t->voice.value = guest::to_guest(voice);

@@ -1004,6 +1004,14 @@ The earlier folder is no longer there: %2</source>
         <translation>Orijinal oyun, bir kayıt yüklendikten sonra bazı binaları, bankları veya çitleri ekranı kaydırıp geri dönene kadar göstermez. Bu ayar onları hemen gösterir. Kuralları ve kayıtlarını değiştirmez.</translation>
     </message>
     <message>
+        <source>Shadows</source>
+        <translation>Gölgeler</translation>
+    </message>
+    <message>
+        <source>Houses, vehicles and people cast shadows, in the same direction as those of the trees and lamps.</source>
+        <translation>Evler, araçlar ve insanlar, ağaçlar ve sokak lambalarıyla aynı yönde gölge düşürür.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Pencere boyutu</translation>
     </message>
@@ -1178,6 +1186,14 @@ The earlier folder is no longer there: %2</source>
     <message>
         <source>Goes straight to the main menu.</source>
         <translation>Doğrudan ana menüye gider.</translation>
+    </message>
+    <message>
+        <source>Explain how to end the tutorial</source>
+        <translation>Eğitimin nasıl bitirileceğini açıkla</translation>
+    </message>
+    <message>
+        <source>When the tutorial of the first mission refuses an order, the game adds that F8 ends it.</source>
+        <translation>İlk görevdeki eğitim bir emri reddettiğinde oyun, F8 tuşunun eğitimi bitirdiğini de yazar.</translation>
     </message>
     <message>
         <source>Moving around the city</source>

@@ -21,8 +21,10 @@
 #include "platform/settings.h"
 #include "platform/sound.h"
 #include "play/bindings.h"
+#include "play/shadows.h"
 #include "runtime/guest.h"
 #include "screens/bindings.h"
+#include "screens/tutorial.h"
 #include "triggers/bindings.h"
 #include "ui/bindings.h"
 #include <chrono>
@@ -111,6 +113,8 @@ bool start_game(const SessionOptions& o, platform::Host& host, std::string& erro
     if (!prepare(o, host, error)) return false;
     provide_platform(o.settings);
     if (o.settings.smooth_scroll) game::install_smooth_scroll(); // not beside the original: it has no pictures between two steps
+    if (o.settings.cast_shadows) play::shadows::install();
+    screens::tutorial::shows_hint = o.settings.tutorial_hint;
     if (!image::build(image::kLogix, guest::stdcall_thunk<start_simulation>("start of the simulation"), error)
         || !image::build(image::kHooligans, guest::stdcall_thunk<start_program>("start of the program"), error)) return false;
     image::read_player_texts(image::kHooligans, o.settings.game_dir);
