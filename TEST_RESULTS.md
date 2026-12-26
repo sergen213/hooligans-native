@@ -10,6 +10,26 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.2.2, 2026-12-26
+
+On the published AppImage, built in the container from the tag `v0.2.2` (`d7ad503`), without a display or loudspeaker, unless a row says otherwise.
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 with the program of the image | PASS, recorded step and random number. 1 to 5 also on openSUSE Leap 15.6 |
+| The same ten missions with smooth scrolling and native pointer switched on | PASS, recorded step and random number. Without a window the view still jumps, so this tests the rules and not the picture |
+| `smoke-test.sh`: Leap 15.6 with the USA disc, Ubuntu 24.04 with the European disc and as an upgrade of 0.2.1 | PASS: import, first mission, save, second start |
+| `smoke-test.sh --incomplete` with the RIP version | PASS: menu reached |
+| Smooth scrolling in a private window, OpenGL in software, 60 Hz, game picture 1704x960 | PASS: 60 pictures per second while scrolling, 12 otherwise |
+| Way of the view, the same way → `67ced39` | PASS: at most 16 instead of 62 pixels between two pictures; every step ends on the pixel of the original |
+| Picture at the same step with smooth scrolling on and off, after scrolling into a corner and after a click on the mini map → `67ced39` | PASS, identical |
+| Functions compared with the original in a scripted mission with scrolling (developer build) → `67ced39` | PASS: 1877 compared, 0 different. The pictures between two steps are off there |
+| `play.Play.Sounds` in the developer build | FAIL, also in a build from before this change; not explained yet |
+| Smooth scrolling with Vulkan, on a graphics card, above 60 Hz, or with a controller | UNVERIFIED |
+| Contents compared with the original media, sources of bundled libraries | PASS |
+| GitHub workflows on `d7ad503`: GCC, Clang, sanitizers, scripts, AppImage | PASS |
+| Downloaded again and compared with the tested file | PASS, identical |
+
 ## Release 0.2.1, 2026-12-26
 
 On the published AppImage, built in the container from the tag `v0.2.1` (`9062ee0`), without a display or loudspeaker, unless a row says otherwise.
