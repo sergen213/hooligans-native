@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1 – 2026-12-26
+
+- With the hardware pointer, the selection rectangle follows the mouse at the rate of the screen instead of 12 times per second.
+- With the wide aspect ratio, menus, films and loading pictures fill the height of the window.
+
 ## 0.2.0 – 2026-12-26
 
 - **The game is a native port now.** All of its code is C++ in this repository; nothing of the original program runs any more. No `.exe` or `.dll` is

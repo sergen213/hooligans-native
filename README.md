@@ -7,8 +7,8 @@ files is installed. The game reads the pictures, sounds, levels and films of you
 [docs/port-status.md](docs/port-status.md).
 
 **Status: early version.** You can import the disc, start the game, play missions, save and load. Missions 1 to 9
-and 11 were won in tests, not all by the same player; mission 10 starts and runs, but nobody has completed it here. There was one short session on a real desktop, and nobody
-has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
+and 11 were won in tests, not all by the same player; mission 10 starts and runs, but nobody has completed it here. On a real desktop the owner
+reported that it runs well; nobody has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
 used. A test in a window failed after 65 minutes when the graphics driver crashed, so save often. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
 ## What you need
@@ -26,8 +26,8 @@ used. A test in a window failed after 65 minutes when the graphics driver crashe
 Download the AppImage from the [releases](https://github.com/sergen213/hooligans-native/releases), make it executable and start it:
 
 ```sh
-chmod +x hooligans-native-linux-x86_64-0.2.0.AppImage
-./hooligans-native-linux-x86_64-0.2.0.AppImage
+chmod +x hooligans-native-linux-x86_64-0.2.1.AppImage
+./hooligans-native-linux-x86_64-0.2.1.AppImage
 ```
 
 It needs glibc 2.38 or newer and the C++ runtime of GCC 14, for example Ubuntu 24.04 or a current Arch or Fedora.
@@ -61,7 +61,7 @@ More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.
 
 - **Classic**: 4:3 picture and pointer as in 2002.
 - **Enhanced**: the city fills wide windows, the desktop draws the pointer, and scenery that the original loses after loading is shown.
-  Menus and films stay centred.
+  Menus and films are enlarged to the height of the window.
 
 Both keep rules, speed and saves as they are. The game draws 12 pictures per second in a mission, as the original does; a fast screen does
 not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.

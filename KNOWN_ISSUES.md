@@ -2,7 +2,7 @@
 
 ## Not verified
 
-- **Sound and look on a real desktop.** One session of 36 seconds took place. Nobody has reported how it sounded or looked. Two music
+- **Sound and look on a real desktop.** The owner played on one desktop and reported that it runs well. Nobody has reported how it sounded. Two music
   tracks were compared with the disc by computer; effects, speech and distance were not.
 - **Campaign.** Missions 1 to 9 and 11 were won in tests, not all by the same player. Mission 10 loads and runs, but was not completed. Save often.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
@@ -10,6 +10,7 @@
   and drops what no original game sends, but a manipulated program can still cheat, stop the match, or find a hole that we did not.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
+- **The selection rectangle of the window and the enlarged menus with Vulkan.** They are new in 0.2.1 and were only seen with OpenGL in software.
 - **Hardware.** Only one computer with an NVIDIA card was used. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.
 - **Display.** Several monitors, a real X11 session, and very large windows.
 - **Two hours without a break in a window.** Without a window, 1 hour 58 minutes were stable. See the next section.
@@ -28,7 +29,8 @@
 - In a 1280x720 picture two test orders ended slightly beside the target. Not explained yet.
 - Controller buttons can only be changed through SDL's own mapping. There is no radial menu.
 - Doppler effect, sound cones and EAX are not implemented.
-- With the native pointer, the selection box and the amount of money beside the pointer still move only once per step.
+- With the native pointer, the amount of money beside the pointer still moves only once per step.
+- The game's picture gets its size when the program starts. A window that is resized later scales it and may show bars until the next start.
 - On 32:9 screens the picture is at most 2120 pixels wide, because the smallest map is not larger. Above 596 lines there are bars at
   the sides.
 
