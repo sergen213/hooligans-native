@@ -26,7 +26,11 @@ the build a normal one without `src/compare`; the original side ran in a develop
 | Menus at 1280x800, 1920x1080 and 3440x1440 beside the original | PASS, equal pixel by pixel. In the mission only water, fountain and walking people differ |
 | Undefined behaviour sanitizer, missions 1, 2, 5, 11 | PASS after two corrections; mission 11 was repeated with them |
 | Address sanitizer, mission 1 | PASS after the correction of a crash on the page of a victory. The heap of the game is our own, so errors inside of it are not seen |
-| Build with Clang | PASS before the last corrections |
+| Build with Clang, warnings as errors | PASS |
+| AppImage from the container (GCC 14), openSUSE Leap 15.6 without desktop | PASS: import, first mission, save, second start, missions 1 to 5 won as recorded. On `cd3ae1e` |
+| The same image in Ubuntu 24.04 | PASS with the European disc; PASS as an upgrade of 0.1.0 with its installation and save |
+| Mission 1 in a private window at 1920x1080, Vulkan and OpenGL, 800x600 picture | PASS, recorded step and random number. No loudspeaker |
+| A visible desktop, real sound, another graphics card | UNVERIFIED |
 | Processor time of mission 1 | 7 and 15 s in two runs; release 0.1.0 needs 38 and 39 s |
 
 ## Release 0.1.0
