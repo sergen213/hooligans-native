@@ -4,11 +4,11 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <name>Hooligans: Storm Over Europe Native</name>
-  <summary>Run your own copy of Hooligans: Storm Over Europe without Wine</summary>
+  <summary>Play your own copy of Hooligans: Storm Over Europe without Wine</summary>
   <description>
     <p>
-      A native Linux host for the 2002 real-time strategy game Hooligans: Storm Over Europe. It uses the program from
-      your own copy of the game; most of it is already replaced by native code.
+      A native Linux port of the 2002 real-time strategy game Hooligans: Storm Over Europe. The whole game is new C++
+      code; it reads the pictures, sounds, levels and films of your own copy.
     </p>
     <p>
       No game files are included. You need the original disc, an image of it or an installed copy of the game; the
@@ -30,6 +30,7 @@
     <category>StrategyGame</category>
   </categories>
   <releases>
+    <release version="0.2.0" date="2026-12-26"/>
     <release version="0.1.0" date="2026-12-25"/>
   </releases>
   <content_rating type="oars-1.1">

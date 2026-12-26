@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(hooligans_native VERSION 0.1.0
+project(hooligans_native VERSION 0.2.0
     DESCRIPTION "Native Linux host for Hooligans: Storm Over Europe (bring your own disc)"
     LANGUAGES C CXX ASM)
 

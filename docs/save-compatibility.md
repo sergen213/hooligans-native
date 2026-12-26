@@ -2,7 +2,7 @@
 
 Reference: USA files. "Code" = read in `Hooligans.exe` or `Logix.dll` at the address given; "live" = seen in our native build;
 "inferred" = a conclusion. Saves of mission 1 were exchanged with the original under
-Wine in both directions and load ([reference-baseline.md](reference-baseline.md)); Windows is **UNVERIFIED**. The port runs the original save and load code; the host only stores the files.
+Wine in both directions and load ([reference-baseline.md](reference-baseline.md)); Windows is **UNVERIFIED**. The port has its own C++ version of the save and load code, which writes the same files; the host only stores the files.
 
 ## 1. Files
 

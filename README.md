@@ -26,8 +26,8 @@ used. A test in a window failed after 65 minutes when the graphics driver crashe
 Download the AppImage from the [releases](https://github.com/sergen213/hooligans-native/releases), make it executable and start it:
 
 ```sh
-chmod +x hooligans-native-linux-x86_64-0.1.0.AppImage
-./hooligans-native-linux-x86_64-0.1.0.AppImage
+chmod +x hooligans-native-linux-x86_64-0.2.0.AppImage
+./hooligans-native-linux-x86_64-0.2.0.AppImage
 ```
 
 It needs glibc 2.38 or newer and the C++ runtime of GCC 14, for example Ubuntu 24.04 or a current Arch or Fedora.

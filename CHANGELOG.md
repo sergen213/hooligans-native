@@ -1,6 +1,6 @@
 # Changes
 
-## Next version
+## 0.2.0 – 2026-12-26
 
 - **The game is a native port now.** All of its code is C++ in this repository; nothing of the original program runs any more. No `.exe` or `.dll` is
   needed or installed, and the kernel does not need `modify_ldt`.
