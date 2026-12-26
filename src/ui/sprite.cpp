@@ -219,8 +219,8 @@ void set_actual_bounds(XIIISprite* s, int32_t left, int32_t top, int32_t width, 
     call(s, XIIISprite::kSetInput, bool(s->uses_input)); // moves the region
     s->redraw = false;
 }
-int32_t x_on_screen(XIIISprite* s, int32_t x) { return s->cell()->left - s->cell()->offset_x + x; }
-int32_t y_on_screen(XIIISprite* s, int32_t y) { return s->cell()->top - s->cell()->offset_y + y; }
+int32_t x_on_screen(const XIIISprite* s, int32_t x) { return s->cell()->left - s->cell()->offset_x + x; }
+int32_t y_on_screen(const XIIISprite* s, int32_t y) { return s->cell()->top - s->cell()->offset_y + y; }
 int32_t x_in_cell(XIIISprite* s, int32_t x) { return s->cell()->offset_x - s->cell()->left + x; }
 int32_t y_in_cell(XIIISprite* s, int32_t y) { return s->cell()->offset_y - s->cell()->top + y; }
 void change_cell(XIIISprite* s, XIIICell* cell) {

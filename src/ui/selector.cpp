@@ -19,6 +19,7 @@ void do_clear(XIIISelector* s) {
     destroy(s->vertical);
     destroy(s->horizontal);
     s->selecting = false;
+    if (outside && outside->active == s) outside->active = nullptr;
     sprite::do_clear(s);
 }
 void do_abort_reference_to(XIIISelector* s, XIIIObject* object) {
@@ -112,7 +113,7 @@ int32_t with_pixel(int32_t place, int32_t start) { return place + (place > start
 } // namespace
 void do_select_frame(XIIISelector* s) {
     XIIICell* const cell = s->frame_cell.get();
-    if (!s->selecting || !cell) return;
+    if (!s->selecting || !cell || outside) return;
     const Point mouse = cursor_position();
     s->x = with_pixel(sprite::x_in_cell(s, mouse.x), s->start_x);
     s->y = with_pixel(sprite::y_in_cell(s, mouse.y), s->start_y);
@@ -134,6 +135,7 @@ namespace {
 bool give_up(XIIISelector* s) {
     if (!s->selecting) return false;
     s->selecting = false;
+    if (outside) outside->active = nullptr;
     hide(s->frame_cell.get());
     return true;
 }
@@ -146,6 +148,7 @@ bool do_mouse_down(XIIISelector* s, Input* input) {
         s->selecting = true;
         s->start_x = s->x = sprite::x_in_cell(s, input->x);
         s->start_y = s->y = sprite::y_in_cell(s, input->y);
+        if (outside) *outside = {s, outside->number + 1};
     } else give_up(s);
     return true;
 }

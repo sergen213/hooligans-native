@@ -1,5 +1,6 @@
 // See docs/input-analysis.md, "Pointer".
 #include "game/cursor.h"
+#include "game/scene.h"
 #include "platform/pixels.h"
 #include "platform/pointer.h"
 #include "play/popup.h"
@@ -78,6 +79,7 @@ void install_cursor(const Settings& s) {
     if (s.cursor != Cursor::Native || g_installed) return;
     play::pointer::moved = [](play::MousePointer* sprite) { take_mission_picture(to_guest(sprite)); };
     platform::watch_pointer(&engine_pointer);
+    take_over_box();
     g_installed = true;
 }
 

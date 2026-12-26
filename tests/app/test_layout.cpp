@@ -1,5 +1,6 @@
 // Window pixels <-> game pixels: what the player points at must be what the game is told, at every window size, desktop
 // scale and picture shape.
+#include "app/box.h"
 #include "app/layout.h"
 #include <gtest/gtest.h>
 #include <array>
@@ -69,6 +70,55 @@ TEST(Layout, WholeScalesNeverMixPixelSizes) {
         EXPECT_EQ(l.x, std::floor(l.x));
         EXPECT_EQ(l.y, std::floor(l.y));
     });
+}
+
+// Menus are 640x480 in the middle of the picture, whatever its size.
+TEST(Layout, PagesFillTheWindowAndStayWhole) {
+    for (const Size w : kWindows) for (const Size p : kPictures) for (const bool whole : {false, true}) {
+        SCOPED_TRACE(testing::Message() << w.w << "x" << w.h << " picture " << p.w << "x" << p.h << " whole " << whole);
+        const Layout l = Layout::page(w.w, w.h, p.w, p.h, whole);
+        const double left = l.window_x((p.w - 640) / 2.0), right = l.window_x((p.w + 640) / 2.0), top = l.window_y((p.h - 480) / 2.0), bottom = l.window_y((p.h + 480) / 2.0);
+        EXPECT_GE(left, -0.51); EXPECT_GE(top, -0.51);
+        EXPECT_LE(right, w.w + 0.51); EXPECT_LE(bottom, w.h + 0.51);
+        if (!whole) { EXPECT_TRUE(std::abs(right - left - w.w) < 0.01 || std::abs(bottom - top - w.h) < 0.01); }
+        EXPECT_GE(l.view_x, 0); EXPECT_GE(l.view_y, 0);
+        EXPECT_LE(l.view_x + l.view_w, p.w + 1e-9); EXPECT_LE(l.view_y + l.view_h, p.h + 1e-9);
+        for (int y = (p.h - 480) / 2; y < (p.h + 480) / 2; y += 7) EXPECT_EQ(game_pixel(l.window_y(y + 0.5), 1, &Layout::guest_y, l), y);
+        for (int x = (p.w - 640) / 2; x < (p.w + 640) / 2; x += 7) EXPECT_EQ(game_pixel(l.window_x(x + 0.5), 1, &Layout::guest_x, l), x);
+    }
+}
+
+TEST(Box, FollowsThePointerBetweenPixelsOfTheGame) {
+    const Layout l = Layout::fit(2560, 1440, 0, 1704, 960, false);
+    float last = 0;
+    int places = 0;
+    for (double x = 300; x < 310; x += 0.25) {
+        const float right = [&] { const auto r = hgn::app::box_lines(l, 100, 100, x, 200)[3]; return r.x + r.w; }();
+        EXPECT_GE(right, last);
+        places += right != last;
+        last = right;
+    }
+    EXPECT_GT(places, 12);                            // more places than pixels of the game: one for each pixel of the window
+}
+
+TEST(Box, HasTheCornersOfTheOriginal) {
+    const Layout l = Layout::fit(800, 600, 0, 800, 600, false);
+    const auto outer = [&](double x, double y) {
+        const auto r = hgn::app::box_lines(l, 100, 100, x, y);
+        return std::array{r[0].x, r[0].y, r[0].x + r[0].w, r[1].y + r[1].h};
+    };
+    EXPECT_EQ(outer(150.5, 130.5), (std::array{100.f, 100.f, 151.f, 131.f})); // the pixel under the mouse belongs to it
+    EXPECT_EQ(outer(50.5, 60.5), (std::array{50.f, 60.f, 100.f, 100.f}));
+    for (const auto& r : hgn::app::box_lines(l, 100, 100, 100.9, 200)) EXPECT_EQ(r.w, 0);
+    for (const auto& r : hgn::app::box_lines(l, 100, 100, 200, 100.2)) EXPECT_EQ(r.w, 0);
+}
+
+TEST(Box, StaysOnThePictureWhenItsStartIsScrolledAway) {
+    const Layout l = Layout::fit(1000, 600, 0, 800, 600, false); // bars at the sides
+    const auto r = hgn::app::box_lines(l, -300, 100, 400, 200);
+    EXPECT_EQ(r[0].x, 100);
+    EXPECT_EQ(r[2].w, 0);                             // the side that is out of sight
+    EXPECT_GT(r[3].w, 0);
 }
 
 // A widescreen picture in a window of the same shape has no bars, so the pointer reaches the scroll strips at the edge.

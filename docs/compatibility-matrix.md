@@ -10,7 +10,7 @@ In the last column, `→ abc1234` means: run on the working tree before that com
 that of the commit. Reference behaviour comes from the manual on the disc (in our own words), from the code, or from the original under Wine
 ([reference-baseline.md](reference-baseline.md)). Deviations are listed only when they are known: an empty search is not a proof.
 
-All runs used one computer with an NVIDIA card. Except for one session of 36 seconds on a visible desktop, none had a loudspeaker.
+All runs used one computer with an NVIDIA card. Except for the owner's own sessions on a visible desktop, none had a loudspeaker.
 
 ## Import
 
@@ -29,7 +29,7 @@ All runs used one computer with an NVIDIA card. Except for one session of 36 sec
 | Program start | Logos, intro film, main menu | written, verified without a window, in a private one and once on a visible desktop | Script and pictures | Logos and film can be skipped; no disc check needed | Other computers | `src/runtime`, `src/app` | → `4b14241` |
 | Main menu | Player profile, campaign, multiplayer, load, options, exit | written, partly: five pages equal to the original pixel by pixel | Comparison with the original under Wine | – | Every control | `src/compare/win32` | → `d2df2b3` |
 | DirectDraw surfaces and flips | 16-bit surfaces, full screen, version 4 interfaces | written, partly: menus and mission 1 | Pixel comparison | Surfaces lie in normal memory; no wait for the vertical blank | Other missions; 32-bit mode | `src/compare/win32/ddraw.cpp`, `src/compare/win32/pixels.cpp` | → `d2df2b3` |
-| Resolutions | Eight sizes from 640x480 to 1600x1200; the manual names three | written, partly: all missions at 1064x600; others in missions 1 and 11 | Pictures | Any size from 640x480 to 2120x960; menus centred | Multiplayer pages | `src/game/viewport.cpp` | → `65801c4` |
+| Resolutions | Eight sizes from 640x480 to 1600x1200; the manual names three | written, partly: all missions at 1064x600; others in missions 1 and 11 | Pictures | Any size from 640x480 to 2120x960; menus centred, enlarged to the window with the wide aspect | Multiplayer pages | `src/game/viewport.cpp` | → `65801c4` |
 | Isometric map, sprites, order | Outlines of buildings decide the order | written in C++, compared function by function; partly: mission 1 compared | Pixel comparison | None found in mission 1 | Other missions | `src/compare/win32/pixels.cpp` | → `d2df2b3` |
 | Vulkan presentation | – | written, partly: menu and mission 1; recovery after a simulated loss of the device | Private window, renderer tests | – | Stable X11 tests, other graphics cards | `src/renderer/vulkan` | → `b6ff54b` |
 | OpenGL presentation | – | written, partly: menu and mission 1; recovery after a simulated loss of the device | Private window, renderer tests | – | The same | `src/renderer/opengl` | → `b6ff54b` |

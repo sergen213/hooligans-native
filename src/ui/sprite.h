@@ -40,8 +40,8 @@ void set_location(XIIISprite*, int32_t left, int32_t top);
 void get_maximum_size(XIIISprite*, int32_t* width, int32_t* height);
 void get_maximum_bounds(XIIISprite*, int32_t* left, int32_t* top, int32_t* width, int32_t* height, bool with_body, bool all_sequences);
 void set_actual_bounds(XIIISprite*, int32_t left, int32_t top, int32_t width, int32_t height);
-int32_t x_on_screen(XIIISprite*, int32_t x);      // of a place in the cell
-int32_t y_on_screen(XIIISprite*, int32_t y);
+int32_t x_on_screen(const XIIISprite*, int32_t x); // of a place in the cell
+int32_t y_on_screen(const XIIISprite*, int32_t y);
 int32_t x_in_cell(XIIISprite*, int32_t x);        // of a place on the screen
 int32_t y_in_cell(XIIISprite*, int32_t y);
 void change_cell(XIIISprite*, XIIICell*);         // stays at the same place of the screen

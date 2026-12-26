@@ -1,4 +1,5 @@
 #include "app/display.h"
+#include "app/box.h"
 #include "app/keys.h"
 #include "app/script.h"
 #include "core/log.h"
@@ -30,8 +31,10 @@ void Display::release_canvas() {
     if (canvas_) {
         overlay_.release(*canvas_);
         if (layer_) canvas_->destroy_layer(layer_);
+        if (white_) canvas_->destroy_texture(white_);
     }
     layer_ = 0;
+    white_ = 0;
     canvas_.reset();
     if (window_) SDL_DestroyWindow(window_);
     window_ = nullptr;
@@ -84,7 +87,7 @@ void Display::wake() {
     e.type = wake_event_;
     SDL_PushEvent(&e);
 }
-void Display::present(const platform::Frame& f) { if (frames_.store(f)) wake(); }
+void Display::present(const platform::Frame& f) { if (frames_.store(f, game::scene())) wake(); }
 void Display::set_cursor(uint32_t) {}                  // the engine's own window cursor is always hidden behind its drawn one
 void Display::warp_mouse(int x, int y) {
     script_pointer_warped(x, y);
@@ -119,7 +122,27 @@ void Display::on_main(std::function<void()> f) { { std::lock_guard l(tasks_mutex
 
 // ---- presentation ----------------------------------------------------------------------------------------------
 Layout Display::layout() const {
-    return Layout::fit(win_w_, win_h_, 0, picture_.width ? picture_.width : 800, picture_.height ? picture_.height : 600, settings_.filter == Filter::Integer);
+    const int w = picture_.width ? picture_.width : 800, h = picture_.height ? picture_.height : 600;
+    const bool whole_scale = settings_.filter == Filter::Integer;
+    if (picture_.scene.page && settings_.aspect == Aspect::Wide) return Layout::page(win_w_, win_h_, w, h, whole_scale);
+    return Layout::fit(win_w_, win_h_, 0, w, h, whole_scale);
+}
+bool Display::box_shown() const { return left_held_ && picture_.scene.box && picture_.scene.box != old_box_; }
+void Display::draw_box(const Layout& l, std::vector<PresentQuad>& quads) {
+    if (!white_) {
+        white_ = canvas_->create_texture(1, 1, PixelFormat::RGBA8, false);
+        const uint32_t white = 0xffffffff;
+        canvas_->update_texture(white_, {0, 0, 1, 1}, &white, sizeof white);
+    }
+    const game::Scene& scene = picture_.scene;
+    for (const RectF& r : box_lines(l, scene.box_x, scene.box_y, guest_x_, guest_y_))
+        if (r.w > 0) quads.push_back({0, white_, {0, 0, 1, 1}, r, Filter::Nearest, Blend::Opaque});
+    for (const game::Area& p : scene.panels) { // once more, over the lines
+        const int left = std::max(p.left, 0), top = std::max(p.top, 0), right = std::min(p.left + p.width, picture_.width), bottom = std::min(p.top + p.height, picture_.height);
+        if (right <= left || bottom <= top) continue;
+        const RectF part{float(left), float(top), float(right - left), float(bottom - top)};
+        quads.push_back({layer_, 0, part, {float(l.window_x(left)), float(l.window_y(top)), float(part.w * l.scale), float(part.h * l.scale)}, settings_.filter == Filter::Integer ? Filter::Nearest : settings_.filter, Blend::Opaque});
+    }
 }
 void Display::update_cursor() {
     const double scale = layout().scale / std::max(0.1, double(SDL_GetWindowPixelDensity(window_)));
@@ -167,8 +190,15 @@ void Display::draw() {
         game::set_paused(false);
     }
     if (!canvas_ || win_w_ <= 0 || win_h_ <= 0) return;
+    const Layout before = layout();
+    const bool was_page = picture_.scene.page;
     const bool fresh = frames_.take(picture_);
     if (fresh) ++stats_.content;
+    if (picture_.scene.page != was_page && pointer_inside_) { // the resting mouse now points at another pixel of the game
+        const Layout now = layout();
+        move_guest(now.guest_x(before.window_x(guest_x_)), now.guest_y(before.window_y(guest_y_)));
+        if (!focused_) leave_edges();
+    }
     if (picture_.width) {
         if (layer_ && (layer_w_ != picture_.width || layer_h_ != picture_.height)) { canvas_->destroy_layer(layer_); layer_ = 0; }
         const bool created = !layer_;
@@ -178,7 +208,8 @@ void Display::draw() {
     update_cursor();
     const Layout l = layout();
     std::vector<PresentQuad> quads;
-    if (layer_) quads.push_back({layer_, 0, {0, 0, float(l.view_w), float(l.view_h)}, {float(l.x), float(l.y), float(l.view_w * l.scale), float(l.view_h * l.scale)}, settings_.filter, Blend::Opaque});
+    if (layer_) quads.push_back({layer_, 0, {float(l.view_x), float(l.view_y), float(l.view_w), float(l.view_h)}, {float(l.x), float(l.y), float(l.view_w * l.scale), float(l.view_h * l.scale)}, settings_.filter, Blend::Opaque});
+    if (layer_ && box_shown()) draw_box(l, quads);
     if (overlay_on_) {
         const auto s = canvas_->stats();
         const auto& iv = stats_.intervals;
@@ -190,7 +221,7 @@ void Display::draw() {
             std::format("{} {}", s.backend, s.device),
             std::format("present {:.1f}/s  {:.2f} ms  gpu {:.2f} ms", mean > 0 ? 1000 / mean : 0, mean, s.gpu_ms),
             std::format("game pictures {}  changed {}", frames_.stored(), frames_.changed()),
-            std::format("window {}x{}  view {}x{}  scale {:.3f}", win_w_, win_h_, l.view_w, l.view_h, l.scale),
+            std::format("window {}x{}  view {:.0f}x{:.0f} of {}x{}  scale {:.3f}", win_w_, win_h_, l.view_w, l.view_h, picture_.width, picture_.height, l.scale),
             std::format("mouse {:.0f},{:.0f}  tick rate {:.1f}/s", guest_x_, guest_y_, game::rates().ticks),
             std::format("draws {}  upload {} KiB  textures {} MiB", s.draws, s.uploaded_bytes / 1024, s.texture_bytes >> 20)};
         for (auto& line : game::describe(game::read_state())) lines.push_back(std::move(line));
@@ -203,8 +234,9 @@ void Display::draw() {
 // ---- input --------------------------------------------------------------------------------------------------------
 void Display::move_guest(double x, double y) {
     const Layout l = layout();
-    guest_x_ = std::clamp(x, double(l.view_x), double(l.view_x + l.view_w - 1));
-    guest_y_ = std::clamp(y, 0.0, double(l.view_h - 1));
+    guest_x_ = std::clamp(x, l.view_x, l.view_x + l.view_w - 1);
+    guest_y_ = std::clamp(y, l.view_y, l.view_y + l.view_h - 1);
+    if (box_shown()) dirty_ = true;
     platform::post_mouse_move(int(guest_x_), int(guest_y_));
 }
 void Display::pointer(double px, double py) {
@@ -219,6 +251,11 @@ void Display::send_alt() {
 }
 void Display::button(platform::Button b, bool down) {
     if (down) send_alt();
+    if (b == platform::Button::Left) {
+        if (box_shown()) dirty_ = true;
+        if (down) old_box_ = picture_.scene.box;
+        left_held_ = down;
+    }
     log::debug(log::Cat::Input, "button {} {} at {},{}", int(b), down ? "down" : "up", int(guest_x_), int(guest_y_));
     platform::post_mouse_button(b, down, int(guest_x_), int(guest_y_));
 }
@@ -228,7 +265,7 @@ void Display::set_fullscreen(bool on) {
 }
 void Display::leave_edges() {
     const Layout l = layout();
-    platform::post_mouse_move(std::clamp(int(guest_x_), 8, l.view_w - 9), std::clamp(int(guest_y_), 8, l.view_h - 9));
+    platform::post_mouse_move(int(std::clamp(guest_x_, l.view_x + 8, l.view_x + l.view_w - 9)), int(std::clamp(guest_y_, l.view_y + 8, l.view_y + l.view_h - 9)));
 }
 
 // ---- controller ----------------------------------------------------------------------------------------------------

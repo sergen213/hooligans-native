@@ -37,7 +37,7 @@ then. The engine sees the same clock values as before. Everything else that asks
 ## 4. Rules
 
 * Never call the timer more often to get more pictures. The game would run faster.
-* Presentation may run at any rate; it only repeats the newest picture and moves the native pointer.
+* Presentation may run at any rate; it only repeats the newest picture and moves the native pointer and the selection rectangle.
 * Smoother movement would need pictures between two steps. That needs the positions of all sprites and is not implemented.
 
 ## 5. Not verified

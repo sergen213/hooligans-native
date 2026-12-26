@@ -19,6 +19,13 @@ static_assert(sizeof(XIIISelector) == 0xf2);
 #pragma pack(pop)
 
 namespace selector {
+// The program around the game may draw the rectangle itself. Then the lines stay out of the picture.
+struct Outside {
+    const XIIISelector* active = nullptr;         // while the player draws a rectangle
+    uint32_t number = 0;                          // of the latest one, from 1 on
+};
+inline Outside* outside = nullptr;
+
 XIIISelector* construct(XIIISelector*);
 void do_clear(XIIISelector*);
 void do_abort_reference_to(XIIISelector*, XIIIObject*);

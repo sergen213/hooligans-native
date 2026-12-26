@@ -21,6 +21,8 @@ How the original draws, and what a picture larger than 1024x768 needs. Reference
 
 `src/game/viewport.cpp` changes exactly these last three places and jumps over the table (engine 0x100055bc to 0x100056de). The menu offset becomes (size - 640x480) / 2, which gives the original values for 800 and 1024. Behind the menus the 1024x768 map picture is enlarged until it covers the picture, with its shape kept.
 
+Menus, films and loading pictures stay 640x480 in the middle of a large picture. With the wide aspect the window therefore shows only the part around them, enlarged until 640x480 fills it (`Layout::page` in `src/app/layout.h`). Whether a picture is such a page follows from the state of the game (`src/game/scene.cpp`), never from its pixels.
+
 ### Limits
 
 The camera clamps to `map - view`, which goes wrong when the view is larger than the map (exe 0x436e20). Map sizes in the `Map` entry of the level files, same in both editions: level 11 is the smallest with 2120x960; levels 2 and 9 and multiplayer level 2 are 1080 high; the largest are 4000x1960. So a picture may be 640x480 to 2120x960. The original's own 1600x1200 is higher than six of the eighteen levels.

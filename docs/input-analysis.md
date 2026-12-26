@@ -66,7 +66,9 @@ There are two pointers, both drawn into the picture once per step:
 1. The engine's (`LoadCursor`, `SelectCursor`, `SetCursorOffset`, `EnableCursor`, engine 0x10014c90 to 0x10015010), used in the menus. `EndScreenUpdate` draws it last. Transparent colour: magenta.
 2. In missions the engine's pointer is off and a sprite of the program follows the mouse (class `HGMouse`, object at exe 0x5451c8, step function 0x41ae60). It has one picture for the normal pointer and an animation of seven pictures each for two kinds of targets. A text beside it shows the money in a building.
 
-`src/game/cursor.cpp` hands both to the desktop as pictures with their hot spot: it skips the engine's drawing (engine 0x1000dd1f) and sets the "do not draw" flag of the sprite (+0xb8). The text stays in the picture and still follows once per step, as does the selection rectangle.
+`src/game/cursor.cpp` hands both to the desktop as pictures with their hot spot: it skips the engine's drawing (engine 0x1000dd1f) and sets the "do not draw" flag of the sprite (+0xb8). The text stays in the picture and still follows once per step.
+
+With the native pointer the window also draws the selection rectangle (`src/app/box.h`), from the place where it began to the present place of the pointer. The game's selector (`src/ui/selector.cpp`) then draws no lines, but still decides when a rectangle begins and ends and who is inside. `src/game/scene.cpp` hands its start to the window together with each picture, because scrolling moves it. The panels are drawn once more over the lines, as in the original.
 
 ## Host keys and focus
 

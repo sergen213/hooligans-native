@@ -2,7 +2,7 @@
 #include <cstring>
 
 namespace hgn::app {
-bool FrameStore::store(const platform::Frame& f) {
+bool FrameStore::store(const platform::Frame& f, const game::Scene& scene) {
     ++stored_;
     std::lock_guard l(mutex_);
     const size_t row = size_t(f.width) * size_t(f.bpp / 8);
@@ -15,7 +15,8 @@ bool FrameStore::store(const platform::Frame& f) {
         different = true;
         std::memcpy(to, from, row);
     }
-    if (!different) return false;
+    if (!different && latest_.scene == scene) return false;
+    latest_.scene = scene;
     latest_.sequence = ++changed_;
     cv_.notify_all();
     return true;

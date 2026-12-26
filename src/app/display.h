@@ -58,7 +58,9 @@ public:
 
 private:
     Layout layout() const;
+    bool box_shown() const;                           // the player is drawing a rectangle around people
     void draw();
+    void draw_box(const Layout&, std::vector<PresentQuad>&);
     void update_cursor();
     bool create_canvas(std::string& error);
     bool restart_canvas();
@@ -80,6 +82,7 @@ private:
     SDL_Window* window_ = nullptr;
     std::unique_ptr<Canvas> canvas_;
     LayerId layer_ = 0;
+    TextureId white_ = 0;                             // one pixel for the lines of the rectangle
     int layer_w_ = 0, layer_h_ = 0;
     Picture picture_;
     FrameStore frames_;
@@ -90,6 +93,8 @@ private:
     double guest_x_ = 400, guest_y_ = 300;            // fractional: a stick moves it by less than a pixel at a time
     double pointer_px_ = 0, pointer_py_ = 0;          // last real position, physical pixels
     bool pointer_inside_ = false;
+    bool left_held_ = false;
+    uint32_t old_box_ = 0;                            // rectangle that was there when the left button went down; it is over
     int shortcut_ = 0;                                // scancode of our own shortcut being held; the game never hears of it
     bool alt_waits_ = false;                          // Alt is held, but the game has not been told
     game::Pointer pointer_image_;                     // native pointer in the game's pixels; empty = the game draws its own
