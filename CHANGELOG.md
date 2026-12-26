@@ -1,5 +1,14 @@
 # Changes
 
+## Next version
+
+- **The game is a native port now.** All of its code is C++ in this repository; nothing of the original program runs any more. No `.exe` or `.dll` is
+  needed or installed, and the kernel does not need `modify_ldt`.
+- A mission needs less than half of the processor time of 0.1.0 (measured with mission 1, without a window).
+- Fixed: a crash of the original when you leave the page of a victory or defeat right after it appears.
+- The European disc and the data of the RIP version can be played. Some words are ours there, because only the USA program can be read.
+- Imports no longer contain program files. Older ones stay valid; "Repair" adds the texts from the program once.
+
 ## 0.1.0 – 2026-12-25
 
 First release. The project started on 2026-12-23 from the source code of

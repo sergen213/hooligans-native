@@ -10,16 +10,18 @@
 #include "core/paths.h"
 
 namespace hgn::installer {
-// What is known about the program file. Only Runnable programs can be started by hooligans-native.
-enum class Program { Unknown, Runnable, CopyProtected /* SafeDisc */, Cracked };
+// What is known about the program file of an original. None is copied or run; from a Readable one the importer takes the texts that a
+// player sees and writes them to a file of their own (image/player_texts.h). Without them the game shows words of ours.
+enum class Program { Unknown, Readable, CopyProtected /* SafeDisc */, Cracked };
 
 struct GameVersion {
-    std::string id;          // stable id: "usa", "eu", "modified"; "unknown" when the program is not recognised
+    std::string id;          // stable id: "usa", "eu", "modified"; "unknown" when the edition is not recognised
     std::string label;       // for people
     std::string source;      // MediaKind of the import as text, or "directory"
-    std::string exe_sha256;
-    bool supported = false;  // program == Runnable and the three game libraries belong to it
+    std::string exe_sha256;  // of the program that came with it; the file itself is not there after an import
+    bool supported = false;  // the main archives are there, so the game can start
     Program program = Program::Unknown;
+    bool original_texts = false; // the texts of the original program are there, else the game shows words of ours
 };
 
 enum class Error {
@@ -28,7 +30,8 @@ enum class Error {
 };
 
 // ---- resources ---------------------------------------------------------------------------------------------
-enum class Resource { Program, GameData, Levels, MultiplayerLevels, Logos, Films, Music, Settings, Manual };
+// Program: files that imports of version 0.1.0 still have. Nothing needs them. Texts: those of the USA program.
+enum class Resource { Program, GameData, Levels, MultiplayerLevels, Logos, Films, Music, Settings, Manual, Texts };
 struct MissingResource {
     Resource resource;
     std::vector<std::string> files; // relative to the game folder
@@ -44,11 +47,13 @@ struct MediaInfo {
     MediaKind inside = MediaKind::Unknown; // for an Archive: what it contains
     std::string edition;              // "usa", "eu", "modified"; empty when it is only known after unpacking
     std::string label, region, language; // for people; may be empty
-    Program program = Program::Unknown;  // Runnable, CopyProtected, Cracked, or not known yet
+    Program program = Program::Unknown;
+    std::string exe_sha256;           // of its program, when that was looked at or is known from the edition
+    bool original_texts = false;      // the texts of the original program can be taken from it
     int audio_tracks = 0;             // CD audio or ready WAV files found with the medium; a complete disc has 9
     std::vector<std::string> missing_companions; // names as written in the CUE sheet
     std::vector<MissingResource> missing;        // what an import from this medium alone will lack, as far as it can be seen now
-    std::vector<std::string> notes;   // user-readable remarks, e.g. that the program of this edition cannot be run
+    std::vector<std::string> notes;   // user-readable remarks, e.g. that the texts of the original program are not there
     uint64_t media_bytes = 0;
     uint64_t required_bytes = 0;      // free space an import needs, temporary files and headroom included
     std::string error;                // user-readable; empty when usable
@@ -72,7 +77,7 @@ struct Validation {
 
 struct Installation {
     std::string id;                    // directory name below Paths::installs(), or a hash of an external path
-    std::filesystem::path game_dir;    // contains Hooligans.exe
+    std::filesystem::path game_dir;    // contains hooligans.x13
     GameVersion version;
     bool managed = false;              // imported by us (has a manifest) rather than referenced in place
     std::string imported_at;           // ISO 8601
@@ -101,16 +106,16 @@ std::vector<MediaInfo> detect_media();
 // Extracts into <destination_root>/hooligans.staging-<random>, verifies, writes manifest.json, then renames into place as
 // <destination_root>/<edition>. Blocking: callers run it on a worker thread; `cancel` is honoured within about 0.1 s until
 // the final rename. An existing equal import returns AlreadyImported with `installation` set, unless request.replace.
-// The media are only read. A cracked program is never taken over: the import then lacks Resource::Program.
+// The media are only read. No program file is taken over.
 Result import_media(const Paths&, const ImportRequest&, const ProgressFn&, const std::atomic<bool>& cancel);
 // Adds what installation.missing lists from another original. Files that are already there are never changed.
 Result supplement(const Paths&, const Installation&, const std::filesystem::path& media, const ProgressFn&, const std::atomic<bool>& cancel);
-// Restores only what validation reports as bad. Leaves unknown files (saves, mods) and XIIIHooligans.ini untouched.
+// Restores only what validation reports as bad. Leaves unknown files (saves, mods) and XIIIHooligans.ini untouched. An installation that
+// still has the USA program gets the file with its texts.
 // Refuses installations that are only referenced in place (managed == false): those are read-only to us.
 Result repair(const Paths&, const Installation&, const std::filesystem::path& media, const ProgressFn&, const std::atomic<bool>& cancel);
 
-// Never writes. full_hash == false checks presence, size and readability, and the content of the program only.
-// Whether the runtime can run the files is version.supported.
+// Never writes. full_hash == false checks presence, size and readability only. Program files are not compared.
 Validation validate(const std::filesystem::path& game_dir, bool full_hash);
 GameVersion identify(const std::filesystem::path& game_dir);
 // Imported ones (default and custom destinations) and registered directories that are reachable right now.

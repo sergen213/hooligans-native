@@ -1,4 +1,5 @@
 // Events and goals of the missions (Logix.dll). Where the rewritten functions sit in the original files.
+#include "image/image.h"
 #include "triggers/bindings.h"
 #include "triggers/actions.h"
 #include "triggers/arrivals.h"
@@ -81,7 +82,7 @@ void get_properties(Event* e, addr* names, addr* values) {
 // Both lists are global objects of the original.
 template <addr List, addr Close> void open_editor_list() {
     construct_texts(guest::ptr<base::Array>(original::at(List)));
-    original::call_c<int32_t(addr)>(original::kAtExit, original::at(Close));
+    if (!image::is_built(original::kModule)) original::call_c<int32_t(addr)>(original::kAtExit, original::at(Close)); // nobody needs it at the end of the program
 }
 template <addr List, uint8_t Closed> void close_editor_list() {
     uint8_t& closed = guest::ref<uint8_t>(original::at(original::kEditorListsClosed));
@@ -662,4 +663,8 @@ constexpr Binding kBindings[] = {
 } // namespace
 
 std::span<const Binding> bindings() { return kBindings; }
+void open_editor_lists() {
+    open_editor_list<original::kEditorValues, 0x1004b870>();
+    open_editor_list<original::kEditorNames, 0x1004b900>();
+}
 } // namespace hgn::triggers

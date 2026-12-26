@@ -5,15 +5,15 @@ Values: **verified** (evidence in [TEST_RESULTS.md](TEST_RESULTS.md)), **partly*
 
 ## Game editions
 
-| Edition | `Hooligans.exe`, SHA-256 | Runs | Import |
+| Edition | recognised by `Hooligans.exe`, SHA-256 | Played | Import |
 |---|---|---|---|
-| USA disc, English, 1,344,512 bytes | `59688f445ef3bd9de47673c093f1ae2e0c4c684976e9b9f67c6e41c697e88a48` | partly: missions 1 to 3 to victory and defeat, all 11 start | verified |
-| European disc, English, 2,327,625 bytes | `dedd406756193009a766bb19706cf35bc870fa5285583c3ce9ecab048dd07f85` | no: SafeDisc | verified, data only |
-| European data completed with the USA program | the USA one | partly: starts, not played | verified |
-| "RIP" version and NoCD file | `0c90bd036ae95291a58a96e2cf60d21e33a51129548f20ab13de58298708c005` | no: patched by third parties | RIP: data only, reported as incomplete; NoCD: refused |
+| USA disc, English, 1,344,512 bytes | `59688f445ef3bd9de47673c093f1ae2e0c4c684976e9b9f67c6e41c697e88a48` | partly: missions 1 to 9 and 11 won | verified |
+| European disc, English, 2,327,625 bytes | `dedd406756193009a766bb19706cf35bc870fa5285583c3ce9ecab048dd07f85` | partly: mission 1 won; some words are ours | verified |
+| European data, texts added from a USA disc | the USA one | unverified | verified |
+| "RIP" version and NoCD file | `0c90bd036ae95291a58a96e2cf60d21e33a51129548f20ab13de58298708c005` | partly: mission 1 won; no sounds, no music, few films | RIP: reported as incomplete; the program files are never used |
 | Czech, Polish, Russian, Sold Out re-release | not available | unverified | unverified |
 
-All four program files are compared by hash, see [docs/executable-versions.md](docs/executable-versions.md). Differences between the discs
+No program file is installed; they only tell which edition it is, see [docs/executable-versions.md](docs/executable-versions.md). Differences between the discs
 are in [docs/edition-comparison.md](docs/edition-comparison.md).
 
 ## Media
@@ -33,7 +33,7 @@ are in [docs/edition-comparison.md](docs/edition-comparison.md).
 | Item | Requirement | State |
 |---|---|---|
 | Processor | x86-64 | one machine, see [TEST_RESULTS.md](TEST_RESULTS.md) |
-| Kernel | `modify_ldt` enabled, the default of the large distributions | verified on Linux 7.4 CachyOS |
+| Kernel | nothing special | verified on Linux 7.4 CachyOS |
 | Wayland | through SDL3 | partly: private KWin sessions, one short session on a visible desktop |
 | X11 | through SDL3 | partly: renderer tests passed in some runs and failed in others; the game was not run there |
 | Vulkan, OpenGL 3.3 | one of them | partly: menu and mission 1 in a window |

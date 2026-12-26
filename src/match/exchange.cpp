@@ -238,7 +238,7 @@ bool HostExchange::carry_out_due(int32_t number) {
         carry_out(e, step->number);
         Entry* const next = e->next.get();
         logic::delete_package(e->order.get());
-        dispose(e);                               // the original forgets those of its own orders
+        if (!e->own) dispose(e);                  // the original never gives its own ones back; free them when it is gone
         e = next;
     }
     ready.drop_first();

@@ -1,16 +1,16 @@
 # Installation audit
 
-An import of the USA disc, state of 2026-12-23. Hashes of the programs are in [executable-versions.md](executable-versions.md),
+An import of the USA disc, state of 2026-12-26. Hashes of the programs are in [executable-versions.md](executable-versions.md),
 imports in [dependencies.md](dependencies.md), formats in [resource-formats.md](resource-formats.md).
 
 ## Files
 
-259 files, 786,431,268 bytes, plus our `manifest.json`.
+255 files, 783,725,556 bytes, plus our `manifest.json`. Imports of version 0.1.0 also have `Hooligans.exe`, `XIIIGame.dll`, `Logix.dll`,
+`XIIIConnection.dll` and `settings.exe`. They stay valid; nothing reads these files except the texts in `Hooligans.exe`.
 
 | Place | Files | Bytes | Purpose |
 |---|---:|---:|---|
-| `Hooligans.exe` | 1 | 1,344,512 | game and user interface |
-| `XIIIGame.dll`, `Logix.dll`, `XIIIConnection.dll` | 3 | 1,276,928 | platform layer, simulation, network |
+| `program-texts.txt` | 1 | 5,840 | texts of the USA program, made by the importer; not with the European disc |
 | `hooligans.x13`, `resource.x13` | 2 | 167,295,785 | sounds, graphics, texts |
 | `level/` | 11 | 69,424,110 | campaign levels 1 to 11 |
 | `MPlevel/` | 7 | 41,614,288 | multiplayer levels 1 to 7 |
@@ -18,12 +18,14 @@ imports in [dependencies.md](dependencies.md), formats in [resource-formats.md](
 | `*.m13` | 38 | 327,023,598 | films, briefings and their subtitle films |
 | `music/` | 9 | 176,308,668 | the disc's audio tracks 02 to 10, made by the importer |
 | `Manual/` | 163 | 1,811,425 | manual as web pages |
-| `settings.exe`, `settingsHelp.txt` | 2 | 92,360 | original settings program (not used) |
+| `settingsHelp.txt` | 1 | 2,248 | help for the original settings program |
 | `XIIIHooligans.ini` | 1 | 250 | settings |
 
-Every file except the music is identical to the publisher's list in `data1.hdr` (size and MD5).
+Every file except the music and the texts is identical to the publisher's list in `data1.hdr` (size and MD5).
 
 ## What the program expects
+
+This section describes the original.
 
 - **Folder:** it finds levels, logos, films and saves below the folder of `Hooligans.exe`, not below the working directory.
 - **Settings:** `XIIIHooligans.ini` through the Windows profile functions with a bare name. On Windows that is the Windows

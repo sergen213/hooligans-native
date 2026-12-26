@@ -21,6 +21,7 @@ struct Panel : XIIICell {                         // HGPanel: has one size when 
 };
 static_assert(offsetof(Panel, font) == 0x91 && sizeof(Panel) == 0x95);
 struct PanelBack : XIIISprite {                   // HGPanelBack: a click opens or closes the panel
+    static constexpr std::string_view kType = ".?AVHGPanelBack@@";
     Ptr<const char> file;
     Ptr<Panel> panel;
 };
@@ -135,18 +136,13 @@ inline MiniMap* minimap() { return variable<MiniMap>(0x545240).get(); }
 inline MiniMapPanel* minimap_panel() { return variable<MiniMapPanel>(0x5451d0).get(); }
 inline ShortcutPanel* shortcuts() { return variable<ShortcutPanel>(0x5451cc).get(); }
 inline ExtensionPanel* extension() { return variable<ExtensionPanel>(0x5451d4).get(); }
-inline XIIICell* info() { return variable<XIIICell>(0x5451d8).get(); } // HGInfoPanel, is still original
 inline TeamCounters* counters() { return variable<TeamCounters>(0x5451dc).get(); }
 inline XIIIList* selected() { return variable<XIIIList>(0x5451e4).get(); } // nodes with the selected things
 inline XIIISprite* tutorial() { return variable<XIIISprite>(0x5451e8).get(); }
 inline MessageWindow* messages() { return variable<MessageWindow>(0x5451ec).get(); }
 inline WaitWindow* wait_window() { return variable<WaitWindow>(0x5451f0).get(); }
-inline Thing* shown_thing() { return guest::ref<Ptr<Thing>>(guest::to_guest(info()) + 0xe9).get(); } // in the info panel
 inline Thing* thing_of(const XIIINode* node) { return guest::ptr<Thing>(node->data); }
 
-inline constexpr Call<Thing*, bool> show_info{"hooligans", 0x4190f0, kThis};
-inline constexpr Call<> refresh_info{"hooligans", 0x419410, kThis};
-inline constexpr Ask<XIIICell*, Panel*> construct_info{"hooligans", 0x417d60, kThis};
 inline constexpr Call<Thing*> tutorial_arrived{"hooligans", 0x4334e0, kThis};
 inline constexpr Call<Thing*, const logic::MoveStep*> tutorial_moved{"hooligans", 0x433550, kThis};
 inline constexpr Call<Thing*, Thing*, bool> tutorial_entered{"hooligans", 0x433460, kThis}; // false: left
@@ -160,6 +156,7 @@ void set_closes(Panel*, Panel*);
 void on_populate(Panel*);
 void open(Panel*);
 void close(Panel*);
+void add_back(Panel*, addr file, int32_t left);
 void on_populate_back(PanelBack*);
 bool on_click_back(PanelBack*, Input*);
 bool on_enter_back(PanelBack*, Input*);

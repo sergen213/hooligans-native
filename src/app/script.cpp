@@ -6,8 +6,10 @@
 #include "platform/input.h"
 #include "game/game.h"
 #include "game/state.h"
+#include "platform/drive.h"
+#include "platform/events.h"
 #include "runtime/guest.h"
-#include "win32/host.h"
+#include "platform/host.h"
 #include <cstdlib>
 #include <algorithm>
 #include <atomic>
@@ -76,10 +78,10 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
         while (std::chrono::steady_clock::now() < end && !guest::has_exited()) std::this_thread::sleep_for(std::min<std::chrono::nanoseconds>(10ms, end - std::chrono::steady_clock::now()));
     };
-    const auto click = [&](int x, int y, win32::Button b) {
-        win32::post_mouse_move(x, y); sleep(60);
-        win32::post_mouse_button(b, true, x, y); sleep(80);
-        win32::post_mouse_button(b, false, x, y); sleep(60);
+    const auto click = [&](int x, int y, platform::Button b) {
+        platform::post_mouse_move(x, y); sleep(60);
+        platform::post_mouse_button(b, true, x, y); sleep(80);
+        platform::post_mouse_button(b, false, x, y); sleep(60);
     };
     while (std::getline(in, line)) {
         ++number;
@@ -89,18 +91,18 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         std::string op, a;
         if (!(s >> op) || op[0] == '#') continue;
         int x = 0, y = 0;
-        const auto button = [&] { std::string b; s >> b; return b == "right" ? win32::Button::Right : win32::Button::Left; };
+        const auto button = [&] { std::string b; s >> b; return b == "right" ? platform::Button::Right : platform::Button::Left; };
         if (op == "wait") { s >> x; sleep(x); }
-        else if (op == "move") { s >> x >> y; win32::post_mouse_move(x, y); sleep(30); }
-        else if (op == "down" || op == "up") { s >> x >> y; win32::post_mouse_button(button(), op == "down", x, y); sleep(30); }
+        else if (op == "move") { s >> x >> y; platform::post_mouse_move(x, y); sleep(30); }
+        else if (op == "down" || op == "up") { s >> x >> y; platform::post_mouse_button(button(), op == "down", x, y); sleep(30); }
         else if (op == "click") { s >> x >> y; click(x, y, button()); }
         else if (op == "dblclick") { s >> x >> y; const auto b = button(); click(x, y, b); click(x, y, b); }
         else if (op == "drag") {
             int x1, y1, ms;
             s >> x >> y >> x1 >> y1 >> ms;
             const auto b = button();
-            win32::post_mouse_move(x, y); sleep(60);
-            win32::post_mouse_button(b, true, x, y); sleep(60);
+            platform::post_mouse_move(x, y); sleep(60);
+            platform::post_mouse_button(b, true, x, y); sleep(60);
             // Relative motion from wherever the game last put the pointer: map scrolling recentres it on every move.
             script_pointer_warped(x, y);
             const auto at = [] { const uint64_t v = g_pointer; return std::pair(int(int32_t(v >> 32)), int(int32_t(v))); };
@@ -109,27 +111,27 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
                 auto [cx, cy] = at();
                 cx += tx - px; cy += ty - py; px = tx; py = ty;
                 script_pointer_warped(cx, cy);
-                win32::post_mouse_move(cx, cy);
+                platform::post_mouse_move(cx, cy);
                 sleep(16);
             }
             sleep(60);
             const auto [ex, ey] = at();
-            win32::post_mouse_button(b, false, ex, ey); sleep(60);
+            platform::post_mouse_button(b, false, ex, ey); sleep(60);
         } else if (op == "key") {
             std::getline(s >> std::ws, a);
             const auto k = from_name(a);
             if (!k) return {false, std::format("line {}: unknown key {}", number, a)};
-            win32::post_key(k->vk, k->scan, k->extended, true, false); sleep(60);
-            win32::post_key(k->vk, k->scan, k->extended, false, false); sleep(60);
+            platform::post_key(k->vk, k->scan, k->extended, true, false); sleep(60);
+            platform::post_key(k->vk, k->scan, k->extended, false, false); sleep(60);
         } else if (op == "hold") {
             s >> a >> x;
             const auto k = from_name(a);
             if (!k) return {false, std::format("line {}: unknown key {}", number, a)};
-            win32::post_key(k->vk, k->scan, k->extended, true, false);
-            if (a.size() == 1) win32::post_text(a);
+            platform::post_key(k->vk, k->scan, k->extended, true, false);
+            if (a.size() == 1) platform::post_text(a);
             sleep(x);
-            win32::post_key(k->vk, k->scan, k->extended, false, false);
-        } else if (op == "text") { std::getline(s >> std::ws, a); for (char c : a) { win32::post_text({&c, 1}); sleep(40); } }
+            platform::post_key(k->vk, k->scan, k->extended, false, false);
+        } else if (op == "text") { std::getline(s >> std::ws, a); for (char c : a) { platform::post_text({&c, 1}); sleep(40); } }
         else if (op == "change") { s >> x; if (!frames.wait_change(frames.changed(), std::chrono::milliseconds(x))) return {false, std::format("line {}: the picture did not change", number)}; }
         else if (op == "stable") {
             s >> x >> y;
@@ -170,7 +172,7 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
         else if (op == "copy") { // a file the game wrote, by its Windows path
             std::string to;
             s >> a >> to;
-            const fs::path from = win32::host_path(a, false);
+            const fs::path from = platform::host_path(a, false);
             std::error_code ec;
             if (from.empty() || !fs::copy_file(from, out / to, fs::copy_options::overwrite_existing, ec)) return {false, std::format("line {}: {} does not exist", number, a)};
         } else if (op == "wait_exit") {
@@ -183,14 +185,14 @@ ScriptResult run_script(const fs::path& file, const fs::path& out, FrameStore& f
             s >> mod >> a;
             const auto m = from_name(mod), k = from_name(a);
             if (!m || !k) return {false, std::format("line {}: unknown keys {} {}", number, mod, a)};
-            win32::post_key(m->vk, m->scan, m->extended, true, false); sleep(40);
-            win32::post_key(k->vk, k->scan, k->extended, true, false);
-            if (m->vk == 0x11 && k->vk >= 'A' && k->vk <= 'Z') win32::post_control_char(k->vk - 'A' + 1);
+            platform::post_key(m->vk, m->scan, m->extended, true, false); sleep(40);
+            platform::post_key(k->vk, k->scan, k->extended, true, false);
+            if (m->vk == 0x11 && k->vk >= 'A' && k->vk <= 'Z') platform::post_control_char(k->vk - 'A' + 1);
             sleep(60);
-            win32::post_key(k->vk, k->scan, k->extended, false, false); sleep(40);
-            win32::post_key(m->vk, m->scan, m->extended, false, false); sleep(60);
+            platform::post_key(k->vk, k->scan, k->extended, false, false); sleep(40);
+            platform::post_key(m->vk, m->scan, m->extended, false, false); sleep(60);
         }
-        else if (op == "quit") { win32::post_close(); return {true, {}}; }
+        else if (op == "quit") { platform::post_close(); return {true, {}}; }
         else return {false, std::format("line {}: unknown command {}", number, op)};
     }
     return {true, {}};

@@ -2,19 +2,21 @@
 
 *Hooligans: Storm Over Europe* (2002) on 64-bit Linux, for owners of the game, without Wine or Proton.
 
-**This is not a finished native port yet: the original Windows program still runs inside ours.** Its Windows functions are replaced by native
-ones, and the game itself is being rewritten in C++, function by function; more than 95 % of its code is replaced. [docs/port-status.md](docs/port-status.md) says how far that is.
+**This is a native port: the whole game is C++ source code in this repository.** Nothing of the original program runs, and none of its program
+files is installed. The game reads the pictures, sounds, levels and films of your own copy. How it was made and checked:
+[docs/port-status.md](docs/port-status.md).
 
-**Status: early version, first release 0.1.0.** You can import the disc, start the game, play missions, save and load. Missions 1 to 9
+**Status: early version.** You can import the disc, start the game, play missions, save and load. Missions 1 to 9
 and 11 were won in tests, not all by the same player; mission 10 starts and runs, but nobody has completed it here. There was one short session on a real desktop, and nobody
 has reported yet how the game sounds. Multiplayer was only tried between two programs on one computer, and only one NVIDIA card was
 used. A test in a window failed after 65 minutes when the graphics driver crashed, so save often. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
 ## What you need
 
-- **The USA disc** or an image of it. Only its program runs. The BIN/CUE set is best, because an ISO image has no music.
-- The European disc has a protected program that is not supported. Its data can be completed with the program from a USA disc.
-- "RIP" and NoCD versions are refused. Czech, Polish and Russian versions are untested.
+- **Your own disc** (USA or Europe) or an image of it. The BIN/CUE set is best, because an ISO image has no music.
+- With the European disc the names of teams, a few labels and the credits are words of hooligans-native, because its program is
+  copy-protected and is not read. A USA disc can add the original ones.
+- The "RIP" version can be played, but it has no sounds, no music and few films. Czech, Polish and Russian versions are untested.
 - 64-bit Linux on an x86-64 processor, with a Vulkan or OpenGL 3.3 driver.
 
 **No game files are included, and none can be downloaded here.**

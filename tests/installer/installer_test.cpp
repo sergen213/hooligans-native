@@ -71,6 +71,16 @@ protected:
         f["save/save0.x13"] = "somebody's save";
         return f;
     }
+    // An installation as version 0.1.0 made it: all program files, no file with texts.
+    fs::path old_import(const std::string& name = "usa") {
+        const Files files = game(Kind::Usa);
+        const fs::path at = paths.installs() / name;
+        write_folder(at, files);
+        detail::Manifest m{name, "2026-12-24T00:00:00Z", "0.1.0", {"usa", "old label", "ISO image", detail::sha256_text(program_file()), true, Program::Readable, false}, {{"ISO image", (dir / "usa.iso").string(), "usa", 1}}, {}};
+        for (const auto& [path, data] : files) m.files.push_back({path, data.size(), detail::sha256_text(data)});
+        put(at / "manifest.json", detail::to_json(m));
+        return at;
+    }
     static void write_folder(const fs::path& at, const Files& files) { for (const auto& [name, content] : files) put(at / name, content); }
 
     Result import(const fs::path& media, std::vector<fs::path> supplements = {}, bool replace = false, const ProgressFn& progress = {}) {
@@ -106,7 +116,8 @@ TEST_F(Installer, CueWithOneFilePerTrack) {
     EXPECT_EQ(info.code, Error::None) << info.error;
     EXPECT_EQ(info.kind, MediaKind::CueSheet);
     EXPECT_EQ(info.edition, "usa");
-    EXPECT_EQ(info.program, Program::Runnable);
+    EXPECT_EQ(info.program, Program::Readable);
+    EXPECT_TRUE(info.original_texts);
     EXPECT_EQ(info.audio_tracks, 2);
     EXPECT_TRUE(info.missing.empty());
 
@@ -115,7 +126,9 @@ TEST_F(Installer, CueWithOneFilePerTrack) {
     EXPECT_EQ(r.installation->game_dir, fs::canonical(paths.installs()) / "usa");
     EXPECT_TRUE(r.installation->version.supported);
     EXPECT_TRUE(r.installation->missing.empty());
-    EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Usa));
+    EXPECT_TRUE(r.installation->version.original_texts);
+    EXPECT_EQ(r.installation->version.exe_sha256, detail::sha256_text(program_file())) << "the record says where it came from";
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Usa)) << "no program file, but its texts";
     EXPECT_TRUE(validate(r.installation->game_dir, true).complete);
 }
 
@@ -126,7 +139,7 @@ TEST_F(Installer, CueWithOneFileForAllTracks) {
     put(dir / "one.cue", "FILE \"C:\\Rips\\ONE.bin\" BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\nTRACK 02 AUDIO\nINDEX 00 " + msf(a) + "\nINDEX 01 " + msf(a + 150) + "\nTRACK 03 AUDIO\nINDEX 01 " + msf(b) + "\n");
     const Result r = import(dir / "one.cue");
     ASSERT_TRUE(r) << r.message;
-    EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Usa));
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Usa));
 }
 
 TEST_F(Installer, CueVariants) {
@@ -139,7 +152,7 @@ TEST_F(Installer, CueVariants) {
     put(dir / "x/disc.cue", "FILE \"tracks/data.iso\" BINARY\nTRACK 01 MODE1/2048\nINDEX 01 00:00:00\nFILE \"tracks/TWO.raw\" MOTOROLA\nTRACK 02 AUDIO\nINDEX 01 00:00:00\nFILE \"tracks/three.wav\" WAVE\nTRACK 03 AUDIO\nINDEX 01 00:00:00\n");
     const Result r = import(dir / "x/disc.cue");
     ASSERT_TRUE(r) << r.message;
-    EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Usa));
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Usa));
 }
 
 TEST_F(Installer, MissingAudioFilesAreReportedAndLeaveTheMusicOut) {
@@ -176,7 +189,7 @@ TEST_F(Installer, IsoUnderAnyName) {
     }
     const Result r = import(dir / "a/disc.iso");
     ASSERT_TRUE(r) << r.message;
-    EXPECT_EQ(content(r.installation->game_dir), game(Kind::Usa));
+    EXPECT_EQ(content(r.installation->game_dir), imported(Kind::Usa));
 }
 
 TEST_F(Installer, IsoWithTracksBesideIt) {
@@ -186,7 +199,7 @@ TEST_F(Installer, IsoWithTracksBesideIt) {
     fs::remove(dir / "dump/Game.cue");
     const Result r = import(dir / "dump/Game.iso");
     ASSERT_TRUE(r) << r.message;
-    EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Usa)) << "without a CUE sheet the pregap is recognised by its silence";
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Usa)) << "without a CUE sheet the pregap is recognised by its silence";
 }
 
 TEST_F(Installer, BinFindsItsCue) {
@@ -211,7 +224,7 @@ TEST_F(Installer, ArchivesOfImages) {
         EXPECT_EQ(info.audio_tracks, 2);
         const Result r = import(at);
         ASSERT_TRUE(r) << r.message;
-        EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Usa));
+        EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Usa));
         EXPECT_EQ(count(paths.installs()), 1u) << "no staging directory stays";
         fs::remove_all(paths.installs());
     }
@@ -236,7 +249,7 @@ TEST_F(Installer, FoldersAndSetups) {
     EXPECT_EQ(inspect(dir / "Program Files/Hooligans").kind, MediaKind::GameFolder);
     const Result r = import(dir / "Program Files");
     ASSERT_TRUE(r) << r.message;
-    Files want = game(Kind::Usa);
+    Files want = imported(Kind::Usa);
     want["level/my own.x13"] = "custom level";
     EXPECT_EQ(content(r.installation->game_dir), want) << "the game and custom levels, but no foreign program";
     EXPECT_EQ(content(dir / "Program Files/Hooligans"), old);
@@ -276,7 +289,7 @@ TEST_F(Installer, ArchiveNamesCannotLeaveTheDestination) {
     EXPECT_FALSE(fs::exists(dir / "evil.x13"));
 }
 
-TEST_F(Installer, UnknownEditionIsImportedButNotSupported) {
+TEST_F(Installer, UnknownEditionIsImportedWithoutItsProgram) {
     Files other = game(Kind::Usa);
     other["Hooligans.exe"] = "a Czech program";
     put(dir / "cz.iso", make_iso(disc(other), "2030030300000000"));
@@ -285,19 +298,103 @@ TEST_F(Installer, UnknownEditionIsImportedButNotSupported) {
     EXPECT_TRUE(info.edition.empty());
     const Result r = import(dir / "cz.iso");
     ASSERT_TRUE(r) << r.message;
-    EXPECT_FALSE(r.installation->version.supported);
+    EXPECT_TRUE(r.installation->version.supported) << "the game needs its data only";
+    EXPECT_FALSE(r.installation->version.original_texts);
     EXPECT_EQ(r.installation->version.program, Program::Unknown);
-    EXPECT_TRUE(r.installation->id.starts_with("unknown-"));
+    EXPECT_EQ(r.installation->id, "unknown-" + detail::sha256_text("a Czech program").substr(0, 12));
+    EXPECT_FALSE(fs::exists(r.installation->game_dir / "Hooligans.exe"));
 }
 
-TEST_F(Installer, ProtectedEditionIsImportedButCannotRun) {
-    const Result r = import(write_disc(dir / "eu", Kind::Eu));
+TEST_F(Installer, ProtectedEditionIsPlayedWithWordsOfOurs) {
+    const fs::path cue = write_disc(dir / "eu", Kind::Eu);
+    EXPECT_FALSE(inspect(cue).original_texts);
+    const Result r = import(cue);
     ASSERT_TRUE(r) << r.message;
     EXPECT_EQ(r.installation->version.id, "eu");
     EXPECT_EQ(r.installation->version.program, Program::CopyProtected);
-    EXPECT_FALSE(r.installation->version.supported);
+    EXPECT_TRUE(r.installation->version.supported);
+    EXPECT_FALSE(r.installation->version.original_texts);
     EXPECT_TRUE(r.installation->missing.empty());
-    EXPECT_TRUE(r.message.contains("cannot be run")) << r.message;
+    EXPECT_TRUE(r.message.contains("those of hooligans-native")) << r.message;
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Eu), Kind::Eu));
+    EXPECT_TRUE(validate(r.installation->game_dir, true).complete);
+
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const Result later = supplement(paths, *r.installation, dir / "usa.iso", {}, cancel);
+    ASSERT_TRUE(later) << later.message;
+    EXPECT_TRUE(later.installation->version.original_texts);
+    EXPECT_EQ(later.installation->version.id, "eu");
+    Files want = with_music(imported(Kind::Eu), Kind::Eu);
+    want[std::string(image::kTextsFile)] = texts_file();
+    EXPECT_EQ(content(r.installation->game_dir), want) << "nothing but the texts changed";
+    EXPECT_TRUE(validate(r.installation->game_dir, true).complete);
+}
+
+TEST_F(Installer, OldImportWithProgramFilesStaysValid) {
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const fs::path at = old_import();
+    Files want = content(at);
+    const Validation v = validate(at, true);
+    EXPECT_TRUE(v.ok);
+    EXPECT_TRUE(v.version.original_texts) << "read from the program that is still there";
+    EXPECT_FALSE(lacks(v.missing, Resource::Texts));
+    EXPECT_TRUE(v.additional.empty());
+    EXPECT_EQ(import(dir / "usa.iso").error, Error::AlreadyImported);
+    ASSERT_EQ(list_installations(paths).size(), 1u);
+
+    const Result r = repair(paths, list_installations(paths)[0], dir / "usa.iso", {}, cancel);
+    ASSERT_TRUE(r) << r.message;
+    want[std::string(image::kTextsFile)] = texts_file();
+    EXPECT_EQ(content(at), want) << "the old files stay";
+    for (const char* f : {"Hooligans.exe", "XIIIGame.dll", "Logix.dll", "XIIIConnection.dll", "settings.exe"}) fs::remove(at / f);
+    EXPECT_TRUE(validate(at, true).ok) << "nothing needs them";
+    EXPECT_TRUE(identify(at).original_texts);
+
+    ASSERT_TRUE(import(dir / "usa.iso", {}, true));
+    EXPECT_EQ(content(at), imported(Kind::Usa));
+    old_import("other");
+    ASSERT_EQ(list_installations(paths).size(), 2u);
+}
+
+TEST_F(Installer, ReplacingAnOldImportLeavesItsProgramFilesOut) {
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const fs::path at = old_import();
+    put(at / "save/save1.x13", "my save");
+    const Result r = import(dir / "usa.iso", {}, true);
+    ASSERT_TRUE(r) << r.message;
+    Files want = imported(Kind::Usa);
+    want["save/save1.x13"] = "my save";
+    EXPECT_EQ(content(at), want);
+}
+
+TEST_F(Installer, DamagedTextsAreNoticedAndRestored) {
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const Result first = import(dir / "usa.iso");
+    ASSERT_TRUE(first) << first.message;
+    const fs::path at = first.installation->game_dir;
+    put(at / image::kTextsFile, texts_file().substr(0, 500));
+    const Validation v = validate(at, false);
+    ASSERT_EQ(v.issues.size(), 1u);
+    EXPECT_FALSE(v.issues[0].required) << "the game starts without them";
+    EXPECT_FALSE(v.version.original_texts);
+    EXPECT_TRUE(v.version.supported);
+    ASSERT_TRUE(repair(paths, *first.installation, dir / "usa.iso", {}, cancel));
+    EXPECT_EQ(content(at), imported(Kind::Usa));
+}
+
+TEST_F(Installer, AnImportCanBeImportedAgain) {
+    for (const Kind k : {Kind::Usa, Kind::Eu}) {
+        write_folder(dir / "copy", imported(k)); // without its record it is known by a logo
+        const MediaInfo info = inspect(dir / "copy");
+        EXPECT_EQ(info.edition, k == Kind::Usa ? "usa" : "eu");
+        EXPECT_EQ(info.original_texts, k == Kind::Usa);
+        EXPECT_EQ(identify(dir / "copy").id, info.edition);
+        const Result r = import(dir / "copy");
+        ASSERT_TRUE(r) << r.message;
+        EXPECT_EQ(content(r.installation->game_dir), imported(k));
+        EXPECT_EQ(inspect(r.installation->game_dir).edition, info.edition);
+        fs::remove_all(dir / "copy");
+    }
 }
 
 TEST_F(Installer, CrackedProgramIsNeverTakenOver) {
@@ -308,12 +405,13 @@ TEST_F(Installer, CrackedProgramIsNeverTakenOver) {
         ASSERT_TRUE(r) << r.message;
         const Files have = content(r.installation->game_dir);
         for (const char* f : {"Hooligans.exe", "inject.exe", "Setup.bat", "save/save0.x13"}) EXPECT_FALSE(have.contains(f)) << f;
-        EXPECT_FALSE(r.installation->version.supported);
+        EXPECT_TRUE(r.installation->version.supported) << "played without any program file";
+        EXPECT_FALSE(r.installation->version.original_texts);
         EXPECT_EQ(r.installation->version.program, Program::Cracked);
-        EXPECT_TRUE(lacks(r.installation->missing, Resource::Program));
         EXPECT_TRUE(lacks(r.installation->missing, Resource::Music));
         EXPECT_TRUE(lacks(r.installation->missing, Resource::Films, true)) << "an emptied film is not a film";
         EXPECT_TRUE(lacks(r.installation->missing, Resource::GameData, true)) << "blanked data is not the original";
+        EXPECT_TRUE(r.message.contains("sound effects and voices are removed")) << r.message;
         EXPECT_FALSE(validate(r.installation->game_dir, true).complete);
         fs::remove_all(paths.installs());
     }
@@ -327,7 +425,9 @@ TEST_F(Installer, OriginalDiscCompletesTheRipVersion) {
     ASSERT_TRUE(at_once) << at_once.message;
     EXPECT_TRUE(at_once.installation->version.supported);
     EXPECT_TRUE(at_once.installation->missing.empty()) << at_once.message;
-    const Files want = with_music(game(Kind::Usa), Kind::Usa);
+    Files want = with_music(imported(Kind::Usa), Kind::Usa);
+    want["Logos/team01.bmp"] = game(Kind::Eu).at("Logos/team01.bmp"); // was there already
+    want.erase("Manual/Images/logo.gif");                             // only in the other edition
     EXPECT_EQ(content(at_once.installation->game_dir), want);
 
     fs::remove_all(paths.installs());
@@ -351,7 +451,7 @@ TEST_F(Installer, MusicCanComeFromAnotherEdition) {
     const Result r = supplement(paths, *first.installation, dir / "eu/Game.cue", {}, cancel);
     ASSERT_TRUE(r) << r.message;
     EXPECT_TRUE(r.installation->missing.empty());
-    EXPECT_EQ(content(r.installation->game_dir), with_music(game(Kind::Usa), Kind::Eu)) << "nothing but the music changed";
+    EXPECT_EQ(content(r.installation->game_dir), with_music(imported(Kind::Usa), Kind::Eu)) << "nothing but the music changed";
 }
 
 TEST_F(Installer, ForeignFilesAreNotMixedIn) {
@@ -492,7 +592,7 @@ TEST_F(Installer, ReimportKeepsWhatIsThePlayers) {
     const Result r = import(dir / "usa.iso", {}, true);
     ASSERT_TRUE(r) << r.message;
     EXPECT_EQ(r.installation->game_dir, at);
-    Files want = with_music(game(Kind::Usa), Kind::Eu); // music added from elsewhere stays too
+    Files want = with_music(imported(Kind::Usa), Kind::Eu); // music added from elsewhere stays too
     want["save/save1.x13"] = "my save";
     want["level/mine.x13"] = "my level";
     want["XIIIHooligans.ini"] = "my settings";
@@ -591,10 +691,12 @@ TEST_F(Installer, UsedInPlace) {
     const Validation v = validate(dir / "game", true);
     EXPECT_TRUE(v.ok) << "known files need no record";
     EXPECT_FALSE(v.complete) << "a Windows installation has no music";
-    fs::remove(dir / "game/XIIIGame.dll");
-    EXPECT_TRUE(identify(dir / "game").supported) << "our own code has taken its place";
-    put(dir / "game/Logix.dll", "another simulation");
-    EXPECT_FALSE(identify(dir / "game").supported) << "patched addresses are only valid for one set of modules";
+    EXPECT_TRUE(v.version.original_texts);
+    for (const char* const file : {"Hooligans.exe", "XIIIGame.dll", "XIIIConnection.dll", "Logix.dll"}) fs::remove(dir / "game" / file);
+    EXPECT_TRUE(identify(dir / "game").supported) << "our own code has taken their place";
+    EXPECT_EQ(identify(dir / "game").id, "usa");
+    EXPECT_FALSE(identify(dir / "game").original_texts);
+    EXPECT_TRUE(register_directory(paths, dir / "game"));
     fs::remove(dir / "game/level/level1.x13");
     const Validation broken = validate(dir / "game", false);
     EXPECT_FALSE(broken.ok);

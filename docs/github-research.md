@@ -63,7 +63,7 @@ own disc, never trust a pack.
 
 **Films.** No repository has a DirectShow replacement. hotrod-native (`src/media/video.cpp`) and joan-native
 (`src/engine/video_player.cpp`) decode with the FFmpeg libraries and use the sound as the clock. The DirectShow objects this
-game uses are new work in `src/win32/amstream.cpp`.
+game uses are new work in `src/compare/win32/amstream.cpp`.
 
 **Network.** No repository implements Winsock for a guest program. hotrod-native shows the Linux trap for LAN search: a
 datagram to 255.255.255.255 leaves through one interface only, so it also sends to the broadcast address of every

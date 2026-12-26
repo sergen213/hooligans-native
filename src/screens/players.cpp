@@ -103,7 +103,7 @@ void set_icons(HGMenuLevel* m, int32_t shirt, int32_t team) {
     if (m->team_edit && m->team_icon < 22 && m->team_icon != m->named_team) { // the team gets the name that belongs to its picture
         m->named_team = m->team_icon;
         call(m->team_edit.get(), XIIIPage::kClearPaper);
-        if (m->team_icon < 0) current(m)->team.value = kProgram.at(0x53022c); // "HOOLIGANS INC."
+        if (m->team_icon < 0) current(m)->team.value = kProgram.at(0x53022c);
         else {
             call(m->team_edit.get(), XIIIPage::kClearPaper);
             char* const name = copy_text(guest::ptr<const Ptr<const char>>(kProgram.at(0x52f100))[m->team_icon].get());

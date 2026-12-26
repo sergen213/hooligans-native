@@ -143,7 +143,7 @@ void on_free_node(ResourceNode* n) { destroy_object(guest::ptr<XIIIObject>(n->da
 void set_own(ResourceNode* n, int32_t own) { n->own = own; }
 
 bool load_data(ResourceNode* n, XIIIStream* stream) {
-    const auto shown = [] { return gauge()->value * 1000 / gauge()->maximum; };
+    const auto shown = [] { return int32_t(uint32_t(gauge()->value) * 1000) / gauge()->maximum; }; // wraps around in large files, as in the original
     const uint32_t before = gauge() ? uint32_t(shown()) : 0;
     XIIIObject* object;
     if (n->own > 0) {

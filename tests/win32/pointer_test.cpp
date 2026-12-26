@@ -1,8 +1,8 @@
 // The game's type checks ask IsBadReadPtr for every object. It is answered by 32-bit code of our own.
 #include "runtime/guest.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <array>
 #include <gtest/gtest.h>
 #include <vector>
@@ -27,7 +27,7 @@ void ask(guest::Call&) {
 
 TEST(Pointers, OnlyTheAddressSpaceOfAProgramIsGood) {
     win32::install({}, g_host);
-    guest::init_thunks(); guest::install_signal_handlers();
+    guest::use_machine_code(); guest::install_signal_handlers();
     const uint32_t thread = guest::create_thread(guest::make_thunk("ask", &ask, 4), 0, 0, false, nullptr);
     ASSERT_EQ(guest::wait_objects(std::array{thread}, false, 5000), 0u);
     guest::handles().close(thread);

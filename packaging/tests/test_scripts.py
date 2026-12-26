@@ -42,7 +42,7 @@ class Scripts(unittest.TestCase):
                 self.assertEqual(subprocess.run([ROOT / script, "--no-such-option"], capture_output=True).returncode, 2)
 
     def test_clean_test_refuses_modes_without_media(self):
-        for option in ("--not-playable", "--campaign"):
+        for option in ("--incomplete", "--campaign"):
             with self.subTest(option):
                 result = subprocess.run([ROOT / "packaging/smoke-test.sh", option, "/bin/true"], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2)

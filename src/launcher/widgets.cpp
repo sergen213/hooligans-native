@@ -318,22 +318,22 @@ ResourceList::ResourceList(QWidget* parent) : QWidget(parent) {
     grid->setVerticalSpacing(5);
     grid->setColumnStretch(2, 1);
 }
-void ResourceList::show_resources(const std::vector<installer::MissingResource>& missing, installer::Program program, bool only_missing) {
+void ResourceList::show_resources(const std::vector<installer::MissingResource>& missing, bool original_texts, bool only_missing) {
     auto* grid = static_cast<QGridLayout*>(layout());
     while (auto* item = grid->takeAt(0)) { delete item->widget(); delete item; }
     using enum installer::Resource;
     int row = 0;
     const auto add = [&](Tone tone, const QString& name, const QString& state) {
         auto* mark = new QLabel;
-        mark->setPixmap(icon(tone == Tone::Good ? "check" : "warning", tone_color(tone)).pixmap(QSize(20, 20), devicePixelRatioF()));
+        mark->setPixmap(icon(tone == Tone::Good ? "check" : tone == Tone::Info ? "info" : "warning", tone_color(tone)).pixmap(QSize(20, 20), devicePixelRatioF()));
         grid->addWidget(mark, row, 0, Qt::AlignTop);
         grid->addWidget(new QLabel(name), row, 1, Qt::AlignTop);
         grid->addWidget(text_label(state, "muted"), row++, 2);
     };
     QStringList there;
-    for (const auto r : {Program, GameData, Levels, MultiplayerLevels, Logos, Films, Music, Settings, Manual}) {
+    for (const auto r : {GameData, Levels, MultiplayerLevels, Logos, Films, Music, Settings, Manual, Texts}) {
         const auto found = std::ranges::find(missing, r, &installer::MissingResource::resource);
-        if (found == missing.end() && r == Program && (program == installer::Program::CopyProtected || program == installer::Program::Cracked)) add(Tone::Bad, resource_name(r), QObject::tr("There, but it cannot be started here"));
+        if (r == Texts && !original_texts) add(Tone::Info, resource_name(r), missing_text({r, {}, false, false}));
         else if (found == missing.end()) there << resource_name(r);
         else add(found->required ? Tone::Bad : Tone::Warn, resource_name(r), missing_text(*found));
     }

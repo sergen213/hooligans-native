@@ -1,7 +1,7 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
 #include "base/array.h"
-#include "port/port.h"
-#include "runtime/internal.h"
+#include "compare/check.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include <atomic>
 #include <cstdlib>
@@ -31,7 +31,7 @@ addr code(std::initializer_list<uint8_t> bytes) {
 }
 class Compare : public testing::Test {
 protected:
-    static void SetUpTestSuite() { init_memory(); init_thunks(); install_signal_handlers(); }
+    static void SetUpTestSuite() { use_machine_code(); install_signal_handlers(); }
 #ifdef __SANITIZE_ADDRESS__ // the comparison copies pages in a signal handler with the thread pointer of the game, where the sanitizer cannot run
     void SetUp() override { GTEST_SKIP() << "not with the address sanitizer"; }
 #endif

@@ -207,6 +207,7 @@ void leave(HGMenuLevel* m, bool again) {
     m->tune_loop->stop();
     remove(m->tune);
     remove(m->tune_loop);
+    m->frames_to_tune = 0;                        // the original forgets this and crashes when the player leaves within two pictures
 
     constexpr int32_t kLastLevel = HGMenuLevel::kLevels - 1;
     const bool won = has_won(session::game()->own_number) && session::game()->alone;

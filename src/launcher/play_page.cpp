@@ -66,7 +66,7 @@ QWidget* make_play_page(Context& context) {
         }
         case Route::Repair:
             play->setText(s.condition() == Condition::Damaged ? Play::tr("Repair the game") : Play::tr("See what is missing"));
-            state->setText(s.condition() == Condition::Damaged ? Play::tr("Some game files are missing or damaged.") : s.condition() == Condition::Incomplete ? Play::tr("The game program is missing.") : Play::tr("The program of this edition cannot be started."));
+            state->setText(Play::tr("Some game files are missing or damaged."));
             break;
         case Route::Import:
             play->setText(Play::tr("Import the game"));

@@ -1,3 +1,4 @@
+#include "compare/check.h"
 // Tasks, propositions and objectives that no recorded mission reaches: the user's own Hooligans.exe (HGN_GAME_DIR) and our functions
 // run on the same objects in the game's own levels, and the bridge compares everything that they change.
 #include "base/bindings.h"
@@ -10,9 +11,9 @@
 #include "opponents/listeners.h"
 #include "opponents/objectives.h"
 #include "platform/program.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <cstdlib>
 #include <format>
 #include <fstream>
@@ -130,7 +131,7 @@ protected:
     static void SetUpTestSuite() {
         const char* const dir = std::getenv("HGN_GAME_DIR");
         if (!dir || !*dir) return;
-        ASSERT_TRUE(guest::init_memory());
+        guest::use_machine_code();
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;

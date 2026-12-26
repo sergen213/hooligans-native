@@ -6,7 +6,7 @@
   tracks were compared with the disc by computer; effects, speech and distance were not.
 - **Campaign.** Missions 1 to 9 and 11 were won in tests, not all by the same player. Mission 10 loads and runs, but was not completed. Save often.
 - **Saves** outside missions 1 and 2, in the middle of fights, and saves made on Windows.
-- **Play network games only with people you trust.** The original believes everything that another player's program sends. Ours checks every message
+- **Play network games only with people you trust.** The original believed everything that another player's program sends. Ours checks every message
   and drops what no original game sends, but a manipulated program can still cheat, stop the match, or find a hole that we did not.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
@@ -17,13 +17,13 @@
 
 ## Faults of this project
 
-- **The rewrite is new.** Most of the original's code was replaced on 2026-12-24 and 25. All ten recorded missions end exactly as before, but other
-  ways to play reach code that no test has seen. If something looks wrong, start with the environment variable `HGN_PORT=original` and compare.
-- In the comparison mode for developers, mission 9 shows one difference in an order to a group. Playing it normally ends as recorded.
+- **The C++ code of the game is new.** It was written from 2026-12-24 to 26. All ten recorded missions end exactly as with the original, but other
+  ways to play reach code that no test has seen. Please report what looks wrong; a developer build can compare it with the original
+  ([docs/port-status.md](docs/port-status.md)).
 - **A two-hour test in a window failed after 65 minutes**, when the graphics driver of the whole computer reset. The game now pauses and
   tries for a minute to start its graphics again, also with the other renderer. This was tested with a simulated loss only.
-- **Long missions get slower.** After an hour in mission 1 one step took about 50 of the 83 ms it has. The cause is a growing list in the
-  original's own code. Part of the cost was removed; the growth remains.
+- **Long missions get slower.** After an hour in mission 1 one step took about 50 of the 83 ms it has. The cause is a growing list, which
+  the original has too. The C++ version needs much less time for a step, but nobody has repeated the measurement of an hour with it.
 - The renderer tests are not stable on a busy computer. The X11 ones failed when other programs occupied the graphics card.
 - In a 1280x720 picture two test orders ended slightly beside the target. Not explained yet.
 - Controller buttons can only be changed through SDL's own mapping. There is no radial menu.
@@ -34,10 +34,9 @@
 
 ## Limits that will stay
 
-- Only x86-64 Linux, with a kernel that allows `modify_ldt`.
-- Only the program of the USA disc runs. The European one is protected with SafeDisc, which this project does not remove. Its data can be
-  used together with the USA program.
-- Patched programs (RIP, NoCD) are refused.
+- Only x86-64 Linux.
+- Only the texts of the USA program can be read. Other editions show some words of ours instead of names of teams, labels and credits, and have
+  no cheats. The European program is protected with SafeDisc, which this project does not touch.
 - An ISO image contains no CD music. MDS/MDF and CCD/IMG images give data but no music. Use the BIN/CUE set.
 - Track 08 of the USA disc image is silent. The European one has sound.
 

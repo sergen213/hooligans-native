@@ -1,6 +1,6 @@
 // The Windows mixer device as a program sees it: every call goes through the guest's entry points on a guest thread.
-#include "win32/sound.h"
-#include "win32/internal.h"
+#include "compare/win32/sound.h"
+#include "compare/win32/internal.h"
 #include <SDL3/SDL.h>
 #include <cstdlib>
 #include <fstream>
@@ -22,12 +22,12 @@ protected:
         setenv("SDL_AUDIODRIVER", "dummy", 1); // the first volume opens the sound output
         folder_ = fs::temp_directory_path() / ("hgn-mixer-" + std::to_string(getpid()));
         fs::create_directories(folder_);
-        init_memory();
+        use_machine_code();
         g_options.overlay_dir = folder_;
         register_mixer();
         sound_mixer(); // here, because SDL keeps data for each thread that it does not know to have ended
     }
-    static void TearDownTestSuite() { shutdown_audio(); SDL_Quit(); fs::remove_all(folder_); }
+    static void TearDownTestSuite() { hgn::platform::close_sound_output(); SDL_Quit(); fs::remove_all(folder_); }
     fs::path file_ = folder_ / "volume.txt";
     addr block_ = alloc(256); // in guest memory: what the program passes
     ~MixerDevice() override { hgn::guest::free(block_); fs::remove(file_); }

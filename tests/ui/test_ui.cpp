@@ -1,8 +1,9 @@
+#include "compare/check.h"
 // Interface classes: the user's own program (HGN_GAME_DIR) and our functions run on the same made-up screens, and the bridge compares
 // everything that they change. Recorded missions hardly use menus, so most of the work is here. Members get random but valid values.
 #include "base/bindings.h"
 #include "base/random.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include "ui/bevel.h"
 #include "ui/bindings.h"
@@ -18,7 +19,7 @@
 #include "ui/scroll_bar.h"
 #include "ui/selector.h"
 #include "ui/water.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <cstdlib>
 #include <functional>
 #include <gtest/gtest.h>
@@ -320,7 +321,7 @@ protected:
     static void SetUpTestSuite() {
         const char* const dir = std::getenv("HGN_GAME_DIR");
         if (!dir || !*dir) return;
-        ASSERT_TRUE(guest::init_memory());
+        guest::use_machine_code();
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;

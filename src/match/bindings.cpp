@@ -54,6 +54,7 @@ constexpr port::Binding kTable[] = {
     port::bind<&show_hosts, Cdecl>("hooligans", 0x4724a0, "match::show_hosts"),
     port::bind<&join_match, Cdecl>("hooligans", 0x472590, "match::join_match"),
     port::bind<&send_to_host, Cdecl>("hooligans", 0x472630, "match::send_to_host"),
+    port::bind<&lost_host, Cdecl>("hooligans", 0x4726a0, "match::lost_host"),
     port::bind<&receive_from_host, Cdecl>("hooligans", 0x4726b0, "match::receive_from_host"),
     port::bind<&init_local>("hooligans", 0x472990, "LocalExchange::init"),
     port::bind<&begin>("hooligans", 0x4729b0, "LocalExchange::start"),

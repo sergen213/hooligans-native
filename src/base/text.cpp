@@ -31,6 +31,10 @@ int compare_text(const char* a, const char* b) {
 }
 char* make_lower(char* text) { return change_case<lower>(text); }
 char* make_upper(char* text) { return change_case<upper>(text); }
+char* next_part(char* text, const char* between) {
+    static thread_local char* rest = nullptr;
+    return text || rest ? strtok_r(text, between, &rest) : nullptr;
+}
 
 addr set_text(port::Ptr<char>* text, const char* value) {
     if (!text) return 0;

@@ -80,7 +80,7 @@ incomplete; what exists already is in the test results. Ticked: 14 of 50.
 
 | | Point | Evidence needed |
 |---|---|---|
-| [ ] | Original simulation is preserved | `Logix.dll` runs unmodified; list of all hooks with their reason |
+| [x] | Original simulation is preserved | Ten missions end at the recorded step with the recorded random number; function by function comparison ([docs/port-status.md](docs/port-status.md)) |
 | [ ] | High refresh rates keep the game speed | Steps per minute at 30, 60, 144 and unlimited pictures per second |
 | [ ] | Unit speed | Time for a fixed route of each unit type, equal to the reference |
 | [ ] | Animation timing | Length of selected animations, equal to the reference |

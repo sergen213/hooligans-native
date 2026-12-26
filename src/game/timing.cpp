@@ -4,7 +4,6 @@
 #include "game/state.h"
 #include "platform/program.h"
 #include "runtime/guest.h"
-#include "win32/pacing.h"
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -13,7 +12,6 @@
 namespace hgn::game {
 using namespace guest;
 namespace {
-constexpr addr kTimer = 0x10047de4;                 // tTimer*: function, frequency, period, step, last, next due, running
 std::atomic<double> g_ticks{0}, g_tick_ms{0};
 
 using clock = std::chrono::steady_clock;
@@ -51,7 +49,8 @@ bool wait_stopped(std::unique_lock<std::mutex>& l, int seconds) {
     return g_gate.stopped && g_gate.allowed == 0;
 }
 
-// Waits for the next step of the main loop.
+} // namespace
+
 uint32_t pace(uint32_t now, uint32_t due, uint32_t step) {
     const bool fast = g_gate.fast;
     if (const int32_t left = int32_t(due - now); !fast && left > 0 && left < 2000) platform::sleep_until(due);
@@ -70,23 +69,7 @@ uint32_t pace(uint32_t now, uint32_t due, uint32_t step) {
     }
     return fast ? due : platform::get_system_up_time(); // after a fast part the loop sets its timer to the real clock by itself
 }
-// The main loop of the original asks for the time without a pause. Called for every timeGetTime.
-uint32_t pace_original(uint32_t now) {
-    const addr from = caller_address();
-    const Module* m = module_at(from);
-    static const Module* engine = find_module("xiiigame");
-    if (m != engine || !engine) return now;
-    const addr at = from - engine->base + engine->preferred;
-    if (at < 0x1000d4a0 || at > 0x1000d79c) return now;
-    const addr timer = ref<addr>(engine->base + (kTimer - engine->preferred));
-    return timer ? pace(now, ref<uint32_t>(timer + 20), ref<uint32_t>(timer + 12)) : now;
-}
-} // namespace
 
-void install_timing(const Settings&) {
-    win32::set_time_hook(&pace_original);
-    platform::set_pace(&pace);
-}
 bool stop_at(int frame, int seconds) {
     std::unique_lock l(g_gate.mutex);
     g_gate.used = true;

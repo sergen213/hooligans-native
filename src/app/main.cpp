@@ -8,10 +8,12 @@
 #include "game/viewport.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
-#include "port/leftover.h"
-#include "port/port.h"
 #include "runtime/guest.h"
 #include "version.h"
+#ifdef HGN_COMPARE
+#include "compare/check.h"
+#include "compare/leftover.h"
+#endif
 #include <SDL3/SDL.h>
 #include <csignal>
 #include <iostream>
@@ -40,9 +42,9 @@ int fail(const std::string& message, bool window) {
     if (window) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Hooligans: Storm Over Europe", message.c_str(), nullptr);
     return 1;
 }
-struct NullHost final : win32::Host {
+struct NullHost final : platform::Host {
     app::FrameStore frames;
-    void present(const win32::Frame& f) override { frames.store(f); }
+    void present(const platform::Frame& f) override { frames.store(f); }
     void set_cursor(uint32_t) override {}
     void warp_mouse(int x, int y) override { app::script_pointer_warped(x, y); }
     int message_box(std::string_view t, std::string_view, uint32_t) override { log::warn(log::Cat::App, "message box: {}", t); return 1; }
@@ -111,7 +113,7 @@ int main(int argc, char** argv) {
     std::string error;
     std::unique_ptr<app::Display> display;
     std::unique_ptr<NullHost> null_host;
-    win32::Host* host;
+    platform::Host* host;
     if (cl.headless) {
         null_host = std::make_unique<NullHost>();
         host = null_host.get();
@@ -163,8 +165,10 @@ int main(int argc, char** argv) {
     uint32_t code = 0;
     guest::has_exited(&code);
     if (script.joinable()) script.join();
+#ifdef HGN_COMPARE
     if (port::report().different) result = 1;
     port::write_leftovers();
+#endif
     if (guest::crashed()) {
         // The report is written after the exit flag; give the faulting thread a moment.
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -175,7 +179,7 @@ int main(int argc, char** argv) {
         result = 1;
     }
     log::info(log::Cat::App, "game ended with code {} after {} pictures ({} different)", code, frames.stored(), frames.changed());
-    win32::shutdown();
+    platform::close_sound_output();
     if (display) display->close();
     display.release();                                // guest and mirror threads may still call it until the process ends
     if (!script_ok) result = 1;

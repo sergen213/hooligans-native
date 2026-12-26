@@ -4,7 +4,7 @@
 #include "platform/cd_audio.h"
 #include "platform/pixels.h"
 #include "platform/sound.h"
-#include "win32/sound.h"
+#include "compare/win32/sound.h"
 #include <random>
 
 namespace hgn::platform::test {

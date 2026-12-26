@@ -1,6 +1,5 @@
 #pragma once
-// Changes to the original program, applied after its modules are mapped and before they start. Addresses are those of
-// the verified files (docs/executable-versions.md); guest::patch and the hooks check the code before touching it.
+// Pace of the game and its settings.
 #include <filesystem>
 #include "core/config.h"
 
@@ -9,7 +8,7 @@ namespace hgn::game {
 void write_configuration(const std::filesystem::path& game_dir, const std::filesystem::path& save_dir, const Settings&, int width, int height);
 
 // timing.cpp
-void install_timing(const Settings&);
+uint32_t pace(uint32_t now, uint32_t due, uint32_t step);   // for platform::set_pace
 struct Rates { double ticks = 0, tick_ms = 0; };           // measured over the last second
 Rates rates();                                             // any thread
 void set_paused(bool);                                     // the game waits before its next step, for example while there is no picture

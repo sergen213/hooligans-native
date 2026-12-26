@@ -115,8 +115,8 @@ void print_remarks(const Validation& v) {
 }
 
 void print_installation(const Installation& i, std::string_view kind) {
-    std::println("{}\n  version:   {}{}\n  directory: {}\n  kind:      {}{}", i.id, i.version.label, i.version.supported ? "" : " [cannot be run]", i.game_dir.string(), kind,
-        i.imported_at.empty() ? "" : ", imported " + i.imported_at);
+    std::println("{}\n  version:   {}{}\n  directory: {}\n  kind:      {}{}\n  texts:     {}", i.id, i.version.label, i.version.supported ? "" : " [cannot be started]", i.game_dir.string(), kind,
+        i.imported_at.empty() ? "" : ", imported " + i.imported_at, i.version.original_texts ? "of the original program" : "of hooligans-native");
     print_missing(i.missing);
 }
 
@@ -265,12 +265,13 @@ std::optional<int> run_cli(std::span<const std::string> args, Paths paths) {
         printer.finish();
         if (g_cancel) { std::println(stderr, "Cancelled."); return int(ExitCode::Cancelled); }
         std::println("{}\n{}", target->game_dir.string(), v.version.label);
+        if (!v.version.original_texts) std::println("Names of teams, a few labels and the credits are those of hooligans-native.");
         for (const auto& i : v.issues) std::println("  {}: {}", i.file, i.detail);
         print_missing(v.missing);
         print_remarks(v);
         std::println("{} file(s) checked, {} problem(s). {}", v.checked_files, v.issues.size(), v.complete ? "The game is complete." : v.ok ? "The imported files are intact, but the game is not complete." : "");
         if (!v.ok) return int(ExitCode::Invalid);
-        if (command == Command::Verify && !v.version.supported) { std::println("The program of this edition cannot be run."); return int(ExitCode::Unsupported); }
+        if (command == Command::Verify && !v.version.supported) { std::println("The game cannot be started."); return int(ExitCode::Unsupported); }
         return int(v.complete ? ExitCode::Ok : ExitCode::Incomplete);
     } catch (const std::exception& e) {
         printer.finish();

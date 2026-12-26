@@ -108,6 +108,9 @@ namespace {
 constexpr int32_t kNoLayer = -1;
 int32_t z_of(const XIIISprite* s) { return s->flags & sprite_flag::kAppearance ? static_cast<const Appearance*>(s)->thing->info->z : kNoLayer; }
 struct Depth { int32_t x, y, z; };
+// A composite without parts has the largest number as its min_y. The original wraps around there, which decides what is drawn first.
+int32_t sum(int32_t a, int32_t b) { return int32_t(uint32_t(a) + uint32_t(b)); }
+int32_t difference(int32_t a, int32_t b) { return int32_t(uint32_t(a) - uint32_t(b)); }
 Depth depth_of(const XIIINode* node) {
     if (node->flags & sprite_flag::kOwnDepth) {
         const auto* const p = static_cast<const HGEffectParticle*>(node);
@@ -116,7 +119,7 @@ Depth depth_of(const XIIINode* node) {
     if (node->flags & sprite_flag::kComposite) {
         const auto* const c = static_cast<const Composite*>(node);
         const Thing* const t = c->thing.get();
-        return {t->sprite->left, t->sprite->top + c->min_y, t->info->z};
+        return {t->sprite->left, sum(t->sprite->top, c->min_y), t->info->z};
     }
     const auto* const s = static_cast<const XIIISprite*>(node);
     return {s->left, s->top, z_of(s)};
@@ -124,9 +127,9 @@ Depth depth_of(const XIIINode* node) {
 int32_t distance(const void* a, const void* b) { return int32_t(guest::to_guest(a) - guest::to_guest(b)); }
 int32_t compare_depth(const XIIINode* a, const XIIINode* b) {
     const Depth d = depth_of(a), e = depth_of(b);
-    if (d.z != e.z) return d.z - e.z;
-    if (d.y != e.y) return d.y - e.y;
-    if (d.x != e.x) return d.x - e.x;
+    if (d.z != e.z) return difference(d.z, e.z);
+    if (d.y != e.y) return difference(d.y, e.y);
+    if (d.x != e.x) return difference(d.x, e.x);
     return distance(a, b);
 }
 // The search may ask for the column to the left of the first one: that is the field before the array.

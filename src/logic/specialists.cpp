@@ -260,7 +260,8 @@ int32_t join_rave_at(Raver* u, float motivation, int32_t number) {
 }
 
 // ---- suits ----------------------------------------------------------------------------------------------
-namespace { constexpr float kJobDone = 0.9876505f; } // motivation of the plan that brings a suit home, 0x3f7cd6a1
+namespace { constexpr float kJobDone = 0.98765f; } // motivation of the plan that brings a suit home. Compared bit by bit
+static_assert(std::bit_cast<uint32_t>(kJobDone) == 0x3f7cd6a1);
 int32_t lay_bomb_at(Suit* u, float motivation, int32_t x, int32_t y, bool fast) {
     constexpr int32_t kLayBomb = 25;
     if (u->job != 0) return kNoMove;

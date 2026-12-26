@@ -1,3 +1,4 @@
+#include "compare/check.h"
 #include "world.h"
 #include "logic/vehicles.h"
 #include "logic/plans.h"
@@ -123,7 +124,7 @@ void LogicTest::SetUpTestSuite() {
     if (const char* const seed = std::getenv("HGN_TEST_SEED")) g_random.seed(uint32_t(std::atoi(seed))); // other choices than usual
     const char* const dir = std::getenv("HGN_GAME_DIR");
     if (loaded_ || !dir || !*dir) return;
-    ASSERT_TRUE(guest::init_memory());
+    guest::use_machine_code();
     guest::install_signal_handlers();
     win32::Options options;
     options.game_dir = dir;

@@ -44,14 +44,45 @@ inline std::string wav(const std::string& pcm) {
     return h + pcm;
 }
 
+// Texts of our own at the places where the program of the USA disc has its own, and a program file that holds them.
+inline image::PlayerWords program_words() {
+    image::PlayerWords out;
+    for (const auto& t : image::kHooligans.player_texts)
+        for (const auto at : t.places) out[at] = image::room_for_text(image::kHooligans, at) < 8 ? "abc" : std::format("\xe4\\ {} ", out.size());
+    return out;
+}
+inline const std::string& program_file() {
+    static const std::string file = [] {
+        constexpr uint32_t kStart = 0x529000, kEnd = 0x53d000, kAt = 0x400;
+        std::string f(kAt, '\0');
+        patch(f, 0x3c, 0x80, 4); patch(f, 0x80 + 6, 2, 2); patch(f, 0x80 + 20, 0xe0, 2);
+        const size_t row = 0x80 + 24 + 0xe0;
+        patch(f, row + 12, 0x1000, 4); patch(f, row + 16, 0x200, 4); patch(f, row + 20, 0x200, 4);
+        patch(f, row + 52, kStart - 0x400000, 4); patch(f, row + 56, kEnd - kStart, 4); patch(f, row + 60, kAt, 4);
+        f.append(kEnd - kStart, '\0');
+        for (const auto& [at, text] : program_words()) f.replace(kAt + at - kStart, text.size(), text);
+        return f;
+    }();
+    return file;
+}
+inline const std::string& texts_file() { static const std::string file = image::to_file(program_words()); return file; }
+
 enum class Kind { Usa, Eu };
 // What an installation holds, by path. Films differ between the editions like some of the real ones.
 inline Files game(Kind k) {
     const bool usa = k == Kind::Usa;
-    return {{"Hooligans.exe", usa ? "synthetic program" : "synthetic protected program"}, {"XIIIGame.dll", usa ? "layer usa" : "layer eu"}, {"Logix.dll", "simulation"}, {"XIIIConnection.dll", "network"},
+    return {{"Hooligans.exe", usa ? program_file() : "synthetic protected program"}, {"XIIIGame.dll", usa ? "layer usa" : "layer eu"}, {"Logix.dll", "simulation"}, {"XIIIConnection.dll", "network"}, {"settings.exe", "tool"},
         {"hooligans.x13", noise(150'000, usa ? 1 : 2)}, {"resource.x13", noise(200'000, 3)}, {"level/level1.x13", noise(5'000, 4)}, {"level/level2.x13", noise(70'000, 5)}, {"MPlevel/MPlevel1.x13", noise(3'000, 6)},
-        {"Logos/team00.bmp", noise(900, 7)}, {"intro.m13", noise(90'000, 8)}, {"introlvl1.m13", noise(100'000, usa ? 9 : 10)}, {"settingsHelp.txt", "help"}, {"Manual/MANUAL.htm", "<html>manual</html>"}, {"Manual/Images/logo.gif", noise(400, 11)},
+        {"Logos/team00.bmp", noise(900, 7)}, {"Logos/team01.bmp", noise(900, usa ? 12 : 13)}, {"intro.m13", noise(90'000, 8)}, {"introlvl1.m13", noise(100'000, usa ? 9 : 10)}, {"settingsHelp.txt", "help"}, {"Manual/MANUAL.htm", "<html>manual</html>"}, {"Manual/Images/logo.gif", noise(400, 11)},
         {"XIIIHooligans.ini", "[Source]\r\nMovie=Program\r\n"}};
+}
+// What an import makes of it: no program files, and the texts of the USA program.
+inline Files imported(Kind k) {
+    Files out = game(k);
+    for (const char* f : {"Hooligans.exe", "XIIIGame.dll", "Logix.dll", "XIIIConnection.dll", "settings.exe"}) out.erase(f);
+    if (k == Kind::Usa) out[std::string(image::kTextsFile)] = texts_file();
+    else out.erase("Manual/Images/logo.gif");
+    return out;
 }
 // Raw samples of the audio tracks 2 and 3.
 inline std::map<int, std::string> music(Kind k) { return {{2, noise(kFrame * 40, k == Kind::Usa ? 20 : 21)}, {3, noise(kFrame * 30, k == Kind::Usa ? 22 : 23)}}; }
@@ -303,15 +334,15 @@ public:
             if (content == eu.at(path)) row(path, r, detail::kBoth, content);
             else { row(path, r, detail::kUsa, content); row(path, r, detail::kEu, eu.at(path)); }
         }
+        row(std::string(image::kTextsFile), Resource::Texts, detail::kUsa, texts_file());
         for (const Kind k : {Kind::Usa, Kind::Eu})
             for (const auto& [n, pcm] : music(k)) row("music/track0" + std::to_string(n) + ".wav", Resource::Music, k == Kind::Usa ? detail::kUsa : detail::kEu, wav(pcm));
         Files eu_disc = eu;
         eu_disc.erase("Manual/Images/logo.gif");
-        const auto module = [&](const Files& f, const char* name) { return digest(f.at(name)); };
         editions_ = {
-            {"usa", "Synthetic USA", "USA", Program::Runnable, module(usa, "Hooligans.exe"), module(usa, "XIIIGame.dll"), module(usa, "Logix.dll"), module(usa, "XIIIConnection.dll"), digest(make_setup(usa).header), kUsaDate},
-            {"eu", "Synthetic EU", "Europe", Program::CopyProtected, module(eu, "Hooligans.exe"), module(eu, "XIIIGame.dll"), module(eu, "Logix.dll"), module(eu, "XIIIConnection.dll"), digest(make_setup(eu_disc).header), kEuDate},
-            {"modified", "Synthetic RIP", "", Program::Cracked, digest(kCracked), module(eu, "XIIIGame.dll"), module(eu, "Logix.dll"), module(eu, "XIIIConnection.dll"), "", ""},
+            {"usa", "Synthetic USA", "USA", Program::Readable, digest(usa.at("Hooligans.exe")), digest(make_setup(usa).header), kUsaDate},
+            {"eu", "Synthetic EU", "Europe", Program::CopyProtected, digest(eu.at("Hooligans.exe")), digest(make_setup(eu_disc).header), kEuDate},
+            {"modified", "Synthetic RIP", "", Program::Cracked, digest(kCracked), "", ""},
         };
         catalogue_ = {editions_, files_};
         detail::catalogue_override = &catalogue_;

@@ -1,6 +1,6 @@
 // Machine code below is written by hand for these tests; nothing comes from the game.
 #include "runtime/guest.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include <chrono>
 #include <gtest/gtest.h>
@@ -9,7 +9,7 @@
 using namespace hgn::guest;
 namespace {
 uint32_t run(std::initializer_list<uint8_t> code, uint32_t param = 0) {
-    init_memory(); init_thunks(); install_signal_handlers();
+    use_machine_code(); install_signal_handlers();
     const addr f = alloc_code(code.size());
     std::copy(code.begin(), code.end(), ptr<uint8_t>(f));
     const uint32_t h = create_thread(f, param, 0, false, nullptr);
@@ -21,7 +21,7 @@ uint32_t run(std::initializer_list<uint8_t> code, uint32_t param = 0) {
 }
 void put(std::vector<uint8_t>& v, uint32_t x) { for (int i = 0; i < 4; ++i) v.push_back(uint8_t(x >> (8 * i))); }
 uint32_t run(const std::vector<uint8_t>& code, uint32_t param = 0) {
-    init_memory(); init_thunks(); install_signal_handlers();
+    use_machine_code(); install_signal_handlers();
     const addr f = alloc_code(code.size());
     std::copy(code.begin(), code.end(), ptr<uint8_t>(f));
     const uint32_t h = create_thread(f, param, 0, false, nullptr);
@@ -45,7 +45,7 @@ TEST(Runtime, X87StartsWith53BitPrecision) {
     EXPECT_EQ(run({0x83, 0xec, 4, 0xd9, 0x3c, 0x24, 0x0f, 0xb7, 0x04, 0x24, 0x83, 0xc4, 4, 0xc2, 4, 0}), 0x27fu);
 }
 TEST(Runtime, StdcallArgumentsOfMixedWidth) {
-    init_memory();
+    use_machine_code();
     const addr t = stdcall_thunk<mix>("mix");
     const addr s = hgn::guest::strdup("A");
     std::vector<uint8_t> c;
@@ -56,7 +56,7 @@ TEST(Runtime, StdcallArgumentsOfMixedWidth) {
     EXPECT_EQ(run(c), uint32_t(100 + 7 + 5 + 'A'));
 }
 TEST(Runtime, NestedCallbacksPreserveRegisters) {
-    init_memory();
+    use_machine_code();
     const addr t = stdcall_thunk<callback_twice>("callback_twice");
     const addr fn = alloc_code(16);
     const uint8_t body[] = {0x8b, 0x44, 0x24, 4, 0x8d, 0x04, 0x40, 0x31, 0xdb, 0xc2, 4, 0}; // eax = arg*3, trashes ebx on purpose
@@ -68,7 +68,7 @@ TEST(Runtime, NestedCallbacksPreserveRegisters) {
     EXPECT_EQ(run(c), 1045u);
 }
 TEST(Runtime, ExitThreadFromHandler) {
-    init_memory();
+    use_machine_code();
     const addr t = stdcall_thunk<quit>("quit");
     std::vector<uint8_t> c{0x68}; put(c, 77); c.push_back(0xb8); put(c, t);
     c.insert(c.end(), {0xff, 0xd0, 0x0f, 0x0b});          // call eax; ud2 (must not be reached)
@@ -76,7 +76,7 @@ TEST(Runtime, ExitThreadFromHandler) {
 }
 namespace { addr g_original; void doubled(Call& c) { c.r.eax = 2 * thiscall(g_original, c.r.ecx, {c.args[0]}); } }
 TEST(Runtime, HookRunsOriginal) {
-    init_memory(); init_thunks();
+    use_machine_code();
     const addr fn = alloc_code(32); // thiscall f(x) = ecx + x
     const uint8_t body[] = {0x8b, 0x44, 0x24, 4, 0x01, 0xc8, 0xc2, 4, 0};
     std::copy(std::begin(body), std::end(body), ptr<uint8_t>(fn));
@@ -87,7 +87,7 @@ TEST(Runtime, HookRunsOriginal) {
 }
 namespace { addr g_inner; void plus_one(Call& c) { c.r.eax = 1 + thiscall(g_inner, c.r.ecx, {c.args[0]}); } }
 TEST(Runtime, HooksOnOneFunctionChain) {
-    init_memory(); init_thunks();
+    use_machine_code();
     const addr fn = alloc_code(32);
     const uint8_t body[] = {0x8b, 0x44, 0x24, 4, 0x01, 0xc8, 0xc2, 4, 0};
     std::copy(std::begin(body), std::end(body), ptr<uint8_t>(fn));
@@ -98,7 +98,7 @@ TEST(Runtime, HooksOnOneFunctionChain) {
     EXPECT_EQ(run(c), 67u);
 }
 TEST(Runtime, HeapReusesAndPreserves) {
-    init_memory();
+    use_machine_code();
     std::vector<addr> all;
     for (uint32_t n : {1u, 16u, 17u, 1000u, 1024u, 1025u, 5000u, 70000u, 1048576u, 1048577u, 9000000u}) {
         const addr a = alloc(n); ASSERT_NE(a, 0u); EXPECT_EQ(a % 16, 0u); EXPECT_EQ(alloc_size(a), n);

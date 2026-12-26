@@ -528,9 +528,7 @@ void highlight_all(ServerPage* p, bool on) {
     for (XIIIPage* const part : {p->name.get(), p->level.get(), p->kind.get(), p->ping.get(), p->players.get()}) highlight(part, p->paper.get(), on);
 }
 std::array<XIIIPage*, 4> details(const ServerPage* p) { return {p->level.get(), p->kind.get(), p->ping.get(), p->players.get()}; }
-// strtok of the program, which remembers in memory of its own where it stopped
-constexpr port::Original<char*(char*, const char*)> split{"hooligans", 0x49e250, port::Convention::Cdecl};
-char* next_part(char* text = nullptr) { return split(text, GuestText("~")); }
+char* next_part(char* text = nullptr) { return base::next_part(text, "~"); }
 } // namespace
 void on_populate(ServerPage* p) {
     leave_out_transparent(p);

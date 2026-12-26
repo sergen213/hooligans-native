@@ -20,6 +20,7 @@
 namespace fs = std::filesystem;
 namespace hgn::app {
 namespace {
+uint32_t three_times(uint32_t v) { return v * 3; }
 std::string first_line(const char* file, std::string_view key) {
     std::ifstream in(file);
     for (std::string l; std::getline(in, l);)
@@ -90,17 +91,11 @@ int self_test(const Settings& s, const Paths& paths, const fs::path& json) {
         }
         return {"PASS", ""};
     });
-    check(t, "guest_execution", []() -> std::pair<std::string, std::string> {
+    check(t, "game_memory", []() -> std::pair<std::string, std::string> {
         if (!guest::init_memory()) return {"FAIL", "the low 4 GiB of the address space are not available"};
-        // mov eax,[esp+4]; imul eax,eax,3; ret 4
-        const guest::addr code = guest::alloc_pages(16, true);
-        constexpr uint8_t body[] = {0x8b, 0x44, 0x24, 4, 0x6b, 0xc0, 3, 0xc2, 4, 0};
-        std::copy(std::begin(body), std::end(body), guest::ptr<uint8_t>(code));
-        const uint32_t h = guest::create_thread(code, 14, 0, false, nullptr);
-        const uint32_t hs[] = {h};
-        if (!h || guest::wait_objects(hs, false, 3000) != 0) return {"FAIL", "32-bit code does not run; modify_ldt may be blocked"};
-        const auto r = guest::handles().as<guest::ThreadObject>(h)->exit_code();
-        return {r == 42 ? "PASS" : "FAIL", ""};
+        const uint32_t threads[] = {guest::create_thread(guest::stdcall_thunk<three_times>("self-test"), 14, 0, false, nullptr)};
+        if (!threads[0] || guest::wait_objects(threads, false, 3000) != 0) return {"FAIL", "a thread of the game does not run"};
+        return {guest::handles().as<guest::ThreadObject>(threads[0])->exit_code() == 42 ? "PASS" : "FAIL", ""};
     });
     check(t, "renderer_vulkan", [] { return renderer_check(Backend::Vulkan); });
     check(t, "renderer_opengl", [] { return renderer_check(Backend::OpenGL); });

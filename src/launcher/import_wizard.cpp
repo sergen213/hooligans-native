@@ -116,7 +116,7 @@ QWidget* ImportWizard::build_source() {
         tile("choose_disc", "disc", tr("Original CD-ROM"), tr("Looks for the disc in the drives of this computer."), [this, media] { choose_disc(context_, this, media); }),
         tile("choose_archive", "archive", tr("Archive"), tr("A ZIP, 7z or RAR file with a disc image or the game."), [this, media] { choose_archive(this, media); }),
         tile("choose_installer", "setup", tr("Installer"), tr("setup.exe of the original disc. It is read, not run."), [this, media] { choose_installer(this, media); }),
-        tile("choose_installed", "installation", tr("Installed game"), tr("A folder in which the game was installed earlier."), [this, media] { choose_folder(this, tr("Choose the folder that contains Hooligans.exe"), media); }),
+        tile("choose_installed", "installation", tr("Installed game"), tr("A folder in which the game was installed earlier."), [this, media] { choose_folder(this, tr("Choose the folder with the game's data (hooligans.x13)"), media); }),
         tile("choose_folder", "folder", tr("Extracted files"), tr("A folder with the contents of the disc or of an archive."), [this, media] { choose_folder(this, tr("Choose the folder with the extracted files"), media); }),
         tile("search", "search", tr("Search this computer"), tr("Earlier imports, and copies in Wine, Lutris, Bottles and Heroic."), [this] { search_computer(); }),
         tile("verify_folder", "check", tr("Verify an installation"), tr("Checks every file of a game folder and changes nothing."), [this] { choose_folder(this, tr("Choose the game folder to verify"), [this](const fs::path& p) { verify(p); }); }),
@@ -167,9 +167,9 @@ void ImportWizard::verify(const fs::path& dir) {
     check_source(tr("Reading every file…"), dir);
     run_async(context_, this, [validate = context_.services.installer.validate, dir] { return validate(dir, true); }, [this, dir](const installer::Validation& v) {
         for (auto* w : source_buttons_) w->setEnabled(true);
-        if (v.version.exe_sha256.empty() && !v.checked_files) return source_banner_->show_message(Tone::Bad, tr("There is no installation in this folder"), qs(dir));
+        if (v.version.id == "unknown" && !v.version.supported) return source_banner_->show_message(Tone::Bad, tr("There is no installation in this folder"), qs(dir));
         QStringList lines{edition_label(v.version), qs(dir)};
-        if (!v.version.supported) lines << program_text(v.version.program);
+        if (!v.version.original_texts) lines << own_words_text(v.version.program);
         for (const auto& m : v.missing) lines << resource_name(m.resource) + ": " + missing_text(m);
         const bool good = v.ok && v.complete && v.version.supported;
         if (!v.ok) lines << tr("%n files have a problem", nullptr, int(v.issues.size()));
@@ -289,15 +289,14 @@ void ImportWizard::show_info(const installer::MediaInfo& info) {
     if (info.edition.empty() && info.code == None) facts << tr("The edition is known after unpacking.");
     check_facts_->setText(facts.join('\n'));
     // An archive is only listed at this point; claiming that everything is there would be a guess.
-    check_resources_->show_resources(info.missing, info.program, info.edition.empty() || info.code != None);
+    check_resources_->show_resources(info.missing, info.original_texts || info.edition.empty(), info.edition.empty() || info.code != None);
 
     QStringList notes;
-    for (const auto& n : info.notes) notes << QString::fromStdString(n);
+    if (!info.original_texts && !info.edition.empty() && info.code == None) notes << own_words_text(info.program); // the installer says it in English
+    else for (const auto& n : info.notes) notes << QString::fromStdString(n);
     if (info.code == MissingCompanion) {
         for (const auto& name : info.missing_companions) notes << QString::fromStdString(name);
         check_banner_->show_message(Tone::Bad, error_headline(MissingCompanion), tr("Put these files next to the CUE file, then choose it again:") + "\n" + notes.join('\n'));
-    } else if (info.program == installer::Program::CopyProtected || info.program == installer::Program::Cracked) {
-        check_banner_->show_message(Tone::Warn, tr("This copy cannot be started on its own"), program_text(info.program) + "\n" + tr("Its data can be imported. Add the USA edition with “Add another original” to play."));
     } else if (!info.missing.empty()) check_banner_->show_message(Tone::Warn, tr("This original can be imported, but parts are missing"), notes.join('\n'));
     else check_banner_->show_message(Tone::Good, tr("This original can be imported"), notes.join('\n'));
     in_place_->setVisible(info.kind == installer::MediaKind::GameFolder);
@@ -326,7 +325,7 @@ void ImportWizard::refresh_supplements() {
     for (const auto& s : supplements_) lines << tr("Also from: %1 (%2)").arg(file_name(s.path), media_name(s));
     supplement_text_->setText(lines.join('\n'));
     supplement_text_->setVisible(!lines.isEmpty());
-    add_original_->setVisible(info_.code == installer::Error::None && (!info_.missing.empty() || info_.edition.empty() || info_.program != installer::Program::Runnable));
+    add_original_->setVisible(info_.code == installer::Error::None && (!info_.missing.empty() || info_.edition.empty() || !info_.original_texts));
 }
 
 fs::path ImportWizard::destination() const { return fp(destination_->text().trimmed()); }
@@ -483,23 +482,23 @@ void ImportWizard::show_installation(const installer::Installation& installation
     const auto& v = context_.state.validation;
     const bool ok = context_.ready();
     const bool damaged = context_.state.condition() == Condition::Damaged;
-    const Tone tone = damaged ? Tone::Bad : ok && v.missing.empty() ? Tone::Good : Tone::Warn; // imported without a usable program is no failure
+    const Tone tone = damaged ? Tone::Bad : ok && v.missing.empty() ? Tone::Good : Tone::Warn; // imported without some parts is no failure
     result_icon_->setPixmap(icon(tone == Tone::Good ? "check" : "warning", tone_color(tone)).pixmap(QSize(52, 52), devicePixelRatioF()));
     QStringList lines{edition_label(v.version), qs(installation.game_dir)};
+    if (ok && !v.version.original_texts) lines << own_words_text(v.version.program);
     if (ok) result_title_->setText(!headline.isEmpty() ? headline : v.missing.empty() ? tr("Your game is ready") : tr("Your game is ready, but parts are missing"));
     else if (damaged) {
         result_title_->setText(error_headline(installer::Error::InvalidData));
         if (installation.managed) lines << tr("Open the launcher and choose Repair to restore the files.");
     } else {
         result_title_->setText(tr("The files are here, but the game cannot be started yet"));
-        lines << program_text(v.version.program);
-        if (installation.managed) lines << tr("Next step: choose “Add missing parts” and pick your USA edition.");
+        if (installation.managed) lines << tr("Next step: choose “Add missing parts” and pick another original of yours.");
     }
     result_text_->setText(lines.join('\n'));
-    result_resources_->show_resources(v.missing, v.version.program, true);
+    result_resources_->show_resources(v.missing, v.version.original_texts, true);
     play_->setVisible(ok);
     open_launcher_->show();
-    complete_->setVisible(installation.managed && (!v.missing.empty() || !v.version.supported)); // the program can come from another edition
+    complete_->setVisible(installation.managed && (!v.missing.empty() || !v.version.original_texts)); // the texts can come from another edition
     again_->hide();
     retry_->hide();
     other_->setVisible(!ok);

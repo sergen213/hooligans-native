@@ -63,7 +63,7 @@ QString media_name(const installer::MediaInfo& m) {
 QString resource_name(installer::Resource r) {
     using enum installer::Resource;
     switch (r) {
-    case Program: return T::tr("Game program");
+    case Program: return T::tr("Original program");
     case GameData: return T::tr("Game data");
     case Levels: return T::tr("Campaign levels");
     case MultiplayerLevels: return T::tr("Multiplayer maps");
@@ -72,32 +72,35 @@ QString resource_name(installer::Resource r) {
     case Music: return T::tr("Music");
     case Settings: return T::tr("Original settings file");
     case Manual: return T::tr("Manual");
+    case Texts: return T::tr("Original names and labels");
     }
     return {};
 }
 
 QString missing_text(const installer::MissingResource& m) {
-    if (m.placeholder) return T::tr("Stand-ins or shortened files, as in RIP versions");
     using enum installer::Resource;
+    if (m.placeholder && m.resource == GameData) return T::tr("Changed: this copy has no sound effects and no voices, as in RIP versions");
+    if (m.placeholder) return T::tr("Stand-ins or shortened files, as in RIP versions");
     switch (m.resource) {
-    case Program: case GameData: return T::tr("Missing: the game cannot start without it");
+    case GameData: return T::tr("Missing: the game cannot start without it");
     case Levels: return T::tr("Missing: %n campaign levels cannot be played", nullptr, int(m.files.size()));
     case MultiplayerLevels: return T::tr("Missing: %n multiplayer maps cannot be played", nullptr, int(m.files.size()));
     case Music: case Films: return T::tr("Missing: %n files", nullptr, int(m.files.size()));
-    case Logos: case Settings: case Manual: break;
+    case Texts: return T::tr("Words of hooligans-native are used");
+    case Program: case Logos: case Settings: case Manual: break;
     }
     return T::tr("Missing");
 }
 
-QString program_text(installer::Program p) {
+QString own_words_text(installer::Program p) {
     using enum installer::Program;
+    QString reason;
     switch (p) {
-    case Runnable: return {};
-    case CopyProtected: return T::tr("The program of this edition is locked by the copy protection of its disc, so it cannot be started here. The program of the USA edition can.");
-    case Cracked: return T::tr("The program in this copy was changed by somebody else. It is never used.");
-    case Unknown: break;
+    case CopyProtected: reason = T::tr("The program on this disc is locked by its copy protection, so its texts cannot be read.") + " "; break;
+    case Cracked: reason = T::tr("The program in this copy was changed by somebody else. It is never used.") + " "; break;
+    case Readable: case Unknown: break;
     }
-    return T::tr("The program of this copy is not known, so it cannot be started here.");
+    return reason + T::tr("The game is played without it. Names of teams, a few labels and the credits are those of hooligans-native; your own USA disc can add the original ones.");
 }
 
 QString edition_label(const installer::GameVersion& v) { return v.label.empty() ? T::tr("Unknown edition") : QString::fromStdString(v.label); }

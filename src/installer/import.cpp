@@ -126,9 +126,11 @@ auto entry_of(std::vector<FileEntry>& files, std::string_view path) {
 }
 bool is_settings(std::string_view path) { return ascii_lower(path) == ascii_lower(kSettingsFile); }
 
+// Settings may differ, and older imports have the program files instead of the texts.
 bool same_files(std::vector<FileEntry> a, std::vector<FileEntry> b) {
+    if (has_texts(a) != has_texts(b)) return false;
     const auto normal = [](std::vector<FileEntry>& v) {
-        std::erase_if(v, [](const FileEntry& f) { return is_settings(f.path); });
+        std::erase_if(v, [](const FileEntry& f) { return is_settings(f.path) || is_program_file(f.path) || ascii_lower(f.path) == kTextsFile; });
         for (auto& f : v) f.path = ascii_lower(f.path);
         std::ranges::sort(v, {}, &FileEntry::path);
     };
@@ -201,7 +203,9 @@ void need_game(const MediaInfo& i) {
 }
 // Archives were only listed so far.
 Medium ready(Medium seen, const fs::path& scratch, const Context& context) {
-    return seen.info.kind == MediaKind::Archive ? open_medium(seen.info.path, context, scratch) : std::move(seen);
+    Medium m = seen.info.kind == MediaKind::Archive ? open_medium(seen.info.path, context, scratch) : std::move(seen);
+    look_at_program(m, context);
+    return m;
 }
 SourceRecord record_of(const MediaInfo& i) {
     std::error_code ec;
@@ -215,50 +219,31 @@ void need_supplement(const MediaInfo& i) {
     if (!music && i.edition.empty() && !(i.kind == MediaKind::Archive && i.inside != MediaKind::GameFolder)) throw Failure(Error::Incompatible, "This edition is not known, so its files cannot be combined with another one.");
 }
 
-struct Need { bool program = false; std::set<std::string> paths; bool any() const { return program || !paths.empty(); } };
-Need need_of(std::string_view edition, std::vector<FileEntry> files) {
-    Need out;
-    const auto digest = [&](std::string_view name) { const auto it = entry_of(files, name); return it == files.end() ? std::string() : it->digest; };
-    const Edition* e = edition_by(&Edition::exe, digest(kExeName));
-    out.program = !e || e->program != Program::Runnable || digest("XIIIGame.dll") != e->game_dll || digest("Logix.dll") != e->logix_dll || digest("XIIIConnection.dll") != e->connection_dll;
+// Lower-case paths. The texts of the program are for every edition.
+std::set<std::string> need_of(std::string_view edition, const std::vector<FileEntry>& files) {
+    std::set<std::string> out;
+    if (!has_texts(files)) out.emplace(kTextsFile);
     for (const auto& m : lacking(edition, files))
-        for (const auto& f : m.files) out.paths.insert(ascii_lower(f));
-    return out;
-}
-
-std::vector<Item> choose_items(const Medium& medium, const Need& need) {
-    // The program files belong together, and to the data archives and logos of their edition.
-    const bool program = need.program && medium.info.program == Program::Runnable;
-    std::vector<Item> out;
-    for (auto& i : items_of(medium)) {
-        const bool set = i.resource == Resource::Program || i.resource == Resource::GameData || i.resource == Resource::Logos;
-        if (i.resource == Resource::Settings || is_stand_in(i.path, i.size)) continue;
-        if (i.resource == Resource::Program ? program : (set && program) || need.paths.contains(ascii_lower(i.path))) out.push_back(std::move(i));
-    }
+        for (const auto& f : m.files) out.insert(ascii_lower(f));
     return out;
 }
 
 // Only files that are known to belong to an original may be mixed into another edition.
 void drop_foreign(std::vector<FileEntry>& files, std::vector<std::string>& notes) {
     std::erase_if(files, [&](const FileEntry& f) {
-        bool good = compare_with_known(f.path, f.size, f.digest) == Match::Same;
+        bool good = resource_of(f.path) == Resource::Texts || compare_with_known(f.path, f.size, f.digest) == Match::Same;
         if (!good && resource_of(f.path) == Resource::Music)
             good = std::ranges::any_of(catalogue().files, [&](const KnownFile& k) { return k.path == f.path && (k.size > f.size ? k.size - f.size : f.size - k.size) <= kMusicTolerance; });
         if (!good) notes.push_back(std::format("Not used: {} (not the file of a known original)", f.path));
         return !good;
     });
-    if (std::ranges::any_of(files, [](const FileEntry& f) { return resource_of(f.path) == Resource::Program; })) {
-        const bool whole = std::ranges::count_if(files, [](const FileEntry& f) { return resource_of(f.path) == Resource::Program; }) >= 4;
-        if (!whole) std::erase_if(files, [](const FileEntry& f) { return resource_of(f.path) == Resource::Program; });
-    }
 }
 
 // The files another original adds to `files`, written and checked below `to`.
 std::vector<FileEntry> gather(const Medium& medium, std::string_view edition, const std::vector<FileEntry>& files, const fs::path& to, std::vector<std::string>& notes, const Context& context) {
-    Need need = need_of(edition, files);
-    // With the program the installation becomes that edition, which can have files the old one never had.
-    if (need.program && medium.info.program == Program::Runnable) need.paths.merge(need_of(medium.info.edition, files).paths);
-    const auto items = choose_items(medium, need);
+    const auto need = need_of(edition, files);
+    auto items = items_of(medium);
+    std::erase_if(items, [&](const Item& i) { return !need.contains(ascii_lower(i.path)) || is_stand_in(i.path, i.size); });
     if (items.empty()) throw Failure(Error::Incompatible, std::format("\"{}\" has none of the missing files.", medium.info.path.filename().string()));
     auto added = write_items(medium, items, to, notes, context);
     drop_foreign(added, notes);
@@ -271,9 +256,10 @@ std::string summary(std::string_view what, const Installation& i, const std::vec
     std::string out = std::format("{} \"{}\".", what, i.game_dir.string());
     if (i.missing.empty()) out += " All parts of the game are there.";
     else out += std::format(" The game is NOT complete. Missing or incomplete: {}.", describe_missing(i.missing));
-    if (i.version.program == Program::CopyProtected) out += " The program of this edition is copy-protected and cannot be run; add the program from a USA disc to play.";
-    else if (i.version.program == Program::Cracked) out += " The modified program of this version was not taken over; add the program from a USA disc to play.";
-    else if (!i.version.supported) out += " The program of this edition is not supported and cannot be run.";
+    if (!i.version.supported) out += " The game cannot be started without them.";
+    if (std::ranges::any_of(i.missing, [](const MissingResource& m) { return m.resource == Resource::GameData && m.placeholder; }))
+        out += " The game data was changed; in RIP versions all sound effects and voices are removed. An original disc has them.";
+    if (!i.version.original_texts) out += " Names of teams, a few labels and the credits are those of hooligans-native; a USA disc can add the original ones.";
     for (const auto& n : notes) out += "\n" + n;
     return out;
 }
@@ -304,6 +290,7 @@ void carry_over(const fs::path& old, const fs::path& content, std::vector<FileEn
         context.check();
         const std::string path = rel.string();
         if (path == kManifestName) continue;
+        if (is_program_file(path)) { context.line(std::format("not carried over, not needed: {}", path)); continue; }
         const auto fresh = entry_of(files, path);
         const bool settings = is_settings(path);
         if (fresh != files.end() && !settings) continue;
@@ -342,7 +329,10 @@ void put_in_place(const fs::path& content, const fs::path& target, bool replace,
 
 GameVersion version_of(const fs::path& content, const MediaInfo& medium) {
     GameVersion v = identify(content);
-    if (v.exe_sha256.empty() && !medium.edition.empty()) { v.id = medium.edition; v.label = medium.label; v.program = medium.program; }
+    v.id = medium.edition.empty() ? "unknown" : medium.edition;
+    v.label = medium.label;
+    v.program = medium.program;
+    v.exe_sha256 = medium.exe_sha256;
     v.source = to_string(medium.kind);
     return v;
 }
@@ -359,10 +349,9 @@ Result import_into(const Paths& paths, Medium seen, std::vector<Medium> suppleme
     for (size_t n = 0; n < supplements.size(); ++n) {
         const Medium extra = ready(std::move(supplements[n]), staging.scratch(std::format("supplement{}", n)), context);
         need_supplement(extra.info);
-        const GameVersion v = version_of(staging.content(), medium.info);
-        if (!need_of(v.id, files).any()) break;
+        if (need_of(medium.info.edition, files).empty()) break;
         const fs::path at = staging.scratch(std::format("added{}", n));
-        for (auto& f : gather(extra, v.id, files, at, notes, context)) {
+        for (auto& f : gather(extra, medium.info.edition, files, at, notes, context)) {
             auto it = entry_of(files, f.path);
             if (it == files.end()) it = files.insert(files.end(), f);
             const fs::path to = staging.content() / it->path;
@@ -376,7 +365,7 @@ Result import_into(const Paths& paths, Medium seen, std::vector<Medium> suppleme
 
     context.report(Stage::Commit, 0);
     const GameVersion version = version_of(staging.content(), medium.info);
-    std::string id = version.id == "unknown" ? "unknown-" + version.exe_sha256.substr(0, 12) : version.id;
+    std::string id = version.id == "unknown" && !version.exe_sha256.empty() ? "unknown-" + version.exe_sha256.substr(0, 12) : version.id;
     std::error_code ec;
     fs::path target = target_or_none;
     if (!target.empty()) {
@@ -480,7 +469,7 @@ Result supplement_impl(const Paths& paths, const Installation& installation, con
     if (!manifest) throw Failure(Error::InvalidData, "The import record of this installation is unreadable. Repair the installation first.");
     remove_stale_staging(paths);
     const std::string edition = manifest->version.id;
-    if (!need_of(edition, manifest->files).any()) return {Error::None, "Nothing is missing.", current};
+    if (need_of(edition, manifest->files).empty()) return {Error::None, "Nothing is missing.", current};
 
     Medium seen = look_at(path, context);
     need_supplement(seen.info);
@@ -497,10 +486,6 @@ Result supplement_impl(const Paths& paths, const Installation& installation, con
         if (it == manifest->files.end()) manifest->files.push_back(f);
         else { it->size = f.size; it->digest = f.digest; }
     }
-    if (std::ranges::any_of(added, [](const FileEntry& f) { return ascii_lower(f.path) == ascii_lower(kExeName); })) {
-        manifest->version = identify(staging.content());
-        manifest->version.source = to_string(medium.info.kind);
-    }
     std::ranges::sort(manifest->files, {}, &FileEntry::path);
     manifest->sources.push_back(record_of(medium.info));
     context.check();
@@ -511,6 +496,25 @@ Result supplement_impl(const Paths& paths, const Installation& installation, con
     auto result = describe(paths, dir);
     std::string text = summary(std::format("{} {} added to", added.size(), added.size() == 1 ? "file was" : "files were"), result, notes);
     return {Error::None, std::move(text), std::move(result)};
+}
+
+// For an installation from before the texts had a file of their own. Its program files stay.
+bool add_texts(const fs::path& dir, Manifest& manifest, const Context& context) {
+    if (entry_of(manifest.files, kTextsFile) != manifest.files.end()) return false;
+    const auto path = resolve_nocase(dir, kExeName);
+    if (!path) return false;
+    const Source source = open_file(*path);
+    if (source->size() > kMaxProgram) return false;
+    const auto exe = read_all(*source, kMaxProgram);
+    if (!is_readable(sha256_text({reinterpret_cast<const char*>(exe.data()), exe.size()}))) return false;
+    const auto words = image::words_of_program(image::kHooligans, exe);
+    if (!words) return false;
+    const std::string text = image::to_file(*words);
+    manifest.files.push_back({std::string(kTextsFile), text.size(), sha256_text(text)});
+    std::ranges::sort(manifest.files, {}, &FileEntry::path);
+    if (!write_file_atomic(dir / kTextsFile, text) || !write_file_atomic(dir / kManifestName, to_json(manifest))) throw Failure(Error::Io, std::format("\"{}\" is not writable.", dir.string()));
+    context.line(std::format("wrote {}", kTextsFile));
+    return true;
 }
 
 Result repair_impl(const Paths& paths, const Installation& installation, const fs::path& path, const Context& context) {
@@ -525,6 +529,7 @@ Result repair_impl(const Paths& paths, const Installation& installation, const f
         check_space(dir.parent_path(), medium.info.required_bytes, context);
         return import_into(paths, std::move(medium), {}, dir.parent_path(), dir, context);
     }
+    const std::string added = add_texts(dir, *manifest, context) ? std::format(" The texts of the old program are now in {}.", kTextsFile) : "";
     const Validation found = detail::validate(dir, true, context.progress, context.cancel);
     context.check();
     std::map<std::string, FileEntry> bad;
@@ -532,7 +537,7 @@ Result repair_impl(const Paths& paths, const Installation& installation, const f
         context.line(std::format("bad: {} ({})", i.file, i.detail));
         if (const auto it = entry_of(manifest->files, i.file); it != manifest->files.end()) bad.emplace(ascii_lower(i.file), *it);
     }
-    if (bad.empty()) return {Error::None, "All files are intact.", current};
+    if (bad.empty()) return {Error::None, "All files are intact." + added, describe(paths, dir)};
 
     Medium seen = look_at(path, context);
     if (seen.info.code != Error::None && seen.info.audio_tracks == 0) throw Failure(seen.info.code, seen.info.error);
@@ -563,7 +568,7 @@ Result repair_impl(const Paths& paths, const Installation& installation, const f
         if (bad.size() > 5) names += std::format(" and {} more", bad.size() - 5);
         return {Error::InvalidData, std::format("{} file(s) restored, but this medium does not have the original of: {}. Use the medium the game was imported from.", fresh.size(), names), describe(paths, dir)};
     }
-    return {Error::None, std::format("{} file(s) restored.", fresh.size()), describe(paths, dir)};
+    return {Error::None, std::format("{} file(s) restored.{}", fresh.size(), added), describe(paths, dir)};
 }
 
 template <class F> Result guarded(const Paths& paths, std::string_view what, const ProgressFn& progress, const std::atomic<bool>& cancel, F&& body) {

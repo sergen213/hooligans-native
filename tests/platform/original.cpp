@@ -1,9 +1,9 @@
 #include "original.h"
 #include "platform/program.h"
 #include "platform/sound.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <cstdlib>
 #include <fstream>
 #include <unistd.h>
@@ -45,7 +45,7 @@ void Original::SetUpTestSuite() {
     setenv("SDL_AUDIODRIVER", "none of them", 1);  // no device: the tests take the sound out of the mixers themselves
     fs::create_directories(saves() / "save");
     write_settings("[DirectDraw]\r\nScreenWidth=800\r\nScreenHeight=600\r\nBitsPerPixel=16\r\n[Source]\r\nMovie=Program\r\nName=Hooligans\r\n[Extensions]\r\nMovie=m13\r\n");
-    ASSERT_TRUE(guest::init_memory());
+    guest::use_machine_code();
     guest::install_signal_handlers();
     win32::Options options;
     options.game_dir = dir;

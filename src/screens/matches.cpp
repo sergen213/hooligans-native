@@ -241,7 +241,7 @@ void announce_match(HGMenuLevel* m) {
     session::rename(GuestText(std::format("{}~{}~{}~{}", level, text ? text : "(null)", int32_t(m->kind_of_game), char('0' + players))));
 }
 void add_computer_player(HGMenuLevel* m) {
-    constexpr StoredText kName{0x5302cc, "BEREND BOTJE"};
+    const char* const kName = guest::ptr<const char>(kProgram.at(0x5302cc));
     const int32_t number = session::take_place(2);
     if (!number) return;
     show_player(m, number, kName);

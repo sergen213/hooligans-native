@@ -10,6 +10,8 @@ using port::addr;
 int compare_text(const char* a, const char* b);
 char* make_lower(char* text);
 char* make_upper(char* text);
+// The next part of the text, without the characters in `between`; it is cut there. nullptr goes on in the last text, and after its end there is none.
+char* next_part(char* text, const char* between);
 
 // Names of files.
 bool has_extension(const char* name);

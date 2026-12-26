@@ -1,5 +1,5 @@
 // Blits against a slow model that works on whole pixels and a snapshot of the source.
-#include "win32/pixels.h"
+#include "compare/win32/pixels.h"
 #include <gtest/gtest.h>
 #include <random>
 #include <vector>

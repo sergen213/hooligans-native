@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <mutex>
 #include <vector>
-#include "win32/host.h"
+#include "platform/host.h"
 
 namespace hgn::app {
 // Latest complete guest picture, RGB565 or XRGB8888. The guest thread stores, the main thread takes; neither waits for
@@ -15,7 +15,7 @@ struct Picture { std::vector<uint8_t> pixels; int width = 0, height = 0, bpp = 1
 class FrameStore {
 public:
     // Returns false when the pixels equal the previous picture, so unchanged frames are not counted as content.
-    bool store(const win32::Frame&);
+    bool store(const platform::Frame&);
     // Swaps the newest picture into out if it is newer than out.sequence.
     bool take(Picture& out);
     uint64_t stored() const { return stored_; }   // presents by the game

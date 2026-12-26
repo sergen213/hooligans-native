@@ -97,7 +97,7 @@ A graphic is a rectangle of 16-bit pixels (5-6-5), an alpha a table with one byt
 ## How it works now
 
 `provide_exports` (`src/platform/exports.cpp`) offers the 179 functions under their old names and addresses, and the file is not loaded any
-more. Only `HGN_PORT=original` still takes it, together with the emulated Windows functions in `src/win32`. `tests/platform` starts the
+more. Only `HGN_PORT=original` still takes it, together with the emulated Windows functions in `src/compare/win32`. `tests/platform` starts the
 user's own file beside our functions and compares both.
 
 | Files in `src/platform` | Work |

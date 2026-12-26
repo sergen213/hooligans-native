@@ -2,44 +2,19 @@
 #include "logic/map.h"
 #include "logic/orders.h"
 #include "play/game.h"
+#include "play/info.h"
+#include "play/parts.h"
 #include "play/running.h"
-#include "ui/buttons.h"
 #include "ui/edit_box.h"
-#include "ui/fonts.h"
-#include <cstdio>
-#include <cstring>
 
 namespace hgn::play::panels {
 namespace {
-constexpr int32_t kStepsPerPulse = 24;
-constexpr Color kPurple{255, 0, 255};
-template <class T, class Construct> T* make(Construct construct) {
-    auto* const object = guest::ptr<T>(allocate(sizeof(T)));
-    return object ? construct(object) : nullptr;
-}
-template <class T> T* make_sprite(addr table) {
-    return make<T>([table](T* s) {
-        sprite::construct(s);
-        if (table) use_table(s, table);
-        return s;
-    });
-}
-template <class T = XIIIPage> T* make_page() { return make<T>([](T* p) { construct_page(kProgram, p); return p; }); }
-void set_key(XIIIGraphicNode* g) { call(g, XIIIGraphicNode::kSetDefaultSourceKey); }
+using namespace parts;
 Sequence* add_picture(XIIISprite* s, const char* file) {
     Sequence* const q = sprite::add_sequence(s, kStepsPerPulse, -1);
     set_key(sequence::add_file(q, file, 1)->graphic());
     return q;
 }
-void clear(XIIIPage* p) { call(p, XIIIPage::kClearPaper); }
-template <class... A> void print(XIIIPage* p, const char* format, A... arguments) {
-    struct Text { char text[260]; };
-    const port::Temporary<Text> text;
-    std::snprintf(text->text, sizeof(Text), format, arguments...);
-    p->print(text->text);
-}
-void set_x(XIIIPage* p, int32_t x) { call(p, XIIIPage::kSetX, x); }
-void set_y(XIIIPage* p, int32_t y) { call(p, XIIIPage::kSetY, y); }
 template <class T> T& menu_member(uint32_t at) { return guest::ref<T>(guest::to_guest(menu()) + at); }
 int32_t level_number() { return menu_member<int32_t>(0x10c); }
 const char* player_name() { return menu_member<Ptr<const char>>(0x159).get(); }
@@ -131,7 +106,6 @@ bool on_leave_back(PanelBack*, Input*) {
     running::leave_panel(running::mission());
     return false;
 }
-namespace {
 void add_back(Panel* p, addr file, int32_t left) {
     auto* const s = make_sprite<PanelBack>(tables::kPanelBack);
     if (s) {
@@ -142,7 +116,6 @@ void add_back(Panel* p, addr file, int32_t left) {
     s->set_location(left, 0);
     static_cast<const Sequence*>(static_cast<XIIINode*>(s->first.get()))->first_frame()->graphic()->end_alpha();
 }
-} // namespace
 
 // ---- mini map --------------------------------------------------------------------------------------------------------
 namespace {
@@ -444,8 +417,8 @@ void on_populate_chat(ChatBox* b) {
     const port::Temporary<Color> grey, white, black;
     *grey = {123, 121, 123};
     b->line->create(0, 87, 129, 1, &*grey, nullptr, true);
-    constexpr uint32_t kSetTransparency = 124;    // of the engine; returns what it was
-    const auto before = call<uint32_t>(engine(), kSetTransparency, 0);
+    constexpr uint32_t kSetBevelWidth = 124;      // of the engine, for new controls; returns what it was
+    const auto before = call<uint32_t>(engine(), kSetBevelWidth, 0);
     ChatEdit* const e = make<ChatEdit>([b](ChatEdit* o) {
         edit_box::construct(o);
         use_table(o, tables::kChatEdit);
@@ -458,7 +431,7 @@ void on_populate_chat(ChatBox* b) {
     *black = {0, 0, 0};
     edit_box::set_up(e, 0, 90, 130, 8, 0, &*white, &*black, b->own_font.get(), true);
     call(e, EditBox::kSetSpaces, true);
-    call(engine(), kSetTransparency, before);
+    call(engine(), kSetBevelWidth, before);
 }
 void on_populate_chat_edit(ChatEdit* e) {
     e->cursor_line = e->top + 3;
@@ -507,9 +480,8 @@ void add_chat(ChatBox* b, const char* message, bool is_own, bool clears) {
     int32_t count = 0, words = 0;                 // complete lines; words in the present one
     char* line = lines;
     char* const end = lines + kLines * kRoom;
-    constexpr port::Original<char*(char*, const char*)> next_word{"hooligans", 0x49e250, port::Convention::Cdecl};
     const char* const separators = program_text(0x52a828);
-    for (const char* word = next_word(text, separators); word; word = next_word(nullptr, separators), ++words) {
+    for (const char* word = base::next_part(text, separators); word; word = base::next_part(nullptr, separators), ++words) {
         std::strcpy(before, line);
         std::strcat(line, word);
         std::strcat(line, " ");
@@ -804,11 +776,7 @@ void on_populate_wait_window(WaitWindow* w) {
     add_picture_page(w->paused, 0x52b828);
     add_picture_page(w->question, 0x52b81c);
     const auto add_button = [&](Ptr<XIIIButton>& place, addr table, int32_t x, addr file) {
-        XIIIButton* const b = make<XIIIButton>([table](XIIIButton* o) {
-            button::construct(o);
-            use_table(o, table);
-            return o;
-        });
+        XIIIButton* const b = make_button(table);
         place.value = guest::to_guest(b);
         w->append(b);
         button::set_up(b, left + x, top + 25, false, program_text(file), nullptr, nullptr, nullptr, nullptr, nullptr);

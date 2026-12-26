@@ -37,7 +37,7 @@ std::vector<std::string> strings(const json& j, const char* key) {
 }
 fs::path registry_file(const Paths& p) { return p.data / "installations.json"; }
 
-constexpr std::string_view kPrograms[] = {"unknown", "runnable", "copy-protected", "modified"};
+constexpr std::string_view kPrograms[] = {"unknown", "runnable" /* now Readable */, "copy-protected", "modified"};
 } // namespace
 
 std::string to_json(const Manifest& m) {
@@ -64,7 +64,7 @@ std::optional<Manifest> load_manifest(const fs::path& game_dir) {
     m.id = text(j, "id");
     m.imported_at = text(j, "imported_at");
     m.tool_version = text(j, "tool_version");
-    m.version = {text(version, "id"), text(version, "label"), text(version, "source"), text(version, "exe_sha256"), false, Program::Unknown};
+    m.version = {text(version, "id"), text(version, "label"), text(version, "source"), text(version, "exe_sha256"), false, Program::Unknown, false};
     for (size_t i = 0; i < std::size(kPrograms); ++i)
         if (text(version, "program") == kPrograms[i]) m.version.program = Program(i);
     for (const auto& s : member(j, "sources")) m.sources.push_back({text(s, "kind"), text(s, "path"), text(s, "edition"), number(s, "size")});

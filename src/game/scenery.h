@@ -3,5 +3,5 @@
 #include "core/config.h"
 
 namespace hgn::game {
-bool install_scenery(const Settings&);
+void install_scenery(const Settings&);
 } // namespace hgn::game

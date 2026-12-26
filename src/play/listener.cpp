@@ -1,5 +1,6 @@
 // HGEventListener: what happens in the simulation is shown on the screen.
 #include "play/listener.h"
+#include "play/info.h"
 #include "base/debug.h"
 #include "play/game.h"
 #include "play/loading.h"
@@ -19,7 +20,7 @@ logic::GroundMap* ground(const Thing* t) { return t->info->ground.get(); }
 Thing* find(int32_t number) { return mission::find_thing(the_mission(), number); }
 void say(Thing* t, sounds::What what) { sounds::say(sounds::speech(), t, what); }
 void refresh_when_shown(const Thing* container) {
-    if (!panels::shown_thing() || panels::shown_thing() == container) panels::refresh_info(panels::info());
+    if (!info_panel::panel()->chosen || info_panel::panel()->chosen.get() == container) info_panel::refresh(info_panel::panel());
 }
 void mark_pub(const Thing* t) { shop_fronts::add(shop_fronts::all(), t->info->x, t->info->y, t->info->owner, t->info->direction); }
 } // namespace
@@ -60,7 +61,7 @@ void on_action(XIIINode*, int32_t number, const logic::MoveStep* step) {
     if (color >= 0) panels::remove_from_minimap(panels::minimap(), i->x, i->y, i->direction, ground(t));
     thing::act(t, i->x, i->y, i->direction, move);
     if (color >= 0 && (i->health < 0.0f || i->health > 0.0f)) panels::add_to_minimap(panels::minimap(), to.x, to.y, direction, ground(t), uint32_t(color));
-    if (panels::shown_thing() == t) panels::refresh_info(panels::info());
+    if (info_panel::panel()->chosen.get() == t) info_panel::refresh(info_panel::panel());
     constexpr int32_t kFall = 15, kTakeDope = 17, kBurn = 2;
     if (t->is_unit()) {
         if (move->number == kFall && !(i->health > 0.0f)) say(t, sounds::kDies);
@@ -93,7 +94,7 @@ void on_exit(XIIINode*, int32_t number, int32_t container) {
     t->show(true);
     refresh_when_shown(from);
     if (panels::tutorial()) panels::tutorial_entered(panels::tutorial(), t, from, false);
-    if (t->selection) panels::refresh_info(panels::info());
+    if (t->selection) info_panel::refresh(info_panel::panel());
 }
 void on_speech(XIIINode*, int32_t, int32_t number, int32_t what, int32_t value) {
     constexpr int32_t kPlan = 3, kAlarm = 8, kText = 20, kObjective = 21;
@@ -130,9 +131,9 @@ void on_selection(XIIINode*, int32_t player, int32_t number, bool on) {
         destroy_object(n);
         t->selection.value = 0;
     }
-    if (!panels::info()) return;
-    if ((!t->container || panels::shown_thing() != t->container.get()) && (!t->is_out_of_play() || on)) panels::show_info(panels::info(), nullptr, false);
-    panels::refresh_info(panels::info());
+    if (!info_panel::panel()) return;
+    if ((!t->container || info_panel::panel()->chosen.get() != t->container.get()) && (!t->is_out_of_play() || on)) info_panel::show(info_panel::panel(), nullptr, false);
+    info_panel::refresh(info_panel::panel());
 }
 void on_blood(XIIINode*, int32_t x, int32_t y, float part, int16_t sort) { gore::add(the_mission(), x, y, sort, part); }
 void on_effect(XIIINode*, int32_t x, int32_t y, uint32_t strength, int32_t kind) { mission::add_effect(the_mission(), x, y, strength, kind); }
@@ -141,7 +142,7 @@ void on_value(XIIINode*, int32_t player, int32_t which, int32_t value) {
     switch (which) {
     case 1:
         call(the_mission(), MissionLevel::kSetMoney, value);
-        if (panels::shown_thing() && panels::shown_thing()->building_kind()) panels::refresh_info(panels::info());
+        if (info_panel::panel()->chosen && info_panel::panel()->chosen->building_kind()) info_panel::refresh(info_panel::panel());
         break;
     case 2: panels::show_points(panels::extension(), value); break;
     case 18: panels::show_value(panels::extension(), value); break;

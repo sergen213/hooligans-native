@@ -10,7 +10,7 @@ struct Pointer {
     std::vector<uint32_t> rgba;                       // R in the lowest byte, straight alpha; empty = hidden
     int width = 0, height = 0, hot_x = 0, hot_y = 0;
 };
-bool install_cursor(const Settings&);
+void install_cursor(const Settings&);
 // Main thread: true when the pointer changed since `serial`, which is updated. Always false when not installed.
 bool take_pointer(uint64_t& serial, Pointer&);
 // Copies of whole pixels for the current picture scale.

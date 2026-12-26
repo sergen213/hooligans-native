@@ -1,6 +1,6 @@
 // Structured exceptions as the guest sees them. The guest code in seh_guest.S is written for these tests.
 #include "runtime/guest.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include <chrono>
 #include <gtest/gtest.h>
@@ -19,7 +19,7 @@ enum : uint32_t { Catch = 1, Pass, Continue, Repair };
 
 addr at(const uint8_t* label) {
     static addr code = [] {
-        init_memory(); init_thunks(); install_signal_handlers(); init_seh();
+        use_machine_code(); install_signal_handlers(); init_seh();
         const size_t size = size_t(guest_end - guest_begin);
         const addr a = alloc_code(size);
         std::memcpy(ptr(a), guest_begin, size);

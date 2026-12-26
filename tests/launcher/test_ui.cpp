@@ -110,13 +110,13 @@ TEST_F(Ui, DamagedInstallationOpensTheInstallationPage) {
     EXPECT_FALSE(window->game().running());
 }
 
-TEST_F(Ui, MissingExecutableOfAnImportSuggestsRepair) {
+TEST_F(Ui, MissingArchiveOfAnImportSuggestsRepair) {
     const auto dir = world.install();
-    world.installer.no_exe = {dir};
+    world.installer.no_data = {dir};
     open(); // not configured: found as an earlier import, and still no wizard
     EXPECT_FALSE(window->wizard());
     EXPECT_EQ(window->page(), InstallationPage);
-    EXPECT_TRUE(banners().contains("Hooligans.exe: missing")) << banners().toStdString();
+    EXPECT_TRUE(banners().contains("hooligans.x13: missing")) << banners().toStdString();
     EXPECT_TRUE(banners().contains("Repair"));
     EXPECT_FALSE(banners().contains("not supported"));
     EXPECT_TRUE(find("repair")->isEnabled());
@@ -126,16 +126,21 @@ TEST_F(Ui, MissingExecutableOfAnImportSuggestsRepair) {
     ASSERT_TRUE(on_step(ImportWizard::Finished));
     EXPECT_EQ(find<QLabel>("result_title")->text(), error_headline(Error::InvalidData));
 }
-TEST_F(Ui, ProtectedEditionIsExplainedAndNotStarted) {
+TEST_F(Ui, ProtectedEditionIsPlayedWithWordsOfOurs) {
     const auto dir = world.install();
     world.installer.locked = {dir};
     edit_config([&](Settings& s) { s.game_dir = dir; });
     open();
-    EXPECT_EQ(window->page(), InstallationPage);
+    EXPECT_EQ(window->page(), PlayPage);
+    EXPECT_EQ(find<QPushButton>("play")->text(), "Play");
+    EXPECT_TRUE(window->context().ready());
+    window->open_page(InstallationPage);
+    EXPECT_TRUE(find("complete")->isVisible()); // the texts can come from another edition
+    click("verify");
+    ASSERT_TRUE(idle());
+    EXPECT_TRUE(banners().contains("in order")) << banners().toStdString();
     EXPECT_TRUE(banners().contains("copy protection")) << banners().toStdString();
-    EXPECT_TRUE(find("complete")->isEnabled()); // another edition can supply the program
-    window->play();
-    EXPECT_FALSE(window->game().running());
+    EXPECT_TRUE(banners().contains("those of hooligans-native")) << banners().toStdString();
 }
 TEST_F(Ui, MissingOptionalPartsAreShownAndDoNotStopTheGame) {
     const auto dir = world.install();
@@ -259,13 +264,22 @@ TEST_F(Ui, IncompleteImportSaysSoAndCanBeCompleted) {
     EXPECT_EQ(find<QLabel>("result_title")->text(), "Your game is ready");
     EXPECT_FALSE(find("complete")->isVisible());
 }
-TEST_F(Ui, CopyWithoutUsableProgramIsNotReady) {
+TEST_F(Ui, ModifiedCopyCanBeImported) {
     world.installer.info.program = installer::Program::Cracked;
-    world.installer.import_lacks = {{installer::Resource::Program, {"Hooligans.exe"}, true, false}};
+    world.installer.info.original_texts = false;
     open();
     window->wizard()->open_media("/tmp/rip.zip");
     ASSERT_TRUE(on_step(ImportWizard::Check));
+    EXPECT_TRUE(find<QPushButton>("import")->isEnabled());
+    EXPECT_TRUE(find("add_original")->isVisible());
+    EXPECT_TRUE(banners().contains("can be imported")) << banners().toStdString();
     EXPECT_TRUE(banners().contains("changed by somebody else")) << banners().toStdString();
+}
+TEST_F(Ui, CopyWithoutTheMainDataIsNotReady) {
+    world.installer.import_lacks = {{installer::Resource::GameData, {"resource.x13"}, true, false}};
+    open();
+    window->wizard()->open_media("/tmp/rip.zip");
+    ASSERT_TRUE(on_step(ImportWizard::Check));
     window->wizard()->add_supplement("/tmp/music.cue");
     ASSERT_TRUE(idle());
     click("import");

@@ -1,13 +1,8 @@
 #pragma once
-// Bridge for the rewrite: connects C++ functions to the places of the original functions they replace.
+// Connects our C++ functions to the numbers by which the objects of the game know them.
 //
-// It exists only while original code is left. A module of the rewrite lists its functions in a table of Binding; install() makes
-// the running game call them. In check mode both versions run from the same state and everything they changed is compared.
-//
-//   HGN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
-//   HGN_PORT_ONLY=name,name          only these functions, and all library functions
-//   HGN_PORT_SAMPLES=64              comparisons for each doubling of the calls of a function; 4 is quick, 64 is for results that count
-//   HGN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
+// Tables of virtual functions, handlers of messages and saved classes name a function by its address in the program of 2002. Each part of
+// the game lists its functions with these addresses in a table of Binding. install() puts them there.
 #include "runtime/guest.h"
 #include <new>
 #include <span>
@@ -17,11 +12,11 @@ using guest::addr;
 template <class T> using Ptr = guest::Ptr<T>;
 
 enum class Convention : uint8_t { Cdecl, Stdcall, Thiscall };
-// What the caller of the original can see of the result. The upper part of eax is garbage after a function that returns bool.
+// What the caller can see of the result.
 enum class Result : uint8_t { None, Byte, Word, Dword, Qword, Float };
 struct Binding {
     const char* module;                            // nullptr: `at` is an address of this process
-    addr at;                                       // at the module's preferred base, as a disassembler shows it
+    addr at;                                       // in the original file, as a disassembler shows it
     const char* name;
     guest::Handler run;
     Convention convention;
@@ -36,7 +31,8 @@ template <class R> constexpr Result result_of() {
     else if constexpr (std::is_floating_point_v<R>) return Result::Float;
     else return sizeof(R) == 1 ? Result::Byte : sizeof(R) == 2 ? Result::Word : sizeof(R) == 8 && !std::is_pointer_v<R> ? Result::Qword : Result::Dword;
 }
-void return_float(double);                         // leaves the value where a 32-bit caller expects it
+void return_float(double);                         // leaves the value where invoke() finds it
+uint32_t stack_bytes(const Binding&);
 template <auto Fn, Convention C> struct Glue;
 template <class R, class... A, R (*Fn)(A...), Convention C> struct Glue<Fn, C> {
     static constexpr uint32_t words = (0 + ... + guest::detail::slots<A>);
@@ -68,7 +64,7 @@ template <auto Fn, Convention C = Convention::Cdecl> constexpr Binding bind_libr
     return b;
 }
 
-// ---- calls of functions that are still original code ----------------------------------------------------
+// ---- calls by address -----------------------------------------------------------------------------------
 struct Answer { uint32_t eax = 0, edx = 0; double st0 = 0; };
 Answer invoke(addr function, uint32_t ecx, std::span<const uint32_t> args, bool is_float);
 addr place(const char* module, addr at);           // where the function is in this process
@@ -102,8 +98,8 @@ template <class R, class... A> struct Original<R(A...)> {
         return detail::answer<R>(invoke(function, self ? words[0] : 0, {words + self, p}, std::is_floating_point_v<R>));
     }
 };
-// An object on the guest's stack, for original functions that take the address of a local variable of their caller. Zeroed.
-addr push_stack(uint32_t bytes);                   // returns the new end of the stack
+// A local variable whose address fits into 32 bits, for functions that take or keep it. Zeroed.
+addr push_stack(uint32_t bytes);
 void pop_stack(uint32_t bytes);
 template <class T> class Temporary {
     static_assert(alignof(T) <= 4);
@@ -125,12 +121,11 @@ template <class R, class... A> R virtual_call(void* object, uint32_t slot, A... 
 }
 
 // ---- installing ---------------------------------------------------------------------------------------
-enum class Mode : uint8_t { Native, Check, Original };
-Mode mode_from_environment();
-void install(std::span<const Binding>, Mode);      // after the modules are mapped, before the game starts; may be called for each table
-// Instead of a module that is not loaded any more: the other modules import these functions by name, and Original finds them by the old
-// address. "library" are those that change something outside the memory of the game: a comparison ends there. Before the other modules are loaded.
+void install(std::span<const Binding>);           // after the modules have their places, before the game starts; may be called for each table
+// Functions that other modules use by name, or Original by the old address, of a module that has no place of its own. "library" are those
+// that change something outside the memory of the game. Before the other modules are built.
 void provide(std::span<const Binding>);
-struct Total { uint32_t functions = 0, library = 0, compared = 0, different = 0, never_compared = 0, never_called = 0, undeclared = 0; }; // functions: without library
-Total report();                                    // logs the summary of check mode and writes HGN_PORT_REPORT
+bool is_provided(const char* module);
+bool is_provided_name(const char*);               // of a function that is not "library"
+void set_machine_float(void (*give)(double), double (*take)()); // for src/compare
 } // namespace hgn::port

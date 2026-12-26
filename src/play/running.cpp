@@ -2,9 +2,12 @@
 #include "base/random.h"
 #include "play/effects.h"
 #include "match/session.h"
+#include "play/cheats.h"
 #include "play/game.h"
+#include "play/info.h"
 #include "play/loading.h"
 #include "play/panels.h"
+#include "play/parts.h"
 #include "play/popup.h"
 #include "play/shop_fronts.h"
 #include "play/sounds.h"
@@ -26,6 +29,7 @@ void destruct_view_port(ViewPort* p) {
 }
 
 namespace running {
+using namespace parts;
 namespace {
 constexpr auto kC = port::Convention::Cdecl;
 constexpr auto kThis = port::Convention::Thiscall;
@@ -61,17 +65,7 @@ constexpr Setting<bool> shadows{"hooligans", 0x429880, kThis}, gore_shown{"hooli
 constexpr Setting<double> effects_volume{"hooligans", 0x4298a0, kThis};
 constexpr Setting<int32_t> usual_scroll_speed{"hooligans", 0x4298c0, kThis}, usual_game_speed{"hooligans", 0x4298d0, kThis};
 constexpr port::Original<void(XIIILevel*, bool)> leave_match{"hooligans", 0x42c270, kThis};
-// ---- cheats, music
-#pragma pack(push, 1)
-struct Cheats : XIIIPage {                        // HGCheat
-    char typed[260];
-    bool allowed;
-    uint32_t unused;
-};
-#pragma pack(pop)
-static_assert(sizeof(Cheats) == 0x25f);
-constexpr port::Original<void(Cheats*, uint32_t)> tell_cheats{"hooligans", 0x419d40, kThis};
-Cheats* cheats() { return variable<Cheats>(0x5451f8).get(); }
+// ---- music
 constexpr port::Original<bool(uint32_t, uint32_t)> play_cd_audio{"xiiigame", 0x10018bb0, kC};
 constexpr port::Original<bool()> stop_cd_audio{"xiiigame", 0x10018ec0, kC}, pause_cd_audio{"xiiigame", 0x10018f00, kC};
 constexpr port::Original<uint32_t()> playing_cd_audio{"xiiigame", 0x10018f60, kC};
@@ -81,21 +75,10 @@ constexpr port::Original<bool(const char*, const char*, char*)> append_to_path{"
 int32_t player() { return files()->player; }
 int32_t level_number() { return guest::ref<int32_t>(guest::to_guest(menu()) + 0x10c); }
 void give(OrderPackage* p) { game::give_order(p); }
-void select_nothing_in_panel() { panels::show_info(panels::info(), nullptr, false); }
+void select_nothing_in_panel() { info_panel::show(info_panel::panel(), nullptr, false); }
 void show_in_panel(Thing* t) {
-    panels::show_info(panels::info(), t, false);
-    panels::refresh_info(panels::info());
-}
-template <class T, class Construct> T* make(Construct construct, uint32_t size = sizeof(T)) {
-    auto* const object = guest::ptr<T>(allocate(size));
-    return object ? construct(object) : nullptr;
-}
-template <class T> T* make_sprite(addr table) {
-    return make<T>([table](T* s) {
-        sprite::construct(s);
-        use_table(s, table);
-        return s;
-    });
+    info_panel::show(info_panel::panel(), t, false);
+    info_panel::refresh(info_panel::panel());
 }
 XIIIList* make_list() { return make<XIIIList>([](XIIIList* l) { return construct_xiii_list(kProgram, l); }); }
 void play_next_track(RunningMission* m) {
@@ -172,8 +155,7 @@ void on_populate(RunningMission* m) {
         return p;
     }));
     auto* const map_panel = add(0x5451d0, m, make<MiniMapPanel>([](MiniMapPanel* p) { return panels::construct_minimap_panel(p, nullptr); }));
-    constexpr uint32_t kInfoPanel = 0x116;
-    add(0x5451d8, m, make<XIIICell>([&](XIIICell* p) { return panels::construct_info(p, map_panel); }, kInfoPanel));
+    add(0x5451d8, m, make<InfoPanel>([&](InfoPanel* p) { return info_panel::construct(p, map_panel); }));
     auto* const extension = add(0x5451d4, m, make<ExtensionPanel>([&](ExtensionPanel* p) { return panels::construct_extension(p, nullptr, m->digits.get()); }));
     extension->close();
     shop_fronts::clear(shop_fronts::all());
@@ -571,7 +553,7 @@ void select_leader(RunningMission* m, int32_t place, uint32_t flags) { // of the
     select_nothing_in_panel();
 }
 void switch_panels(RunningMission* m) {
-    Panel *const map = panels::minimap_panel(), *const info = static_cast<Panel*>(panels::info());
+    Panel *const map = panels::minimap_panel(), *const info = info_panel::panel();
     ExtensionPanel* const extension = panels::extension();
     const bool is_extension_open = extension->is_open && !extension->opened_itself;
     if (map->is_open || info->is_open || is_extension_open) {
@@ -603,7 +585,7 @@ bool on_key(RunningMission* m, uint32_t key, uint32_t flags, bool down) {
         return is_arrow;
     }
     const bool alone = game::the()->alone;
-    if (flags & click::kShift && alone) tell_cheats(cheats(), key);
+    if (flags & click::kShift && alone) cheats::type(cheats::page(), int32_t(key));
     if (!tell_key(panels::tutorial(), key, flags)) return true;
     if (is_arrow) {
         call(m, MissionLevel::kStartScroll, direction_of(key));

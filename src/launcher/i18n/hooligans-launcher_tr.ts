@@ -281,10 +281,6 @@
         <translation>Diğer kopyalar</translation>
     </message>
     <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Hooligans.exe dosyasını içeren klasörü seç</translation>
-    </message>
-    <message>
         <source>No other copy of the game was found.</source>
         <translation>Oyunun başka bir kopyası bulunamadı.</translation>
     </message>
@@ -327,6 +323,14 @@ The earlier folder is no longer there: %2</source>
         <translation>Başlatıcı artık bu kopyayı kullanıyor</translation>
     </message>
     <message>
+        <source>Game data is missing</source>
+        <translation>Oyun verileri eksik</translation>
+    </message>
+    <message>
+        <source>Add it from another original with “Add missing parts”.</source>
+        <translation>Onları “Eksik parçaları ekle” ile başka bir orijinalden ekle.</translation>
+    </message>
+    <message>
         <source>All files are in order</source>
         <translation>Tüm dosyalar sağlam</translation>
     </message>
@@ -367,6 +371,10 @@ The earlier folder is no longer there: %2</source>
         <translation>Wine, Lutris, Bottles ve Heroic içindeki kopyaları arar.</translation>
     </message>
     <message>
+        <source>Choose the folder with the game&apos;s data (hooligans.x13)</source>
+        <translation>Oyun verilerinin bulunduğu klasörü seç (hooligans.x13)</translation>
+    </message>
+    <message>
         <source>cannot be started</source>
         <translation>başlatılamaz</translation>
     </message>
@@ -381,18 +389,6 @@ The earlier folder is no longer there: %2</source>
     <message>
         <source>Imported from: %1</source>
         <translation>İçe aktarıldığı yer: %1</translation>
-    </message>
-    <message>
-        <source>The game program is missing</source>
-        <translation>Oyun programı eksik</translation>
-    </message>
-    <message>
-        <source>This edition cannot be started</source>
-        <translation>Bu sürüm başlatılamaz</translation>
-    </message>
-    <message>
-        <source>Import the USA edition, or add its program to this copy with “Add missing parts”.</source>
-        <translation>ABD sürümünü içe aktar veya programını “Eksik parçaları ekle” ile bu kopyaya ekle.</translation>
     </message>
     <message>
         <source>The game can be played, but it is not complete</source>
@@ -648,14 +644,6 @@ The earlier folder is no longer there: %2</source>
         <translation>Bazı oyun dosyaları eksik veya bozuk.</translation>
     </message>
     <message>
-        <source>The game program is missing.</source>
-        <translation>Oyun programı eksik.</translation>
-    </message>
-    <message>
-        <source>The program of this edition cannot be started.</source>
-        <translation>Bu sürümün programı başlatılamaz.</translation>
-    </message>
-    <message>
         <source>Import the game</source>
         <translation>Oyunu içe aktar</translation>
     </message>
@@ -689,10 +677,6 @@ The earlier folder is no longer there: %2</source>
     <message>
         <source>Session</source>
         <translation>Oturum</translation>
-    </message>
-    <message>
-        <source>There, but it cannot be started here</source>
-        <translation>Var ama burada başlatılamaz</translation>
     </message>
     <message>
         <source>Complete</source>
@@ -1375,8 +1359,16 @@ The earlier folder is no longer there: %2</source>
         <translation>%1, içinde: %2</translation>
     </message>
     <message>
-        <source>Game program</source>
-        <translation>Oyun programı</translation>
+        <source>Original program</source>
+        <translation>Orijinal program</translation>
+    </message>
+    <message>
+        <source>The program on this disc is locked by its copy protection, so its texts cannot be read.</source>
+        <translation>Bu diskteki program kopya korumasıyla kilitli, bu yüzden metinleri okunamıyor.</translation>
+    </message>
+    <message>
+        <source>The game is played without it. Names of teams, a few labels and the credits are those of hooligans-native; your own USA disc can add the original ones.</source>
+        <translation>Oyun onsuz oynanır. Takım adları, birkaç etiket ve yapımcı yazıları hooligans-native’e aittir; kendi ABD diskin orijinallerini ekleyebilir.</translation>
     </message>
     <message>
         <source>Game data</source>
@@ -1411,6 +1403,14 @@ The earlier folder is no longer there: %2</source>
         <translation>Kılavuz</translation>
     </message>
     <message>
+        <source>Original names and labels</source>
+        <translation>Orijinal adlar ve etiketler</translation>
+    </message>
+    <message>
+        <source>Changed: this copy has no sound effects and no voices, as in RIP versions</source>
+        <translation>Değiştirilmiş: RIP sürümlerinde olduğu gibi bu kopyada ses efektleri ve konuşmalar yok</translation>
+    </message>
+    <message>
         <source>Stand-ins or shortened files, as in RIP versions</source>
         <translation>Yer tutucu veya kısaltılmış dosyalar, RIP sürümlerindeki gibi</translation>
     </message>
@@ -1437,20 +1437,16 @@ The earlier folder is no longer there: %2</source>
         </translation>
     </message>
     <message>
+        <source>Words of hooligans-native are used</source>
+        <translation>hooligans-native’in sözcükleri kullanılıyor</translation>
+    </message>
+    <message>
         <source>Missing</source>
         <translation>Eksik</translation>
     </message>
     <message>
-        <source>The program of this edition is locked by the copy protection of its disc, so it cannot be started here. The program of the USA edition can.</source>
-        <translation>Bu sürümün programı, diskinin kopya korumasıyla kilitli olduğundan burada başlatılamaz. ABD sürümünün programı başlatılabilir.</translation>
-    </message>
-    <message>
         <source>The program in this copy was changed by somebody else. It is never used.</source>
         <translation>Bu kopyadaki program başkası tarafından değiştirilmiş. Hiçbir zaman kullanılmaz.</translation>
-    </message>
-    <message>
-        <source>The program of this copy is not known, so it cannot be started here.</source>
-        <translation>Bu kopyanın programı bilinmediği için burada başlatılamaz.</translation>
     </message>
     <message>
         <source>Unknown edition</source>
@@ -1531,10 +1527,6 @@ Bulunduğu sürücüyü bağlayıp yeniden başlat veya oyunu aşağıdan içe a
     <message>
         <source>Open the launcher without the game</source>
         <translation>Başlatıcıyı oyun olmadan aç</translation>
-    </message>
-    <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Hooligans.exe dosyasını içeren klasörü seç</translation>
     </message>
     <message>
         <source>Installer</source>
@@ -1627,6 +1619,10 @@ Bulunduğu sürücüyü bağlayıp yeniden başlat veya oyunu aşağıdan içe a
     <message>
         <source>A folder in which the game was installed earlier.</source>
         <translation>Oyunun daha önce kurulduğu bir klasör.</translation>
+    </message>
+    <message>
+        <source>Choose the folder with the game&apos;s data (hooligans.x13)</source>
+        <translation>Oyun verilerinin bulunduğu klasörü seç (hooligans.x13)</translation>
     </message>
     <message>
         <source>Extracted files</source>
@@ -1751,12 +1747,8 @@ Bulunduğu sürücüyü bağlayıp yeniden başlat veya oyunu aşağıdan içe a
         <translation>Bu dosyaları CUE dosyasının yanına koy ve onu yeniden seç:</translation>
     </message>
     <message>
-        <source>This copy cannot be started on its own</source>
-        <translation>Bu kopya tek başına başlatılamaz</translation>
-    </message>
-    <message>
-        <source>Its data can be imported. Add the USA edition with “Add another original” to play.</source>
-        <translation>Verileri içe aktarılabilir. Oynamak için “Başka bir orijinal kopya ekle” ile ABD sürümünü ekle.</translation>
+        <source>Next step: choose “Add missing parts” and pick another original of yours.</source>
+        <translation>Sonraki adım: “Eksik parçaları ekle”yi, ardından başka bir orijinalini seç.</translation>
     </message>
     <message>
         <source>This original can be imported, but parts are missing</source>
@@ -1797,10 +1789,6 @@ Bulunduğu sürücüyü bağlayıp yeniden başlat veya oyunu aşağıdan içe a
     <message>
         <source>The files are here, but the game cannot be started yet</source>
         <translation>Dosyalar burada ama oyun henüz başlatılamıyor</translation>
-    </message>
-    <message>
-        <source>Next step: choose “Add missing parts” and pick your USA edition.</source>
-        <translation>Sonraki adım: “Eksik parçaları ekle”yi, ardından ABD sürümünü seç.</translation>
     </message>
     <message>
         <source>File: %1 (%2)</source>

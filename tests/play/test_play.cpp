@@ -1,3 +1,4 @@
+#include "compare/check.h"
 // What the player sees of a mission: the user's own program (HGN_GAME_DIR) and our functions run in the same made-up missions, and the
 // bridge compares everything that they change. Here is what recorded missions do not reach.
 #include "base/bindings.h"
@@ -24,14 +25,14 @@
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include "ui/bindings.h"
 #include "ui/body.h"
 #include "ui/effects.h"
 #include "ui/media.h"
 #include "ui/selector.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -418,7 +419,7 @@ protected:
     static void SetUpTestSuite() {
         const char* const dir = std::getenv("HGN_GAME_DIR");
         if (!dir || !*dir) return;
-        ASSERT_TRUE(guest::init_memory());
+        guest::use_machine_code();
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;

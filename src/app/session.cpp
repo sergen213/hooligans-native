@@ -1,32 +1,32 @@
 #include "app/session.h"
-#include "core/log.h"
 #include "base/bindings.h"
+#include "base/library.h"
+#include "base/schema.h"
 #include "base/text.h"
 #include "game/camera.h"
 #include "game/cursor.h"
 #include "game/game.h"
-#include "game/crash_guards.h"
 #include "game/saves.h"
 #include "game/scenery.h"
 #include "game/state.h"
-#include "game/viewport.h"
+#include "image/image.h"
 #include "logic/bindings.h"
 #include "match/bindings.h"
 #include "net/bindings.h"
 #include "opponents/bindings.h"
-#include "port/leftover.h"
-#include "port/port.h"
+#include "platform/drive.h"
+#include "platform/events.h"
+#include "platform/program.h"
+#include "platform/screen.h"
+#include "platform/settings.h"
+#include "platform/sound.h"
+#include "play/bindings.h"
 #include "runtime/guest.h"
 #include "screens/bindings.h"
 #include "triggers/bindings.h"
-#include "play/bindings.h"
 #include "ui/bindings.h"
-#include "platform/drive.h"
-#include "platform/program.h"
-#include "platform/screen.h"
-#include "platform/sound.h"
-#include "win32/sound.h"
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 namespace fs = std::filesystem;
@@ -40,62 +40,81 @@ void skip_start() {
         const game::GameState s = game::read_state();
         if (s.known && int(s.page) >= int(game::Page::Main)) return;
         if (s.known && s.page != game::Page::None) {
-            win32::post_key(27, 1, false, true, false);
+            platform::post_key(27, 1, false, true, false);
             std::this_thread::sleep_for(50ms);
-            win32::post_key(27, 1, false, false, false);
+            platform::post_key(27, 1, false, false, false);
         }
         std::this_thread::sleep_for(50ms);
     }
 }
+uint32_t start_simulation(uint32_t, uint32_t, uint32_t) { // module, reason, reserved
+    base::register_all(base::kLogic);
+    triggers::open_editor_lists();
+    return 1;
+}
+// What the C library, the constructors of the global objects and WinMain of the original do.
+uint32_t start_program(uint32_t) {
+    base::register_all(base::kProgram);
+    for (const guest::addr set_up : {0x423f60u, 0x424010u, 0x450eb0u, 0x47c800u}) guest::call(set_up); // colours of the players, what the platform is told
+    platform::inform(guest::ptr<platform::Information>(0x535830));
+    const guest::addr title = guest::ref<guest::addr>(0x52a014), settings_file = guest::ref<guest::addr>(0x52a018);
+    auto* const program = guest::ptr<platform::Program>(guest::alloc(sizeof(platform::Program))); // the platform keeps it
+    program->window_class.value = program->title.value = title;
+    program->settings.value = settings_file;
+    if (platform::initialize(program, 0x409980, 0x409a20) == platform::Result::Success) platform::run(); // creates and destroys the engine
+    guest::request_exit(0);
+    return 0;
+}
 } // namespace
 
-bool start_game(const SessionOptions& o, win32::Host& host, std::string& error) {
+std::vector<std::span<const port::Binding>> all_functions() {
+    return {base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings(), play::message_bindings()};
+}
+bool prepare(const SessionOptions& o, platform::Host& host, std::string& error) {
     if (!guest::init_memory()) { error = "The memory below 4 GiB that the game needs is not available."; return false; }
     std::error_code ec;
     fs::create_directories(o.save_dir / "save", ec);
     if (ec) { error = "cannot create " + o.save_dir.string() + ": " + ec.message(); return false; }
-
-    win32::Options w;
-    w.game_dir = o.settings.game_dir;
-    w.overlay_dir = o.save_dir;
-    w.screen_width = o.screen_width; w.screen_height = o.screen_height;
-    w.master_volume = o.settings.master_volume; w.music_volume = o.settings.music_volume; w.effects_volume = o.settings.effects_volume;
-    w.audio_device = o.settings.audio_device;
+    platform::connect({.game_dir = o.settings.game_dir, .overlay_dir = o.save_dir, .screen_width = o.screen_width, .screen_height = o.screen_height,
+                       .master_volume = o.settings.master_volume, .music_volume = o.settings.music_volume, .effects_volume = o.settings.effects_volume,
+                       .audio_device = o.settings.audio_device}, host);
     platform::set_commit_check(&game::check_commit);
-    win32::install(w, host);
     platform::remove_partial_saves();
     game::write_configuration(o.settings.game_dir, o.save_dir, o.settings, o.screen_width, o.screen_height);
-
-    const auto load = [&](const char* name, bool dll) -> std::optional<guest::Module> {
-        const auto file = resolve_nocase(o.settings.game_dir, name);
-        if (!file) { error = std::string(name) + " was not found in " + o.settings.game_dir.string(); return std::nullopt; }
-        return guest::load_module(*file, dll, error);
-    };
-    // The layer to the operating system and network games are completely rewritten. Only the program without any of our functions still
-    // takes the files. XIIIGame.dll keeps its preferred address, the others are relocated.
-    const bool original = port::mode_from_environment() == port::Mode::Original;
-    if (original && !(load("XIIIGame.dll", true) && load("XIIIConnection.dll", true))) return false;
-    if (!original) {
-        platform::set_mixer(&win32::sound_mixer());
-        platform::set_show([&host](const platform::Shown& s) { host.present({reinterpret_cast<const uint8_t*>(s.pixels), s.width, s.height, s.width * 2, 16}); });
-        platform::provide_exports();
-        net::provide_exports(&platform::post_task);
-    }
-    if (!load("Logix.dll", true)) return false;
-    const auto game = load("Hooligans.exe", false);
-    if (!game) return false;
-    game::read_state(); // recognises the program by its code, so before anything is changed there
-    game::install_timing(o.settings);
-    game::install_viewport(o.settings);
-    game::install_camera(o.settings);
-    game::install_cursor(o.settings);
-    game::install_scenery(o.settings);
-    game::install_crash_guards();
-    if (!original) base::reserve_texts();
-    for (const auto table : {base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings()}) port::install(table, port::mode_from_environment());
-    port::watch_leftovers();
-    if (!guest::start_main(*game, 0x100000, error)) return false;
-    if (o.settings.skip_intro) std::thread(skip_start).detach();
     return true;
+}
+void provide_platform(const Settings& s) {
+    platform::set_mixer(&platform::sound_output());
+    platform::set_show([](const platform::Shown& p) { platform::host().present({reinterpret_cast<const uint8_t*>(p.pixels), p.width, p.height, p.width * 2, 16}); });
+    platform::set_pace(&game::pace);
+    platform::provide_exports();
+    net::provide_exports(&platform::post_task);
+    game::install_camera(s);
+    game::install_cursor(s);
+    game::install_scenery(s);
+}
+bool begin(const Settings& s, const guest::Module& program, std::string& error) {
+    if (!guest::start_main(program, 0x100000, error)) return false;
+    if (s.skip_intro) std::thread(skip_start).detach();
+    return true;
+}
+
+bool start_game(const SessionOptions& o, platform::Host& host, std::string& error) {
+#ifdef HGN_COMPARE
+    if (original_wanted()) return start_with_original(o, host, error);
+#else // else a comparison would compare the game with itself
+    if (const char* const mode = std::getenv("HGN_PORT"); mode && *mode && std::string_view(mode) != "native") {
+        error = "HGN_PORT=" + std::string(mode) + " needs a developer build (cmake -DHGN_COMPARE=ON).";
+        return false;
+    }
+#endif
+    if (!prepare(o, host, error)) return false;
+    provide_platform(o.settings);
+    if (!image::build(image::kLogix, guest::stdcall_thunk<start_simulation>("start of the simulation"), error)
+        || !image::build(image::kHooligans, guest::stdcall_thunk<start_program>("start of the program"), error)) return false;
+    image::read_player_texts(image::kHooligans, o.settings.game_dir);
+    base::reserve_texts();
+    for (const auto table : all_functions()) port::install(table);
+    return begin(o.settings, *guest::find_module("hooligans"), error);
 }
 } // namespace hgn::app

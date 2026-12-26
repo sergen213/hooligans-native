@@ -24,31 +24,17 @@ template <class T> bool peek(addr at, T& to, size_t bytes = sizeof(T)) {
 template <class T = int> T get(addr at) { T v{}; return peek(at, v) ? v : T{}; }
 addr object(addr variable) { return get<addr>(variable); }
 
-struct Probe { addr at; std::array<uint8_t, 6> code; };
-bool matches(const guest::Module& m, const Probe& p) {
-    std::array<uint8_t, 6> found{};
-    return peek(p.at - m.preferred + m.base, found) && found == p.code;
-}
-// Instructions that use the variables above; the DLL is relocated, so its probes avoid absolute operands.
-bool verified(const guest::Module& exe, const guest::Module& logic) {
-    return matches(exe, {0x402647, {0x8b, 0x0d, 0xb4, 0x5f, 0x54, 0x00}}) && matches(exe, {0x402670, {0x8b, 0x0d, 0xf0, 0x50, 0x54, 0x00}})
-        && matches(exe, {0x402142, {0x8b, 0x0d, 0xa8, 0x60, 0x54, 0x00}}) && matches(exe, {0x403736, {0x8b, 0x0d, 0x10, 0x52, 0x54, 0x00}})
-        && matches(exe, {0x42c863, {0x8b, 0x86, 0xee, 0x00, 0x00, 0x00}}) && matches(logic, {0x1005d9b5, {0x8b, 0x40, 0x19, 0xc3, 0x90, 0x90}})
-        && matches(logic, {0x1005d995, {0x8b, 0x80, 0x99, 0x00, 0x00, 0x00}});
-}
 } // namespace
 
 GameState read_state() {
     GameState s;
     static const guest::Module *exe = nullptr, *logic = nullptr;
-    static int state = 0; // 0 not decided, 1 verified, -1 other files
-    if (!state) {
+    if (!logic) {
         exe = guest::find_module("hooligans");
-        logic = guest::find_module("logix");
-        if (!exe || !logic) return s;
-        state = verified(*exe, *logic) ? 1 : -1;
+        logic = exe ? guest::find_module("logix") : nullptr;
+        if (!logic) return s;
     }
-    const addr menu = state > 0 ? object(kMenu) : 0, game = state > 0 ? object(kGame) : 0;
+    const addr menu = object(kMenu), game = object(kGame);
     if (!menu || !game) return s;
     s.known = true;
     s.page = Page(get(menu + 0xee));
@@ -91,7 +77,7 @@ const char* page_name(Page p) {
 }
 
 std::vector<std::string> describe(const GameState& s) {
-    if (!s.known) return {"game state: unknown files or not started"};
+    if (!s.known) return {"game state: not started"};
     std::vector<std::string> out{std::format("page {} | mission {} of {} open | tick {} ({} ms)", page_name(s.page), s.mission + 1, s.unlocked + 1, s.ticks, s.picture_ms)};
     if (!s.in_mission) return out;
     out.push_back(std::format("{}{} | frame {} | {} things | random {} | simulation {} ms{}", s.level.empty() ? "match" : s.level, s.hosting ? " (host)" : s.joined ? " (guest)" : "", s.frame, s.things, s.random, s.compute_ms, s.waiting ? " | WAITING FOR ORDERS" : s.running ? "" : " | paused"));

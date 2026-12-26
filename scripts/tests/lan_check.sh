@@ -4,7 +4,9 @@
 #   scripts/tests/lan_check.sh PROGRAM GAME_DIR WORK_DIR [PAIRS] [SCRIPTS]
 #
 # PAIRS are HOST/GUEST with native, original or check (default: native/native native/original original/native); SCRIPTS are match, leave
-# and removal (default: all). Without a window, a graphics card or sound; nothing reaches the real network. The pictures and logs are in
+# and removal (default: all). HGN_NATIVE_GAME_DIR is the game folder for our side, for example an imported one without the
+# files of the program. HGN_COMPARE_PROGRAM is a developer build (cmake -DHGN_COMPARE=ON) for the side of the original; without it PROGRAM has to be one.
+# Without a window, a graphics card or sound; nothing reaches the real network. The pictures and logs are in
 # WORK_DIR/SCRIPT-HOST-GUEST. Exit status: 0 both programs always reached the end, the random state was equal, no function differed.
 set -u
 program=$(realpath "$1") game=$(realpath "$2") work=$(realpath -m "$3") pairs=${4:-native/native native/original original/native} scripts=${5:-match leave removal}
@@ -16,6 +18,7 @@ side() { # NAME MODE SCRIPT_FILE FOLDER
     [ ! -f "$work/Profiles" ] || cp "$work/Profiles" "$4/data/hooligans-native/saves/"
     printf '[gameplay]\nskip_intro=true\n' > "$4/config/hooligans-native/config.ini"
     export XDG_CONFIG_HOME=$4/config XDG_DATA_HOME=$4/data XDG_CACHE_HOME=$4/cache XDG_STATE_HOME=$4/state HGN_PORT=$2 HGN_PORT_REPORT=$4/report
+    if [ "$2" = native ]; then game=${HGN_NATIVE_GAME_DIR:-$game}; else program=${HGN_COMPARE_PROGRAM:-$program}; fi
     timeout "${HGN_TIMEOUT:-600}" "$program" --skip-launcher --headless --resolution 800x600 --game-dir "$game" --script "$3" --output "$4" > "$4/log" 2>&1
     echo $? > "$4/status"
 }
@@ -24,7 +27,7 @@ export -f side
 # A player for everybody, made on the page that the game shows without one.
 mkdir -p "$work"
 printf 'wait_page 11 120\nwait 2500\nclick 512 438\nwait_page 5 60\nwait 1000\nquit\n' > "$work/player.txt"
-(side player original "$work/player.txt" "$work/player")
+(side player native "$work/player.txt" "$work/player")
 if [ "$(cat "$work/player/status")" != 0 ] || ! cp "$work/player/data/hooligans-native/saves/Profiles" "$work/Profiles"; then echo "FAIL: no player could be made, see $work/player/log"; exit 1; fi
 failed=0
 for script in $scripts; do

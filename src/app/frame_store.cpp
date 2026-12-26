@@ -2,7 +2,7 @@
 #include <cstring>
 
 namespace hgn::app {
-bool FrameStore::store(const win32::Frame& f) {
+bool FrameStore::store(const platform::Frame& f) {
     ++stored_;
     std::lock_guard l(mutex_);
     const size_t row = size_t(f.width) * size_t(f.bpp / 8);

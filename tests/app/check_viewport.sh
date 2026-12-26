@@ -6,7 +6,7 @@
 set -u
 [ $# -ge 3 ] || { sed -n 3p "$0"; exit 2; }
 program=$(realpath "$1"); game=$(realpath "$2"); out=$(realpath -m "$3"); shift 3
-[ -f "$game/Hooligans.exe" ] || { echo "SKIPPED: no game in $game"; exit 77; }
+[ -d "$game/level" ] || { echo "SKIPPED: no game in $game"; exit 77; }
 [ $# -gt 0 ] || set -- 1280x720:720 1280x800:800 1920x1080:720 2560x1080:720 3440x1440:720 5120x1440:590
 failed=0
 for size in "$@"; do

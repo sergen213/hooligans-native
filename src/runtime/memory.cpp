@@ -66,7 +66,7 @@ addr take_pages(uint32_t bytes, addr wanted) {
         return wanted;
     }
     for (auto it = g_free_pages.begin(); it != g_free_pages.end(); ++it) {
-        const addr first = it->first, end = first + it->second, start = std::max(first, kDllEnd);
+        const addr first = it->first, end = first + it->second, start = std::max(first, kModulesEnd);
         if (end < start || end - start < bytes) continue;
         g_free_pages.erase(it);
         if (start > first) g_free_pages[first] = start - first;
@@ -99,11 +99,16 @@ bool init_memory() {
     };
     // Placeholder for the fixed-base executable: graphics drivers also like low addresses and must not take it first.
     if (!map(kImageBase, kCodeBase - kImageBase, PROT_NONE)) return false;
-    if (!map(kCodeBase, kCodeSize, PROT_READ | PROT_WRITE | PROT_EXEC)) return false;
+    if (!map(kCodeBase, kCodeSize, PROT_READ | PROT_WRITE)) return false;
     if (!map(kArenaBase, kArenaEnd - kArenaBase, PROT_READ | PROT_WRITE)) return false;
     g_free_pages[kArenaBase] = kArenaEnd - kArenaBase;
     g_ready = true;
     return true;
+}
+
+addr reserve_program(addr at, uint32_t bytes) {
+    if (at < kImageBase || at + bytes > kCodeBase) return 0;
+    return mmap(ptr(at), bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == ptr(at) ? at : 0; // replaces the placeholder
 }
 
 addr alloc_code(size_t bytes) {

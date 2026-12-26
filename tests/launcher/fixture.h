@@ -43,11 +43,11 @@ struct FakeInstaller {
     std::vector<installer::MissingResource> import_lacks;
     std::atomic<bool> hold = false;         // import waits here until released or cancelled
     std::atomic<bool> saw_cancel = false, import_running = false;
-    std::vector<fs::path> damaged, locked, no_exe; // locked: the program of the copy-protected edition
+    std::vector<fs::path> damaged, locked, no_data; // locked: the copy-protected edition; no_data: without a main archive
     std::map<fs::path, std::vector<installer::MissingResource>> lacks;
     installer::ImportRequest request;
 
-    static installer::GameVersion version() { return {"usa", "Hooligans: Storm Over Europe (USA)", "disc", std::string(64, 'a'), true, installer::Program::Runnable}; }
+    static installer::GameVersion version() { return {"usa", "Hooligans: Storm Over Europe (USA)", "disc", std::string(64, 'a'), true, installer::Program::Readable, true}; }
     static installer::Installation at(const fs::path& dir, bool managed = true) {
         fs::create_directories(dir);
         return {.id = dir.filename(), .game_dir = dir, .version = version(), .managed = managed, .imported_at = "2026-12-23T15:20:00Z", .media = {}, .missing = {}};
@@ -60,7 +60,8 @@ struct FakeInstaller {
         i.label = "Hooligans: Storm Over Europe (USA)";
         i.region = "North America";
         i.language = "English";
-        i.program = installer::Program::Runnable;
+        i.program = installer::Program::Readable;
+        i.original_texts = true;
         i.audio_tracks = 9;
         i.media_bytes = 640'000'000;
         i.required_bytes = 1'000'000;
@@ -109,14 +110,14 @@ struct FakeInstaller {
             installer::Validation v;
             v.version = version();
             v.checked_files = 61;
-            if (std::ranges::contains(locked, dir)) v.version = {"eu", "Hooligans: Storm Over Europe (EU)", "disc", std::string(64, 'b'), false, installer::Program::CopyProtected};
+            if (std::ranges::contains(locked, dir)) v.version = {"eu", "Hooligans: Storm Over Europe (EU)", "disc", std::string(64, 'b'), true, installer::Program::CopyProtected, false};
             if (std::ranges::contains(damaged, dir)) v.issues = {{"resource.x13", installer::ValidationIssue::Kind::Damaged, {}}, {"levels/level3.x13", installer::ValidationIssue::Kind::Missing, {}}};
-            if (std::ranges::contains(no_exe, dir)) {
-                v.version = {"unknown", {}, "disc", {}, false, installer::Program::Unknown};
-                v.issues = {{"Hooligans.exe", installer::ValidationIssue::Kind::Missing, {}}};
+            if (std::ranges::contains(no_data, dir)) {
+                v.version = {"unknown", {}, "disc", {}, false, installer::Program::Unknown, false};
+                v.issues = {{"hooligans.x13", installer::ValidationIssue::Kind::Missing, {}}};
             }
             if (const auto l = lacks.find(dir); l != lacks.end()) v.missing = l->second;
-            if (std::ranges::contains(v.missing, installer::Resource::Program, &installer::MissingResource::resource)) v.version = {"unknown", {}, "archive", {}, false, installer::Program::Cracked};
+            if (std::ranges::any_of(v.missing, [](const auto& m) { return m.resource == installer::Resource::GameData && !m.placeholder; })) v.version.supported = false;
             v.ok = v.issues.empty();
             v.complete = v.ok && v.missing.empty();
             return v;

@@ -2,9 +2,9 @@
 // partner, and everything that can be seen of them must be equal. Then they play with each other.
 #include "net/bindings.h"
 #include "peer.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -112,7 +112,7 @@ protected:
     static void SetUpTestSuite() {
         const char* dir = std::getenv("HGN_GAME_DIR");
         if (!g_private_network || !dir || !*dir) return;
-        ASSERT_TRUE(guest::init_memory());
+        guest::use_machine_code();
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;

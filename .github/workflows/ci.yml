@@ -30,7 +30,7 @@ jobs:
       - run: pacman -Syu --noconfirm --needed git clang
       - uses: actions/checkout@v7
       - run: scripts/install-deps.sh --yes
-      - run: scripts/build.sh ${{ matrix.options }} -- -DHGN_WERROR=ON
+      - run: scripts/build.sh ${{ matrix.options }} -- -DHGN_WERROR=ON -DHGN_COMPARE=ON
 
   sanitizers:
     name: Address and undefined behaviour sanitizers

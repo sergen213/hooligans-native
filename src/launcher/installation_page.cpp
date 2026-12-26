@@ -80,7 +80,7 @@ public:
         connect(open_, &QPushButton::clicked, this, [this] { if (context_.state.installation) open_folder(context_.state.installation->game_dir); });
         connect(cancel_, &QPushButton::clicked, this, [this] { if (progress_) { progress_->cancel = true; cancel_->setEnabled(false); } });
         connect(import_, &QPushButton::clicked, this, [this] { emit context_.wizard_requested({}); });
-        connect(folder_, &QPushButton::clicked, this, [this] { choose_folder(this, tr("Choose the folder that contains Hooligans.exe"), [this](const std::filesystem::path& dir) { use(dir); }); });
+        connect(folder_, &QPushButton::clicked, this, [this] { choose_folder(this, tr("Choose the folder with the game's data (hooligans.x13)"), [this](const std::filesystem::path& dir) { use(dir); }); });
         connect(search_, &QPushButton::clicked, this, [this] {
             run_async(context_, this, context_.services.installer.detect_external, [this](std::vector<installer::Installation> found) {
                 detected_ = std::move(found);
@@ -116,7 +116,7 @@ private:
             lines << tr("Folder: %1").arg(qs(i.game_dir));
             lines << (i.managed ? tr("Imported by this program: %1").arg(QLocale().toString(QDateTime::fromString(QString::fromStdString(i.imported_at), Qt::ISODate).toLocalTime(), QLocale::ShortFormat)) : tr("Used in place, not managed by this program"));
             if (!i.media.empty()) lines << tr("Imported from: %1").arg(qs(i.media));
-            parts_->show_resources(s.validation.missing, v.program, false);
+            parts_->show_resources(s.validation.missing, v.original_texts, false);
             facts_->setText(lines.join('\n'));
         } else facts_->setText(tr("No game files yet. Import them to play."));
         parts_card_->setVisible(s.installation.has_value());
@@ -143,7 +143,7 @@ private:
         verify_->setEnabled(idle && have);
         const bool ours = have && context_.state.installation->managed;
         for (auto* b : {repair_, again_, complete_}) b->setEnabled(idle && ours);
-        complete_->setVisible(have && (!context_.state.validation.missing.empty() || !context_.state.validation.version.supported));
+        complete_->setVisible(have && (!context_.state.validation.missing.empty() || !context_.state.validation.version.original_texts));
         repair_->setToolTip(have && !ours ? tr("Only imported copies can be repaired here.") : QString());
         open_->setEnabled(have);
         for (auto* b : {import_, folder_, search_}) b->setEnabled(idle);
@@ -160,10 +160,10 @@ private:
 
     void show_validation(const installer::Validation& v) {
         const Condition condition = condition_of(*context_.state.installation, v);
-        if (condition == Condition::Incomplete || condition == Condition::Unsupported)
-            return banner_->show_message(Tone::Warn, condition == Condition::Incomplete ? tr("The game program is missing") : tr("This edition cannot be started"),
-                                         program_text(v.version.program) + "\n" + tr("Import the USA edition, or add its program to this copy with “Add missing parts”."));
-        if (v.ok && v.missing.empty()) return banner_->show_message(Tone::Good, tr("All files are in order"), tr("%n files checked.", nullptr, int(v.checked_files)));
+        if (condition == Condition::Incomplete)
+            return banner_->show_message(Tone::Warn, tr("Game data is missing"), tr("Add it from another original with “Add missing parts”."));
+        if (v.ok && v.missing.empty())
+            return banner_->show_message(Tone::Good, tr("All files are in order"), tr("%n files checked.", nullptr, int(v.checked_files)) + (v.version.original_texts ? QString() : "\n" + own_words_text(v.version.program)));
         if (v.ok) return banner_->show_message(Tone::Warn, tr("The game can be played, but it is not complete"), tr("The list below shows what is missing. Add it from another original of yours."));
         QStringList lines;
         for (const auto& issue : v.issues) {

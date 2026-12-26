@@ -11,7 +11,7 @@ namespace {
 struct Search {
     std::vector<fs::path> found;
     void try_directory(const fs::path& dir) {
-        if (!dir.is_absolute() || !resolve_nocase(dir, kExeName) || !resolve_nocase(dir, kMainArchive)) return;
+        if (!dir.is_absolute() || !resolve_nocase(dir, kMainArchive)) return;
         std::error_code ec;
         const fs::path real = fs::canonical(dir, ec);
         if (!ec && !std::ranges::contains(found, real)) found.push_back(real);

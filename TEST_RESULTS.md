@@ -10,6 +10,25 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Native port, 2026-12-26
+
+On the source code of the commit that added this section, headless. The game folder was a fresh import of the USA disc without any program file,
+the build a normal one without `src/compare`; the original side ran in a developer build.
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 | PASS, all end at the recorded step with the recorded random number |
+| Import of the USA and the European disc | PASS, no `.exe` or `.dll` in the result; mission 1 won with both |
+| Test suite without the renderer tests, developer build, GCC | 577 PASS, 1 SKIPPED (Turkish locale not installed), of 578 |
+| Missions beside the original, every rewritten function | PASS, 0 differences. Missions 9 and 11 on this commit; 1 to 4 and 8 just before the last two small corrections; 5 to 7 earlier the same day |
+| `menu_check.sh`, `save_check.sh` | PASS: 9 equal pictures; equal saves, each side loads the save of the other |
+| `lan_check.sh` with native, original and comparison on both sides | PASS, 12 of 12 |
+| Menus at 1280x800, 1920x1080 and 3440x1440 beside the original | PASS, equal pixel by pixel. In the mission only water, fountain and walking people differ |
+| Undefined behaviour sanitizer, missions 1, 2, 5, 11 | PASS after two corrections; mission 11 was repeated with them |
+| Address sanitizer, mission 1 | PASS after the correction of a crash on the page of a victory. The heap of the game is our own, so errors inside of it are not seen |
+| Build with Clang | PASS before the last corrections |
+| Processor time of mission 1 | 7 and 15 s in two runs; release 0.1.0 needs 38 and 39 s |
+
 ## Release 0.1.0
 
 All on the source code of the tag `v0.1.0`, 2026-12-25, headless, with the rewritten functions in use:
@@ -21,7 +40,7 @@ All on the source code of the tag `v0.1.0`, 2026-12-25, headless, with the rewri
 | Mission 1, every rewritten function beside the original | PASS, 0 of 2,390 compared functions differ |
 | `save_check.sh`, `menu_check.sh`, `lan_check.sh` | PASS: equal saves, 9 equal pictures, 9 network runs |
 | Menus at 1280x800, 1920x1080 and 3440x1440 beside the original functions | PASS, equal pixel by pixel; missions differ only by water and moving figures |
-| Mission 9 in comparison mode | **FAIL**: one order to a group differs. Played normally it ends as recorded |
+| Mission 9 in comparison mode | **FAIL**: one order to a group differs. Played normally it ends as recorded. Corrected on 2026-12-26 |
 | A real window, a real sound device, another graphics card | UNVERIFIED for this release |
 
 ## Builds and automated tests

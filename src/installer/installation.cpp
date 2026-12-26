@@ -4,6 +4,8 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <fstream>
+#include <iterator>
 #include <unistd.h>
 #include "core/log.h"
 
@@ -15,6 +17,7 @@ std::string edition_for(const GameVersion& v, const std::optional<Manifest>& m) 
 std::vector<MissingResource> missing_in(const fs::path& dir, const GameVersion& version, const std::optional<Manifest>& manifest) {
     const std::string edition = edition_for(version, manifest);
     auto out = missing_resources(edition, presence_of(dir, edition));
+    if (version.original_texts) std::erase_if(out, [](const MissingResource& m) { return m.resource == Resource::Texts; });
     if (manifest) add_altered(out, edition, manifest->files);
     return out;
 }
@@ -24,7 +27,7 @@ std::vector<FileEntry> expected_files(const std::string& edition, const Presence
     std::vector<FileEntry> out;
     for (const auto& f : catalogue().files) {
         const bool here = have.contains(ascii_lower(f.path));
-        if (f.resource == Resource::Settings || f.resource == Resource::Music || (!here && !is_required(f.resource)) || (edition == "usa" && !(f.editions & kUsa)) || ((edition == "eu" || edition == "modified") && !(f.editions & kEu))) continue;
+        if (f.resource == Resource::Settings || f.resource == Resource::Program || f.resource == Resource::Texts || f.resource == Resource::Music || (!here && !is_required(f.resource)) || (edition == "usa" && !(f.editions & kUsa)) || ((edition == "eu" || edition == "modified") && !(f.editions & kEu))) continue;
         if (!std::ranges::contains(out, f.path, &FileEntry::path)) out.push_back({std::string(f.path), f.size, {}});
     }
     return out;
@@ -53,6 +56,7 @@ void find_additional(const fs::path& game_dir, const std::string& edition, const
             if (path == kManifestName) { out.ignored.push_back({path, "the import record"}); continue; }
             if (lower == ascii_lower(kSettingsFile)) { out.ignored.push_back({path, "the settings, which may be changed"}); continue; }
             if (lower.starts_with("save/")) { ++saves; continue; }
+            if (is_program_file(lower)) { out.ignored.push_back({path, "a program file of the original, which is not needed"}); continue; }
             const auto listed = spelling.find(lower);
             const bool is_known = known.contains(lower);
             // Of two names that differ only in case the game sees one; the other is additional.
@@ -67,6 +71,16 @@ void find_additional(const fs::path& game_dir, const std::string& edition, const
     std::ranges::sort(out.ignored, {}, &Validation::Ignored::path);
 }
 } // namespace
+
+bool has_texts(const fs::path& dir) {
+    if (const auto file = resolve_nocase(dir, kTextsFile)) {
+        std::ifstream in(*file, std::ios::binary);
+        if (image::words_of_file(image::kHooligans, std::string(std::istreambuf_iterator<char>(in), {}))) return true;
+    }
+    const auto exe = resolve_nocase(dir, kExeName);
+    const auto hash = exe ? hash_file(*exe) : std::nullopt;
+    return hash && is_readable(hash->digest);
+}
 
 Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& progress, const std::atomic<bool>* cancel) {
     using Kind = ValidationIssue::Kind;
@@ -86,7 +100,7 @@ Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& 
     for (const auto& f : files) total += f.size;
     for (const auto& f : files) {
         if (cancel && *cancel) break;
-        if (ascii_lower(f.path) == ascii_lower(kSettingsFile)) continue;
+        if (ascii_lower(f.path) == ascii_lower(kSettingsFile) || is_program_file(f.path)) continue;
         const auto report = [&](double fraction) { if (progress) progress({Stage::Verify, std::min(1.0, fraction), f.path}); };
         const auto issue = [&](Kind kind, std::string detail) { out.issues.push_back({f.path, kind, std::move(detail), is_required(resource_of(f.path))}); };
         report(total ? double(done) / double(total) : 0);
@@ -103,8 +117,6 @@ Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& 
             const int fd = ::open(path->c_str(), O_RDONLY | O_CLOEXEC);
             if (fd < 0) { issue(Kind::Unreadable, std::strerror(errno)); continue; }
             ::close(fd);
-            // identify() has hashed the program anyway. Without this a changed one looks like another edition.
-            if (!f.digest.empty() && ascii_lower(f.path) == ascii_lower(kExeName) && out.version.exe_sha256 != f.digest) issue(Kind::Damaged, "the content differs from the original");
             continue;
         }
         uint64_t read = 0;
@@ -144,29 +156,29 @@ using namespace detail;
 
 GameVersion identify(const fs::path& game_dir) {
     try {
-        const auto manifest = load_manifest(game_dir);
-        const auto exe = resolve_nocase(game_dir, kExeName);
-        const auto hash = exe ? hash_file(*exe) : std::nullopt;
-        // An import without its program (modified by third parties, or lost since) is still known by its record.
-        if (!hash && manifest) return manifest->version;
-        GameVersion v{"unknown", "No " + std::string(kExeName) + " found", manifest ? manifest->version.source : "directory", {}, false, Program::Unknown};
-        if (!hash) return v;
-        v.exe_sha256 = hash->digest;
-        const Edition* edition = edition_by(&Edition::exe, hash->digest);
-        if (!edition) {
-            v.label = std::format("Hooligans: Storm Over Europe (unrecognised program {})", hash->digest.substr(0, 12));
-            return v;
+        const auto digest_of = [&](std::string_view name) {
+            const auto path = resolve_nocase(game_dir, name);
+            const auto hash = path ? hash_file(*path) : std::nullopt;
+            return hash ? hash->digest : std::string();
+        };
+        GameVersion v{"unknown", "Hooligans: Storm Over Europe (unknown edition)", "directory", {}, false, Program::Unknown, false};
+        const Edition* edition = nullptr;
+        if (const auto manifest = load_manifest(game_dir)) {
+            v = manifest->version;
+            edition = edition_by(&Edition::id, v.id);
+        } else {
+            v.exe_sha256 = digest_of(kExeName);
+            if ((edition = edition_by(&Edition::exe, v.exe_sha256))) v.program = edition->program;
+            else if (v.exe_sha256.empty()) edition = edition_by_logo(digest_of);
         }
-        v.id = edition->id;
-        v.label = edition->label;
-        v.program = edition->program;
-        const std::string foreign = first_foreign_module(game_dir, *edition);
-        if (!foreign.empty()) v.label += std::format(", {} is missing or from another edition", foreign);
-        v.supported = v.program == Program::Runnable && foreign.empty();
+        if (edition) { v.id = edition->id; v.label = edition->label; }
+        v.supported = resolve_nocase(game_dir, kMainArchive) && resolve_nocase(game_dir, kSecondArchive);
+        if (!edition && !v.supported) v.label = std::format("No {} and {} found", kMainArchive, kSecondArchive);
+        v.original_texts = has_texts(game_dir);
         return v;
     } catch (const std::exception& e) {
         log::error(log::Cat::Installer, "identify {}: {}", game_dir.string(), e.what());
-        return {"unknown", "Unreadable", "directory", {}, false, Program::Unknown};
+        return {"unknown", "Unreadable", "directory", {}, false, Program::Unknown, false};
     }
 }
 
@@ -198,13 +210,13 @@ std::vector<Installation> list_installations(const Paths& paths) {
                 const fs::path& dir = it->path();
                 if (!it->is_directory(ignored) || dir.filename().native().contains(kStagingInfix)) continue;
                 // Below our own directory a game without a manifest is still ours (and repairable).
-                if (load_manifest(dir) || (root == roots.front() && (fs::exists(dir / kManifestName, ignored) || resolve_nocase(dir, kExeName)))) dirs.push_back(dir);
+                if (load_manifest(dir) || (root == roots.front() && (fs::exists(dir / kManifestName, ignored) || resolve_nocase(dir, kMainArchive)))) dirs.push_back(dir);
             }
             std::ranges::sort(dirs);
             for (const auto& d : dirs) add(d);
         }
         for (const auto& d : registry.directories)
-            if (resolve_nocase(d, kExeName)) add(d);
+            if (resolve_nocase(d, kMainArchive)) add(d);
     } catch (const std::exception& e) {
         log::error(log::Cat::Installer, "listing installations: {}", e.what());
     }
@@ -216,8 +228,8 @@ Result register_directory(const Paths& paths, const fs::path& game_dir) {
         std::error_code ec;
         const fs::path dir = fs::canonical(game_dir, ec);
         if (ec || !fs::is_directory(dir, ec)) return {Error::NotFound, std::format("\"{}\" is not a directory.", game_dir.string()), {}};
-        if (!resolve_nocase(dir, kExeName) || !resolve_nocase(dir, kMainArchive))
-            return {Error::NotHooligans, std::format("\"{}\" does not contain an installed game: {} and {} are expected there.", dir.string(), kExeName, kMainArchive), {}};
+        if (!resolve_nocase(dir, kMainArchive))
+            return {Error::NotHooligans, std::format("\"{}\" does not contain the game: {} is expected there.", dir.string(), kMainArchive), {}};
         if (!valid_utf8(dir.native())) return {Error::Io, "The directory name is not valid UTF-8.", {}};
         const auto known = list_installations(paths);
         if (const auto it = std::ranges::find(known, dir, &Installation::game_dir); it != known.end()) return {Error::None, {}, *it};

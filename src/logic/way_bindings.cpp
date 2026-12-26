@@ -37,6 +37,11 @@ WayPoint* same_border(PathFinder*, const WayPoint* p, const PointList* l) { retu
 void add_sorted(PathFinder*, WayPoint* p, PointList* l) { l->add_sorted(p); }
 void destroy_points(PathFinder*, PointList* l) { l->destroy_points(); }
 bool may_pass(const PathFinder* f, WayPoint* p, const WayPoint* before, int32_t range, int32_t x, int32_t y, bool shooting) { return f->may_pass(p, before, range, x, y, shooting); }
+WayPoint* delete_program_point(WayPoint* p, uint32_t give_back) {
+    end<kProgramWays, WayPoint>(p);
+    if (give_back & 1) guest::free(guest::to_guest(p));
+    return p;
+}
 } // namespace
 
 std::span<const port::Binding> way_bindings() {
@@ -65,6 +70,7 @@ std::span<const port::Binding> way_bindings() {
         each<&new_border_point<kProgramWays>, &new_border_point<kLogicWays>>(v, 0x4b45c0, 0x100666f0, "WayPoint::construct(border)");
         both<&copy_point>(v, 0x4b4620, 0x10066750, "WayPoint::copy");
         each<&end<kProgramWays, WayPoint>, &end<kLogicWays, WayPoint>>(v, 0x4b4670, 0x100667a0, "WayPoint::destruct");
+        v.push_back(port::bind<&delete_program_point>("hooligans", 0x4b4320, "WayPoint::delete"));
         both_method<&WayPoint::connect>(v, 0x4b4690, 0x100667c0, "WayPoint::connect");
         both_method<&WayPoint::begin>(v, 0x4b4710, 0x10066840, "WayPoint::begin");
         both_method<&WayPoint::rate>(v, 0x4b4770, 0x100668a0, "WayPoint::rate");

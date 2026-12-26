@@ -8,24 +8,24 @@
 #   --media PATH    your disc image (.cue, .iso), archive or game folder. The test then imports it, verifies the
 #                   installation, starts the first mission without a display and saves it. Then it starts the image
 #                   again and loads that save, without a new import. See scripts/tests/{save,load}-mission.txt
-#   --not-playable  the program on that medium must not run (EU disc, RIP version): its data must be imported, the message
-#                   must say so, and the game must refuse to start
+#   --incomplete    that medium lacks parts of the game (RIP version): the import must say what is missing, and the game must
+#                   reach its menu all the same
 #   --upgrade-from OLD.AppImage   import, first mission and save happen with OLD, all later steps with IMAGE
 #   --campaign      also win the first missions with the image's program, step for step as recorded (scripts/tests/campaign.sh)
 #   --out DIR       where pictures and logs go  (default: build/smoke-test)
 #
 # Always checked: both programs find their libraries, --version works, and the launcher keeps running on Qt's offscreen
-# platform. No window opens and no sound plays.
+# platform; an import holds no .exe or .dll file. No window opens and no sound plays.
 # bwrap needs one earlier run of build-in-container.sh and keeps the base systems in the same cache. All need network access for the desktop libraries.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-engine='' media='' playable=1 old='' campaign=0 system=ubuntu-24.04 out=$root/build/smoke-test image=''
+engine='' media='' complete=1 old='' campaign=0 system=ubuntu-24.04 out=$root/build/smoke-test image=''
 while (($#)); do
     case $1 in
         --engine) engine=${2:?}; shift 2 ;;
         --system) system=${2:?}; shift 2 ;;
         --media) media=$(realpath "${2:?}"); shift 2 ;;
-        --not-playable) playable=0; shift ;;
+        --incomplete) complete=0; shift ;;
         --campaign) campaign=1; shift ;;
         --upgrade-from) old=$(realpath "${2:?}"); shift 2 ;;
         --out) out=$(realpath -m "${2:?}"); shift 2 ;;
@@ -46,16 +46,16 @@ case $system in # the box must have exactly this glibc, or the test would prove 
 esac
 [[ -x $image ]] || { echo "smoke-test: no executable image '$image' (see --help)" >&2; exit 1; }
 [[ -z $old || -x $old ]] || { echo "smoke-test: no executable image '$old'" >&2; exit 1; }
-[[ -n $media || ( -z $old && $playable$campaign = 10 ) ]] ||
-    { echo "smoke-test: --not-playable, --upgrade-from and --campaign need --media" >&2; exit 2; }
-[[ $playable$campaign != 01 ]] || { echo "smoke-test: --campaign needs a playable game" >&2; exit 2; }
+[[ -n $media || ( -z $old && $complete$campaign = 10 ) ]] ||
+    { echo "smoke-test: --incomplete, --upgrade-from and --campaign need --media" >&2; exit 2; }
+[[ $complete = 1 || ( -z $old && $campaign = 0 ) ]] || { echo "smoke-test: --incomplete goes with neither --campaign nor --upgrade-from" >&2; exit 2; }
 [[ -z $media || -e $media ]] || { echo "smoke-test: $media does not exist" >&2; exit 1; }
 if [[ -z $engine ]]; then
     for engine in podman docker bwrap none; do command -v "$engine" >/dev/null && break; done
 fi
 rm -rf "$out"
 mkdir -p "$out"
-cp "$root"/scripts/tests/{save,load}-mission.txt "$out"
+cp "$root"/scripts/tests/{save-mission,load-mission,menu-pages}.txt "$out"
 if ((campaign)); then # campaign.sh finds its scripts by their place in the source tree
     mkdir -p "$out/source/scripts/tests" "$out/source/tests/saves"
     cp "$root/scripts/tests/campaign.sh" "$out/source/scripts/tests"
@@ -76,7 +76,7 @@ fi
 # shellcheck disable=SC2016
 inside='
 set -eu
-media=${1-} playable=$2 glibc=$3
+media=${1-} complete=$2 glibc=$3
 first=/image.AppImage
 [ ! -s /old.AppImage ] || first=/old.AppImage
 fail() { echo "FAIL $*"; exit 1; }
@@ -113,28 +113,22 @@ if [ -z "$media" ]; then echo "SKIPPED import and game: no --media"; exit 0; fi
 data="$HOME/.local/share/hooligans-native"
 status=0
 $first --import-media "$media" >/out/import.log 2>&1 || status=$?
-if [ "$playable" = 0 ]; then
-    [ $status = 8 ] || { tail -20 /out/import.log; fail "import, exit status $status instead of 8 (cannot be run)"; }
-    grep -E "is copy-protected and cannot be run|was not taken over" /out/import.log || fail "the import does not say why the game cannot run"
+if [ $first = /image.AppImage ] && [ -d "$data/installations" ]; then # version 0.1.0 still copied the programs
+    [ -z "$(find "$data/installations" -iname "*.exe" -o -iname "*.dll")" ] || fail "a program file was taken over"
+fi
+if [ "$complete" = 0 ]; then
+    [ $status = 9 ] || { tail -20 /out/import.log; fail "import, exit status $status instead of 9 (incomplete)"; }
+    grep "NOT complete" /out/import.log || fail "the import does not say what is missing"
     files=$(find "$data/installations" -type f | wc -l)
     [ "$files" -gt 100 ] || fail "only $files files were imported"
-    echo "PASS the data was imported ($files files) and the message is clear"
-    ! find "$data/installations" -type f -exec sha256sum {} + | grep "^0c90bd036ae9" || fail "a modified program was taken over"
-    [ -z "$(find "$data/installations" -iname "inject.exe")" ] || fail "inject.exe was taken over"
-    /image.AppImage --list-installations >/out/list.log 2>&1 && grep -q "cannot be run" /out/list.log || fail "the list does not mark the installation"
-    echo "PASS it is listed as not playable, without foreign programs"
-    folder=$(sed -n "s/^  directory: //p" /out/list.log | head -1)
-    refuse() { # name, arguments
-        name=$1; shift
-        status=0
-        timeout 60 /image.AppImage --skip-launcher --headless "$@" >"/out/$name.log" 2>&1 || status=$?
-        [ $status = 1 ] || { tail -5 "/out/$name.log"; fail "$name: status $status instead of 1"; }
-        ! grep -q "loaded hooligans" "/out/$name.log" || fail "$name: the program was loaded"
-        tail -2 "/out/$name.log"
-    }
-    refuse start-named --game-dir "$folder"
-    refuse start
-    echo "PASS the game refuses to start"
+    echo "PASS the data was imported ($files files), without programs, and the message is clear"
+    mkdir -p /out/menu "$HOME/.config/hooligans-native"
+    printf "[gameplay]\nskip_intro=true\n" >>"$HOME/.config/hooligans-native/config.ini"
+    status=0
+    timeout 200 /image.AppImage --skip-launcher --headless --resolution 800x600 --script /out/menu-pages.txt --output /out/menu >/out/menu.log 2>&1 || status=$?
+    [ $status = 0 ] || { tail -20 /out/menu.log; fail "the game ended with status $status"; }
+    [ -s /out/menu/season.png ] || fail "no picture of the menu"
+    echo "PASS the game reaches its menu"
     exit 0
 fi
 [ $status = 0 ] || { tail -20 /out/import.log; fail "import, exit status $status"; }
@@ -184,7 +178,7 @@ case $engine in
 podman | docker)
     volumes=(-v "$out:/out")
     for mount in "${mounts[@]}"; do volumes+=(-v "$mount:ro"); done
-    "$engine" run --rm --security-opt label=disable "${volumes[@]}" "$container" bash -c "$inside" smoke-test "$in_box" $playable $glibc ;;
+    "$engine" run --rm --security-opt label=disable "${volumes[@]}" "$container" bash -c "$inside" smoke-test "$in_box" $complete $glibc ;;
 bwrap)
     base=${HGN_TOOLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/hooligans-native-packaging}/$base
     preload=$root/build/container/noble/usr/lib/nochown.so
@@ -203,6 +197,6 @@ bwrap)
     for mount in "${mounts[@]}"; do volumes+=(--ro-bind "${mount%:/*}" "/${mount##*:/}"); done
     bwrap --unshare-user --unshare-pid --uid 0 --gid 0 --bind "$clean" / --proc /proc --dev /dev --tmpfs /tmp "${volumes[@]}" \
         --clearenv --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin --setenv LD_PRELOAD /usr/lib/nochown.so \
-        --ro-bind /etc/resolv.conf /etc/resolv.conf bash -c "$inside" smoke-test "$in_box" $playable $glibc ;;
+        --ro-bind /etc/resolv.conf /etc/resolv.conf bash -c "$inside" smoke-test "$in_box" $complete $glibc ;;
 *) echo "smoke-test: install podman, docker or bubblewrap" >&2; exit 1 ;;
 esac

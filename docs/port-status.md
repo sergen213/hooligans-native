@@ -1,20 +1,22 @@
 # Status of the rewrite
 
-**The original program still runs inside ours.** This page counts how much of it has been replaced by C++ written for this project. Why and how:
-[architecture-decisions.md](architecture-decisions.md), section 1.
+**The rewrite is complete: the game is C++, and nothing of the original program runs or is installed.** This page counts what was rewritten and
+says how it was compared. Why and how: [architecture-decisions.md](architecture-decisions.md), section 1.
 
-State of 2026-12-25, computed by `tools/port_inventory.py`:
+State of 2026-12-26, computed by `tools/port_inventory.py`:
 
-| Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |
+| Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | No C++ version |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3915 | 559 | 3737 | 512 | 91.6 % | 2812 | 178 |
-| `Logix.dll` | 2319 | 337 | 2319 | 337 | 100.0 % | 1955 | 0 |
+| `Hooligans.exe` | 3918 | 561 | 3884 | 560 | 99.7 % | 2870 | 34 |
+| `Logix.dll` | 2319 | 337 | 2319 | 337 | 100.0 % | 1957 | 0 |
 | `XIIIGame.dll` | 443 | 117 | 443 | 117 | 100.0 % | 27 | 0 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6738** | **1021** | **6560** | **974** | **95.4 %** | **4794** | **178** |
+| **Together** | **6741** | **1023** | **6707** | **1022** | **99.8 %** | **4854** | **34** |
 
-C library in the four files: 1299 functions, 245 KB; 546 replaced, or gone with a file that is no longer needed.
+C library in the four files: 1299 functions, 245 KB; 548 replaced, or gone with a file that is no longer needed.
 
+* **No C++ version**: 34 small functions, 1 KB together, that nothing needs. The C++ functions that would call them do the same themselves, or they
+  work out a number at the start that C++ has as a constant (11), or nothing calls them. No table and no call of ours names one of them.
 * **Functions to rewrite**: functions of the game and its engine. Many exist several times; functions with the same code that
   call the same functions count once, for the first module that has them. Not counted: the C library and small helpers of the compiler.
 * **Rewritten**: every copy in every module is connected to the C++ function.
@@ -26,9 +28,8 @@ C library in the four files: 1299 functions, 245 KB; 546 replaced, or gone with 
 The share of the code says more than the number of functions. Many functions are tiny: 801 of the rewritten ones only register the names of
 classes and their properties, and about 260 more load, save or delete single members and objects.
 
-The rewritten part still leans on the original program. Its class and property names, the tables of virtual functions and the objects
-themselves are in the memory of the original modules (`src/base/schema_table.inc` holds their addresses). That goes away part by part when a
-class has no original code left. So even a function counted as rewritten does not run without the original files yet.
+Names of classes and properties, tables of virtual functions and variables are built from descriptions in C++ (`src/image`, `src/base/schema_table.inc`).
+`tests/image` compares them with the original files entry by entry.
 
 ## What has been compared
 
@@ -48,11 +49,17 @@ class has no original code left. So even a function counted as rewritten does no
 Beside that, with the rewritten functions in use: missions 1 to 9 and 11 end at the recorded step with the recorded random number, and a game saved at
 the same step is equal to the save of the original in all 222,330 bytes except the time of saving. Each side loads the save of the other.
 
-Three matches between two programs on one computer stay equal on both sides (random number at steps 500 and 700): ours with ours, both without
-the two replaced files, and the original as host and as guest.
+Matches between two programs on one computer, a guest who leaves the lobby and a guest whom the host removes: ours with ours, and with the
+original as host and as guest. The random number at steps 500 and 700 is equal on both sides.
 
 Three menu pages (title, main menu, season) are equal to the original pixel by pixel, also with other contents of unused memory. Comparing
 functions cannot show this kind of fault: until 2026-12-24 the menu buttons had the wrong colour although no function differed.
+
+Missions 1 to 9 and 11 were compared from beginning to end without a difference. In each about 2,500 of 8,141 connected functions (with all copies)
+run on their own; the others only run inside of these, in tests, or never.
+
+Sanitizers on the whole game (missions 1, 2, 5 and 11, 2026-12-26) found two calculations that rely on numbers wrapping around, now written so
+that every compiler does the same, and one crash of the original: leaving the page of a victory or defeat within its first two pictures.
 
 ## What a comparison cannot show
 
@@ -63,18 +70,19 @@ pictures, which crashed missions 3 and 8; buttons that did not notice a new back
 
 ## Repeat it
 
+Everything here needs a developer build and the four files of the USA program in GAME_DIR:
+
 ```
+cmake -B build/compare -DCMAKE_BUILD_TYPE=Release -DHGN_COMPARE=ON && cmake --build build/compare
 scripts/tests/port_check.sh PROGRAM GAME_DIR victory EMPTY_FOLDER
 scripts/tests/save_check.sh PROGRAM GAME_DIR EMPTY_FOLDER
 scripts/tests/menu_check.sh PROGRAM GAME_DIR NEW_FOLDER
 scripts/tests/lan_check.sh PROGRAM GAME_DIR NEW_FOLDER
 tools/port_audit.py GAME_DIR EMPTY_FOLDER/report
-HGN_LEFTOVER=FILE HGN_LEFTOVER_LIST=INVENTORY.tsv scripts/tests/port_check.sh PROGRAM GAME_DIR victory NEW_FOLDER - native
 tools/port_inventory.py GAME_DIR LISTS_DIR --report EMPTY_FOLDER/report --markdown
 ```
 
-The last line overwrites all machine code of the original with stop instructions, except the jumps into ours, and lists each original function that
-runs all the same (both paths absolute). On 2026-12-25 these were 765 in seven missions, 571 of them functions of the game and the others the C library.
-The rewrite is complete when the list stays empty.
+`HGN_KEEP_FILES=1` uses our functions inside the original files instead of without them. A normal build refuses `HGN_PORT=check` and
+`HGN_PORT=original`, so that nobody compares the game with itself.
 
 `LISTS_DIR` holds a function list for each module, made with a disassembler from your own files.

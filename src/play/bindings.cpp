@@ -2,8 +2,10 @@
 #include "play/bindings.h"
 #include "logic/bindings.h"
 #include "play/arrays.h"
+#include "play/cheats.h"
 #include "play/effects.h"
 #include "play/game.h"
+#include "play/info.h"
 #include "play/listener.h"
 #include "play/loading.h"
 #include "play/panels.h"
@@ -14,7 +16,9 @@
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
+#include "triggers/bindings.h"
 
+#include <algorithm>
 #include <string_view>
 #include <vector>
 
@@ -63,6 +67,11 @@ float set_part(Gore* g, float part) { return g->part = part; }
 template <class> struct MemberOf;
 template <class Class, class Value> struct MemberOf<Value Class::*> { using Owner = Class; using Type = Value; };
 template <auto Member> void set_member(typename MemberOf<decltype(Member)>::Owner* o, typename MemberOf<decltype(Member)>::Type value) { o->*Member = value; }
+// The functions of a page of the info panel get the address of its shared base. When the original goes there through the table of a part, the
+// number before the base says how far that is from the address that the part knows.
+template <class Whole, auto Function> void of_page(InfoPage* b) { Function(info_panel::whole<Whole>(b)); }
+InfoPage* adjust(InfoPage* b) { return guest::ptr<InfoPage>(guest::to_guest(b) - guest::ref<uint32_t>(guest::to_guest(b) - 4)); }
+template <class Whole, auto Function> void of_part(InfoPage* b) { Function(info_panel::whole<Whole>(adjust(b))); }
 
 constexpr port::Binding kTable[] = {
     // space
@@ -587,6 +596,147 @@ constexpr port::Binding kTable[] = {
     at<&panels::create_counters>(0x40db50, "TeamCounters::create_counters"),
     at<&panels::show_counters>(0x40de10, "TeamCounters::show_counters"),
     at<&panels::refresh_counters>(0x40de60, "TeamCounters::refresh_counters"),
+    // ---- info panel
+    at<&shops::construct_girl_button>(0x40e100, "HGChickScroll::HGChickScroll"),
+    at<&shops::on_execute_girl_button>(0x40e130, "HGChickScroll::on_execute"),
+    at<&info_panel::on_populate_icon>(0x40e170, "HGInfoIcon::on_populate_icon"),
+    at<&info_panel::on_click_icon>(0x40e450, "HGInfoIcon::on_click_icon"),
+    at<&info_panel::set_thing>(0x40e5b0, "HGInfoIcon::set_thing"),
+    at<&info_panel::do_select_frame_icon>(0x40e6e0, "HGInfoIcon::on_select_frame"),
+    at<&info_panel::set_marks_selected>(0x40e870, "HGInfoIcon::set_marks_selected"),
+    at<&info_panel::on_populate_group>(0x40e8a0, "HGInfoMultiIcon::on_populate_group"),
+    at<&info_panel::on_click_group>(0x40ea30, "HGInfoMultiIcon::on_click_group"),
+    at<&info_panel::do_select_frame_group>(0x40ed40, "HGInfoMultiIcon::on_select_frame"),
+    at<&info_panel::begin_group>(0x40eeb0, "HGInfoMultiIcon::begin_group"),
+    at<&info_panel::empty_group>(0x40eed0, "HGInfoMultiIcon::empty_group"),
+    at<&info_panel::add_to_group>(0x40eee0, "HGInfoMultiIcon::add_to_group"),
+    at<&info_panel::on_free_group>(0x40f3a0, "HGInfoMultiIcon::on_free_group"),
+    at<&info_panel::on_execute_scroll>(0x40ef80, "HGInfoScroll::on_execute"),
+    at<&info_panel::do_select_frame_scroll>(0x40efe0, "HGInfoScroll::on_select_frame"),
+    at<&info_panel::on_populate_face>(0x40f070, "HGInfoScrollFace::on_populate_face"),
+    at<&info_panel::set_face>(0x40f0a0, "HGInfoScrollFace::set_face"),
+    at<&info_panel::set_place>(0x40f960, "HGInfoScrollSelection::set_place"),
+    at<&info_panel::place_scroll_buttons>(0x40fb20, "HGInfoScrollSelection::place_scroll_buttons"),
+    at<&info_panel::on_execute_house>(0x40fba0, "HGBuildingIcon::on_execute_house"),
+    at<&info_panel::on_populate_house>(0x40fc30, "HGBuildingIcon::on_populate_house"),
+    at<&info_panel::set_house>(0x40fed0, "HGBuildingIcon::set_house"),
+    at<&info_panel::do_select_frame_house>(0x40ffa0, "HGBuildingIcon::on_select_frame"),
+    at<&info_panel::on_execute_dope_all>(0x411aa0, "HGInfoDopeAll::on_execute"),
+    at<&info_panel::on_execute_grab>(0x411b10, "HGInfoGrab::on_execute"),
+    at<&info_panel::construct_pose>(0x411bf0, "HGInfoPose::HGInfoPose"),
+    at<&info_panel::destruct_pose>(0x411c70, "HGInfoPose::~HGInfoPose"),
+    at<&info_panel::on_populate_pose>(0x411cd0, "HGInfoPose::on_populate_pose"),
+    at<&info_panel::set_pose>(0x411dd0, "HGInfoPose::set_pose"),
+    at<&info_panel::on_click_select_all>(0x411e50, "HGInfoSelectAll::on_click_select_all"),
+    at<&info_panel::on_execute_sex_all>(0x411f60, "HGInfoSexAll::on_execute"),
+    at<&info_panel::on_populate_stat>(0x411fd0, "HGInfoStatBar::on_populate_stat"),
+    at<&info_panel::do_select_frame_stat>(0x412070, "HGInfoStatBar::on_select_frame"),
+    at<&info_panel::set_stat>(0x4121c0, "HGInfoStatBar::set_stat"),
+    at<&info_panel::on_execute_upgrade_all>(0x412ed0, "HGInfoUpgradeAll::on_execute"),
+    at<&shops::on_populate_slider>(0x412ff0, "HGBeerSlider::on_populate_slider"),
+    at<&shops::do_select_frame_slider>(0x413030, "HGBeerSlider::on_select_frame"),
+    at<&shops::set_beer_cost>(0x4130b0, "HGBeerSlider::set_beer_cost"),
+    at<&shops::on_press_hire>(0x413150, "HGHireEscortButton::on_mouse_down"),
+    at<&shops::on_execute_back>(0x4131c0, "HGInfoBackButton::on_execute"),
+    at<&shops::create_house>(0x413220, "HGInfoBuildingInternals::create"),
+    at<&shops::refresh_house>(0x4133c0, "HGInfoBuildingInternals::refresh"),
+    at<&shops::choose_man>(0x414070, "HGInfoPubInternals::choose_man"),
+    at<&shops::choose_doses>(0x4156b0, "HGInfoDopeInternals::choose_doses"),
+    at<&shops::chosen_doses>(0x4156d0, "HGInfoDopeInternals::chosen_doses"),
+    at<&shops::scroll_girls>(0x415ee0, "HGInfoSexInternals::scroll_girls"),
+    at<&shops::on_press_buy>(0x4167c0, "HGInfoBuyButton::on_mouse_down"),
+    at<&shops::do_select_frame_buy>(0x416830, "HGInfoBuyButton::on_select_frame"),
+    at<&shops::on_press_buy_dope>(0x4168f0, "HGInfoBuyDope::on_mouse_down"),
+    at<&shops::on_populate_dope_button>(0x416980, "HGInfoDopeButton::on_populate_dope_button"),
+    at<&shops::on_press_dope_button>(0x416a50, "HGInfoDopeButton::on_mouse_down"),
+    at<&shops::doses_of>(0x416a70, "HGInfoDopeButton::doses"),
+    at<&shops::on_press_visit>(0x416aa0, "HGInfoFuckButton::on_mouse_down"),
+    at<&info_panel::on_click_grade>(0x416b10, "HGInfoSelectWeaponLevel::on_click_grade"),
+    at<&shops::on_press_buy_ammo>(0x417300, "HGInfoWeaponAmmo::on_mouse_down"),
+    at<&shops::on_press_buy_weapon>(0x417380, "HGInfoWeaponBuy::on_mouse_down"),
+    at<&shops::on_populate_pub_icon>(0x417400, "HGPubIcon::on_populate_pub_icon"),
+    at<&shops::do_select_frame_pub_icon>(0x4174f0, "HGPubIcon::on_select_frame"),
+    at<&shops::on_execute_pub_icon>(0x4175e0, "HGPubIcon::on_execute"),
+    at<&shops::on_press_bell>(0x417640, "HGPubRoundBell::on_mouse_down"),
+    at<&shops::on_populate_bell>(0x4176d0, "HGPubRoundBell::on_populate_bell"),
+    at<&shops::do_select_frame_bell>(0x4176f0, "HGPubRoundBell::on_select_frame"),
+    at<&shops::on_press_recruit>(0x417780, "HGRecruitSuitButton::on_mouse_down"),
+    at<&info_panel::put>(0x417810, "HGInfoFiller::put"),
+    at<&info_panel::create_filler>(0x417830, "HGInfoFiller::create"),
+    at<&info_panel::create>(0x417a90, "HGInfoFiller::begin"),
+    at<&info_panel::show_left_title>(0x417aa0, "HGInfoFiller::show_left_title"),
+    at<&info_panel::show_middle_title>(0x417b00, "HGInfoFiller::show_middle_title"),
+    at<&info_panel::show_right_title>(0x417b60, "HGInfoFiller::show_right_title"),
+    at<&info_panel::do_select_frame_health>(0x417be0, "HGInfoHealthBar::on_select_frame"),
+    at<&info_panel::set_health>(0x417c60, "HGInfoHealthBar::set_health"),
+    at<&info_panel::create_label>(0x417ca0, "HGInfoLabel::create_label"),
+    at<&info_panel::add_picture>(0x417cf0, "HGInfoLabel::add_picture"),
+    at<&info_panel::show_picture>(0x417d20, "HGInfoLabel::show_picture"),
+    at<&info_panel::construct>(0x417d60, "HGInfoPanel::HGInfoPanel"),
+    at<&info_panel::on_populate>(0x417e60, "HGInfoPanel::on_populate"),
+    at<&info_panel::on_free>(0x418f10, "HGInfoPanel::on_free"),
+    at<&info_panel::close>(0x419090, "HGInfoPanel::close"),
+    at<&info_panel::open>(0x4190c0, "HGInfoPanel::open"),
+    at<&info_panel::show>(0x4190f0, "HGInfoPanel::show"),
+    at<&info_panel::choose_page>(0x419110, "HGInfoPanel::choose_page"),
+    at<&info_panel::refresh>(0x419410, "HGInfoPanel::refresh"),
+    at<&info_panel::do_select_frame>(0x419470, "HGInfoPanel::on_select_frame"),
+    at<&info_panel::face_of>(0x419530, "HGInfoPanel::face_of"),
+    at<&info_panel::face_of_kind>(0x419600, "HGInfoPanel::face_of_kind"),
+    at<&info_panel::weapon_name>(0x419640, "HGInfoPanel::weapon_name"),
+    at<&info_panel::shown_thing>(0x4197d0, "HGInfoPanel::shown_thing"),
+    at<&cheats::type>(0x419d40, "HGCheat::type"),
+    at<&cheats::use>(0x419e30, "HGCheat::use"),
+    at<&cheats::on_populate>(0x41a680, "HGCheat::on_populate"),
+    at<&of_page<SelectionPage, &info_panel::create_selection>>(0x40f120, "HGInfoSelection::create"),
+    at<&of_page<SelectionPage, &info_panel::refresh_selection>>(0x40f3b0, "HGInfoSelection::refresh"),
+    at<&of_page<ScrollPage, &info_panel::create_scroll>>(0x40f6d0, "HGInfoScrollSelection::create"),
+    at<&of_page<ScrollPage, &info_panel::refresh_scroll>>(0x40f980, "HGInfoScrollSelection::refresh"),
+    at<&of_page<SelectionPage, &info_panel::create_house>>(0x410050, "HGInfoBuildingDetails::create"),
+    at<&of_page<SelectionPage, &info_panel::refresh_house>>(0x410530, "HGInfoBuildingDetails::refresh"),
+    at<&of_page<SelectionPage, &info_panel::create_pub>>(0x410710, "HGInfoPubDetails::create"),
+    at<&of_page<SelectionPage, &info_panel::refresh_pub>>(0x410720, "HGInfoPubDetails::refresh"),
+    at<&of_page<WeaponShopDetails, &info_panel::create_weapon_shop>>(0x410770, "HGInfoWeaponDetails::create"),
+    at<&of_page<WeaponShopDetails, &info_panel::refresh_weapon_shop>>(0x410b20, "HGInfoWeaponDetails::refresh"),
+    at<&of_page<PartyDetails, &info_panel::create_dope_house>>(0x410cf0, "HGInfoDopeDetails::create"),
+    at<&of_page<PartyDetails, &info_panel::refresh_dope_house>>(0x410e00, "HGInfoDopeDetails::refresh"),
+    at<&of_page<PartyDetails, &info_panel::create_sex_house>>(0x410f60, "HGInfoSexDetails::create"),
+    at<&of_page<PartyDetails, &info_panel::refresh_sex_house>>(0x411070, "HGInfoSexDetails::refresh"),
+    at<&of_page<ShackDetails, &info_panel::create_shack>>(0x411160, "HGInfoShackDetails::create"),
+    at<&of_page<ShackDetails, &info_panel::refresh_shack>>(0x411790, "HGInfoShackDetails::refresh"),
+    at<&of_page<ShackDetails, &info_panel::step_shack>>(0x411840, "HGInfoShackDetails::step"),
+    at<&of_page<SelectionPage, &info_panel::refresh_vehicle>>(0x412f40, "HGInfoVehicleDetails::refresh"),
+    at<&of_page<PubInside, &shops::create_pub>>(0x4133f0, "HGInfoPubInternals::create"),
+    at<&of_page<PubInside, &shops::refresh_pub>>(0x413d40, "HGInfoPubInternals::refresh"),
+    at<&of_page<WeaponInside, &shops::create_weapons>>(0x414090, "HGInfoWeaponInternals::create"),
+    at<&of_page<WeaponInside, &shops::refresh_weapons>>(0x4148d0, "HGInfoWeaponInternals::refresh"),
+    at<&of_page<WeaponInside, &shops::step_weapons>>(0x414e30, "HGInfoWeaponInternals::step"),
+    at<&of_page<DopeInside, &shops::create_dope>>(0x414ea0, "HGInfoDopeInternals::create"),
+    at<&of_page<DopeInside, &shops::refresh_dope>>(0x415320, "HGInfoDopeInternals::refresh"),
+    at<&of_page<DopeInside, &shops::step_dope>>(0x415650, "HGInfoDopeInternals::step"),
+    at<&of_page<SexInside, &shops::create_sex>>(0x4156e0, "HGInfoSexInternals::create"),
+    at<&of_page<SexInside, &shops::refresh_sex>>(0x415f20, "HGInfoSexInternals::refresh"),
+    at<&of_page<HotelInside, &shops::create_hotel>>(0x416300, "HGInfoSuitInternals::create"),
+    at<&of_page<HotelInside, &shops::refresh_hotel>>(0x4166c0, "HGInfoSuitInternals::refresh"),
+    at<&of_page<UnitPage, &info_panel::create_unit_data>>(0x416cf0, "HGInfoUnitData::create"),
+    at<&of_page<UnitPage, &info_panel::refresh_unit_data>>(0x417020, "HGInfoUnitData::refresh"),
+    at<&info_panel::create_unit>(0x412200, "HGInfoUnitDetails::create"),
+    at<&info_panel::refresh_unit>(0x412980, "HGInfoUnitDetails::refresh"),
+    at<&info_panel::step_unit>(0x412c20, "HGInfoUnitDetails::step"),
+    at<&of_part<ScrollPage, &info_panel::create_scroll>>(0x4197f0, "HGInfoScrollSelection::create of a part"),
+    at<&of_part<ScrollPage, &info_panel::refresh_scroll>>(0x419800, "HGInfoScrollSelection::refresh of a part"),
+    at<&of_part<PubInside, &shops::create_pub>>(0x419810, "HGInfoPubInternals::create of a part"),
+    at<&of_part<PubInside, &shops::refresh_pub>>(0x419820, "HGInfoPubInternals::refresh of a part"),
+    at<&of_part<WeaponInside, &shops::create_weapons>>(0x419830, "HGInfoWeaponInternals::create of a part"),
+    at<&of_part<WeaponInside, &shops::refresh_weapons>>(0x419840, "HGInfoWeaponInternals::refresh of a part"),
+    at<&of_part<WeaponInside, &shops::step_weapons>>(0x419850, "HGInfoWeaponInternals::step of a part"),
+    at<&of_part<DopeInside, &shops::create_dope>>(0x419860, "HGInfoDopeInternals::create of a part"),
+    at<&of_part<DopeInside, &shops::refresh_dope>>(0x419870, "HGInfoDopeInternals::refresh of a part"),
+    at<&of_part<DopeInside, &shops::step_dope>>(0x419880, "HGInfoDopeInternals::step of a part"),
+    at<&of_part<SexInside, &shops::create_sex>>(0x419890, "HGInfoSexInternals::create of a part"),
+    at<&of_part<SexInside, &shops::refresh_sex>>(0x4198a0, "HGInfoSexInternals::refresh of a part"),
+    at<&of_part<UnitPage, &info_panel::create_unit_data>>(0x4198b0, "HGInfoUnitData::create of a part"),
+    at<&of_part<UnitPage, &info_panel::refresh_unit_data>>(0x4198c0, "HGInfoUnitData::refresh of a part"),
 };
 } // namespace
 // The program calls the simulation through jumps, which lead to the functions of Logix.dll that src/logic replaces.
@@ -609,12 +759,13 @@ constexpr Jump kJumps[] = {
 std::span<const port::Binding> bindings() {
     static const std::vector<port::Binding> all = [] {
         std::vector<port::Binding> v(std::begin(kTable), std::end(kTable));
-        for (const Jump& j : kJumps)
-            for (const port::Binding& b : logic::bindings()) if (b.at == j.to && b.module == std::string_view("logix")) {
+        for (const auto table : {logic::bindings(), triggers::bindings()})
+            for (const port::Binding& b : table) {
+                const auto* const j = std::ranges::find(kJumps, b.at, &Jump::to);
+                if (j == std::end(kJumps) || b.module != std::string_view("logix")) continue;
                 v.push_back(b);
                 v.back().module = "hooligans";
-                v.back().at = j.from;
-                break;
+                v.back().at = j->from;
             }
         return v;
     }();

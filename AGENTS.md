@@ -3,10 +3,11 @@
 Native Linux port of *Hooligans: Storm Over Europe* (2002) for owners of the game. No Wine or Proton at run time, no game files in the
 repository. `goal.md` is the specification; its section 0 overrides everything else.
 
-**The game is being rewritten in C++, function by function. Until that is done the original program still runs inside ours**, and every
-report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory.py` computes them, nobody writes them by hand.
+**The game is C++ now (2026-12-26): no code of the original runs, and imports contain none of its program files.** Counts and evidence are in
+`docs/port-status.md`; `tools/port_inventory.py` computes the table, nobody writes it by hand. Developer builds (`-DHGN_COMPARE=ON`) can still run the
+original beside our functions (`src/compare`); that is the measure for every change of behaviour.
 
-## Rewriting a function
+## Changing or rewriting a function
 1. Pick from `.local/port/inventory.tsv` (address, size, class and slot, copies, status). Take whole classes or files, callees first.
 2. Machine code decides, pseudocode helps (`.local/ghidra`; it misses functions reached only through tables). Check calling convention,
    signedness, order of evaluation, and which bits of the result callers use.
@@ -24,26 +25,28 @@ report has to say so. Counts are in `docs/port-status.md`; `tools/port_inventory
    arguments and results of all connected functions with the machine code. Look which library function compares texts: some ignore capital letters.
 7. A difference is our fault until the machine code says otherwise. Never exempt bytes to make a comparison pass.
 
-New code must not depend on `src/win32` or on addresses, except in `bindings.cpp` and through `port::Original` for functions that are not
-rewritten yet.
+New code must not depend on addresses, except in `bindings.cpp`. Call a C++ function directly; `port::Original` is for functions known only by
+their number, such as virtual ones. Nothing outside `src/compare` may include it.
 
 ## Architecture today
-The game consists of 32-bit Windows modules. We map them inside our 64-bit process and the CPU runs them directly through a
-32-bit code segment (`src/runtime`). Everything they import from Windows is native C++ (`src/win32`). The guest has its own
-threads; window, canvas, presentation and input run on the main thread through SDL3 (`src/app`, `src/renderer`), so the
-picture rate does not change the speed of the game.
+Ordinary 64-bit C++. Objects keep the layout of 2002 with 32-bit pointers, because saved games and network messages are these objects; their memory
+lies below 4 GiB (`src/runtime`). `src/image` builds the tables of classes and variables at the start; a 32-bit word in such a table leads to the number
+of a C++ function. The game has its own threads; window, canvas, presentation and input run on the main thread through SDL3 (`src/app`,
+`src/renderer`), so the picture rate does not change the speed of the game.
+
+The original consisted of four modules. Addresses in `bindings.cpp` and in comments are theirs:
 
 | Module | Role | Base |
 |---|---|---|
 | `Hooligans.exe` | Game and interface | fixed, 0x400000 |
-| `XIIIGame.dll` | Platform layer: DirectDraw 4, DirectSound, CD audio through MCI, DirectShow films, files, input. Not loaded any more: `src/platform` has taken its place | 0x10000000 preferred |
-| `Logix.dll` | Simulation | relocated |
-| `XIIIConnection.dll` | Network, Winsock 1.1. Not loaded any more: `src/net` has taken its place | relocated |
+| `XIIIGame.dll` | Platform layer on DirectX, now `src/platform` | 0x10000000 preferred |
+| `Logix.dll` | Simulation, now `src/logic` and `src/triggers` | relocated |
+| `XIIIConnection.dll` | Network, now `src/net` | relocated |
 
 The DLLs export decorated C++ names, which name most of the interfaces.
 
 ## Editions
-The files of the USA disc are the reference. SHA-256, first 12 digits:
+The files of the USA disc are the reference. Imports hold none of these files; the hashes only tell which edition it is. SHA-256, first 12 digits:
 
 | File | USA | Europe | RIP and NoCD |
 |---|---|---|---|
@@ -56,13 +59,14 @@ The files of the USA disc are the reference. SHA-256, first 12 digits:
 | Path | Purpose |
 |---|---|
 | `src/core` | Log, XDG folders, case-insensitive lookup, settings |
-| `src/runtime` | Guest memory, PE loader, calls between 32 and 64 bit, threads, hooks (`guest.h`) |
-| `src/win32` | Temporary: native versions of the imported Windows functions |
-| `src/port` | Temporary: `port.h` binds rewritten functions, `journal.h` compares them with the original |
-| `src/base` | Rewritten: classes of the game's own library |
-| `src/platform` | Rewritten: replaces `XIIIGame.dll` (`docs/platform-layer.md`) |
-| `src/logic`, `src/triggers`, `src/opponents`, `src/ui`, `src/screens`, `src/play`, `src/match` | Rewritten: rules of the game, mission events, computer opponents, interface, menu pages, missions on the screen, exchange between players |
-| `src/net` | Rewritten: network games on Linux sockets; `bindings.cpp` gives them to the program |
+| `src/runtime` | Memory below 4 GiB, functions behind 32-bit numbers, threads (`guest.h`) |
+| `src/image` | Tables of classes, functions and variables, built at the start; texts for the player (`player_texts.h`) |
+| `src/port` | `port.h`: which C++ function belongs to which number |
+| `src/compare` | **Developer builds only.** Runs the original beside our functions and compares them: loader, 32-bit code segment, Windows functions, patches |
+| `src/base` | Classes of the game's own library |
+| `src/platform` | Layer to the system (`docs/platform-layer.md`); `host.h` is the border to the application |
+| `src/logic`, `src/triggers`, `src/opponents`, `src/ui`, `src/screens`, `src/play`, `src/match` | Rules of the game, mission events, computer opponents, interface, menu pages, missions on the screen, exchange between players |
+| `src/net` | Network games on Linux sockets |
 | `src/game` | What is special to this game: settings file, timing (`game.h`) |
 | `src/renderer` | `canvas.h` with Vulkan and OpenGL behind it |
 | `src/audio`, `src/video` | SDL3 mixer; film decoder on FFmpeg |

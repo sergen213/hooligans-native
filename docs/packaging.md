@@ -60,7 +60,8 @@ downloads the build tools and takes several minutes, depending on the mirrors; l
 It runs on the directory and again on the finished image, and stops the build when a file
 
 - is identical to an original file (SHA-256). `original-files.sha256` holds hashes only, so CI needs no game. It covers both
-  discs (images, tracks, files, unpacked cabinets), the RIP and NoCD files and the four archives they came in,
+  discs (images, tracks, files, unpacked cabinets), the RIP and NoCD files, the four archives they came in, and the
+  `program-texts.txt` that an import makes,
 - is not on the list of expected paths, or its content does not match its type (x86-64 ELF, text, project icon),
 - has a game or media extension (`.x13`, `.m13`, `.iso`, `.bin`, `.cue`, `.exe`, `.dll`, `.wav`, ...), is larger than 48 MiB,
   or takes the total above 320 MiB,
@@ -78,7 +79,8 @@ packaging/smoke-test.sh IMAGE.AppImage
 packaging/smoke-test.sh --media 'Disc (USA).cue' [--campaign] IMAGE.AppImage
 packaging/smoke-test.sh --media 'Disc (USA).cue' --upgrade-from OLD.AppImage IMAGE.AppImage
 packaging/smoke-test.sh --system leap-15.6 --media 'Disc (USA).cue' --campaign IMAGE.AppImage     # the oldest glibc
-packaging/smoke-test.sh --media 'Disc (Europe).cue' --not-playable IMAGE.AppImage       # or the RIP archive
+packaging/smoke-test.sh --media 'Disc (Europe).cue' --campaign IMAGE.AppImage
+packaging/smoke-test.sh --media 'RIP.zip' --incomplete IMAGE.AppImage
 ```
 
 All of them unpack a fresh system without Wine and extraction tools, Ubuntu 24.04 unless `--system` names another one, and
@@ -86,8 +88,8 @@ check its glibc version first. With bubblewrap, `build-in-container.sh` must hav
 and checked by SHA-256. The second command imports the disc into a home directory with spaces in its name, verifies the
 installation, starts the first mission without a display, saves it, starts everything again, loads the save, and checks that
 the installation and the saves were not changed. The third does the first half with an older image. The fourth repeats the
-second with glibc 2.38. The last one expects imported data, a message that says why the program cannot run, no modified
-program among the imported files, and a refusal to start. `--campaign` also wins the first missions with the program of the
+second with glibc 2.38. The European disc must do everything the USA disc does. The last one expects a message that says what is
+missing, and a game that reaches its menu all the same. No import may hold an `.exe` or `.dll` file. `--campaign` also wins the first missions with the program of the
 image; each must end at the recorded step with the recorded random number, which shows that the packaged build simulates
 like the one the recording was made with. Pictures and logs are in `build/smoke-test`. It uses the import command; the
 launcher's import dialog is tested in `tests/launcher`. No window, GPU or sound device takes part.
@@ -127,4 +129,3 @@ use. Copyright licences do not cover patents; nobody has examined that question 
 |---|---|
 | "Cannot mount AppImage" | Install fuse3, or set `APPIMAGE_EXTRACT_AND_RUN=1` |
 | "version `GLIBC_…` or `CXXABI_…` not found" | The system is older than the table above allows, or the image was built directly on a newer system; use the container image |
-| `modify_ldt` error | The kernel or a sandbox blocks it; the program needs 32-bit code segments |

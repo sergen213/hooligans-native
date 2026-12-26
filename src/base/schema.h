@@ -9,4 +9,5 @@ namespace hgn::base {
 struct Library;
 port::addr text_of_module(const Library&, std::string_view text); // where the original program has this text
 void add_schema(std::vector<port::Binding>& table);
+void register_all(const Library&);                // what the start code of the original does; for a module that we build ourselves (src/image)
 } // namespace hgn::base

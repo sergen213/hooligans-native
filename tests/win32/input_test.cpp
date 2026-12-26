@@ -1,8 +1,8 @@
 // What the window procedure of the game reads from mouse messages. A guest thread owns the window, as in the game.
 #include "runtime/guest.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <array>
 #include <atomic>
 #include <gtest/gtest.h>
@@ -49,7 +49,7 @@ void play(guest::Call&) {
 
 TEST(Input, MouseMessagesCarryShiftAndControlUntilTheFocusIsLost) {
     win32::install({}, g_host);
-    guest::init_thunks(); guest::install_signal_handlers();
+    guest::use_machine_code(); guest::install_signal_handlers();
     const uint32_t thread = guest::create_thread(guest::make_thunk("test", &play, 4), 0, 0, false, nullptr);
     ASSERT_EQ(guest::wait_objects(std::array{thread}, false, 5000), 0u);
     guest::handles().close(thread);

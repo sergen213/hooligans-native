@@ -18,7 +18,8 @@ Not visible in the import tables:
 - The Indeo 5 video codec that DirectShow would load on Windows.
 - Red Book audio: music tracks 02 to 10 of the disc, played through MCI.
 
-Everything has a native replacement in `src/win32`. Nothing from Windows or Wine is needed or shipped. What is still missing or
+The game does all of this itself (`src/platform`, `src/net`). Nothing from Windows or Wine is needed or shipped. Developer builds that run the
+original for comparison bring simple versions of these functions along (`src/compare/win32`). What is still missing or
 untested there is in the documents about the subsystems and in the [compatibility matrix](compatibility-matrix.md).
 
 ## What the host needs

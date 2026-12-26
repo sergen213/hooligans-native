@@ -11,10 +11,10 @@
 #include "logic/classes.h"
 #include "logic/parts.h"
 #include "logic/ways.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
 #include "triggers/bindings.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <bit>
 #include <cstdlib>
 #include <format>

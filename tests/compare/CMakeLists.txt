@@ -1,0 +1,6 @@
+if(NOT HGN_COMPARE)
+    return()
+endif()
+add_executable(hgn_compare_tests test_patches.cpp)
+target_link_libraries(hgn_compare_tests PRIVATE hgn_compare GTest::gtest_main)
+gtest_discover_tests(hgn_compare_tests TEST_PREFIX compare. DISCOVERY_MODE PRE_TEST)

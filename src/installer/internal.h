@@ -13,13 +13,15 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "image/player_texts.h"
 #include "installer/installer.h"
 
 namespace hgn::installer::detail {
 namespace fs = std::filesystem;
 
 inline constexpr std::string_view kExeName = "Hooligans.exe";
-inline constexpr std::string_view kMainArchive = "hooligans.x13";
+using image::kTextsFile;
+inline constexpr std::string_view kMainArchive = "hooligans.x13", kSecondArchive = "resource.x13"; // the game starts with these two
 inline constexpr std::string_view kSettingsFile = "XIIIHooligans.ini"; // the player's to change, so never compared
 inline constexpr std::string_view kManifestName = "manifest.json";
 inline constexpr std::string_view kStagingInfix = ".staging-";
@@ -27,6 +29,7 @@ inline constexpr uint64_t kHeadroom = 32u << 20;
 // Media are untrusted. A CD holds less than 1 GB, so these bounds never meet a genuine one.
 inline constexpr uint64_t kMaxFile = 2ull << 30, kMaxTotal = 4ull << 30;
 inline constexpr size_t kMaxEntries = 20'000;
+inline constexpr uint64_t kMaxProgram = 16u << 20;
 
 // Leaves an operation; the public functions turn it into a Result.
 struct Failure : std::exception {
@@ -86,7 +89,7 @@ struct FileEntry { std::string path; uint64_t size = 0; std::string digest; };
 struct Edition {
     std::string_view id, label, region;
     Program program;
-    std::string_view exe, game_dll, logix_dll, connection_dll; // SHA-256
+    std::string_view exe;          // SHA-256
     std::string_view setup_header; // SHA-256 of data1.hdr; empty when there is no disc
     std::string_view volume_date;  // creation time in the ISO 9660 volume descriptor
 };
@@ -96,8 +99,10 @@ struct Catalogue { std::span<const Edition> editions; std::span<const KnownFile>
 const Catalogue& catalogue();
 extern const Catalogue* catalogue_override; // test seam: synthetic media cannot have the real hashes
 const Edition* edition_by(std::string_view Edition::* key, std::string_view value); // nullptr when unknown
-// The guest addresses we patch are only valid for one exact set of modules. Empty when all three libraries match.
-std::string first_foreign_module(const fs::path& game_dir, const Edition&);
+// By a logo that differs between the discs. digest_of gives the SHA-256 of a file below the game folder, or nothing.
+const Edition* edition_by_logo(const std::function<std::string(std::string_view)>& digest_of);
+bool is_readable(std::string_view exe_sha256);
+bool is_program_file(std::string_view path); // of the original, by its name
 
 using Presence = std::map<std::string, uint64_t>; // lower-case path below the game folder -> size
 // What a complete game of this edition has and `have` lacks. An unknown edition is measured by what all editions share.
@@ -203,6 +208,7 @@ struct Medium {
 };
 // Throws Failure. Without a scratch directory archives are only listed, which is enough for info.
 Medium open_medium(const fs::path&, const Context&, const fs::path& scratch = {});
+void look_at_program(Medium&, const Context&); // for an edition that is not known: names it by its program
 struct Item {
     std::string path;
     Resource resource = Resource::GameData;
@@ -212,13 +218,16 @@ struct Item {
     const CabinetFile* packed = nullptr;
     const TreeFile* loose = nullptr;
     const AudioTrack* track = nullptr;
+    bool from_program = false; // the source is the program, and its texts are what is written
 };
-// Everything of the game that the medium can deliver, without programs that may not be taken over.
+// Everything of the game that the medium can deliver. Of the program only its texts.
 std::vector<Item> items_of(const Medium&);
 void write_item(const Medium&, const Item&, const fs::path& to, const Context&, const BytesFn& on_bytes);
 
 // ---- manifest and registry --------------------------------------------------------------------------------
-std::vector<MissingResource> lacking(std::string_view edition, const std::vector<FileEntry>&); // both of the above for a file list
+bool has_texts(const std::vector<FileEntry>&); // the file, or a readable program
+bool has_texts(const fs::path& game_dir);
+std::vector<MissingResource> lacking(std::string_view edition, const std::vector<FileEntry>&); // for a file list, altered files included
 struct SourceRecord { std::string kind, path, edition; uint64_t bytes = 0; };
 struct Manifest {
     std::string id, imported_at, tool_version;

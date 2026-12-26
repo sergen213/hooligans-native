@@ -1,8 +1,11 @@
 # DirectDraw analysis
 
+**Since 2026-12-26 the game does this itself (`src/platform`).** The files named below answer the original program in developer builds, and the game keeps the
+same behaviour.
+
 Since `src/platform` has taken the place of `XIIIGame.dll` ([platform-layer.md](platform-layer.md)) this only matters for `HGN_PORT=original`.
 
-What `XIIIGame.dll` asks of DirectDraw, and how `src/win32/ddraw.cpp` and `src/win32/pixels.cpp` answer. How the game composes its
+What `XIIIGame.dll` asks of DirectDraw, and how `src/compare/win32/ddraw.cpp` and `src/compare/win32/pixels.cpp` answer. How the game composes its
 picture is described in [rendering-analysis.md](rendering-analysis.md).
 
 ## 1. Use by the engine

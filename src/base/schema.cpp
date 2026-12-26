@@ -2,6 +2,8 @@
 #include "base/object.h"
 #include "base/registry.h"
 #include "base/stream.h"
+#include "image/image.h"
+#include <algorithm>
 #include <array>
 #include <numbers>
 
@@ -28,6 +30,7 @@ template <const Library& L> struct Schema;
 // Original code and ours use the same registry, so its names are the texts in the data of the original module. Each is there once,
 // at a multiple of four. Short ones can look like a number: a name comes behind another text.
 addr text_of_module(const Library& library, std::string_view text) {
+    if (const addr ours = image::text(library.module, text)) return ours;
     const guest::Module& m = *guest::find_module(library.module);
     const std::string_view image(guest::ptr<const char>(m.base), m.size), wanted(text.data(), text.size() + 1);
     for (size_t at = library.texts - m.preferred; (at = image.find(wanted, at)) != image.npos; ++at) {
@@ -107,7 +110,17 @@ template <const Library& L> struct Adder {
         each(S::radians, [&]<size_t I> { add<&set_radians<L, I>, Cdecl>(S::radians[I].at, "set_radians"); });
     }
 };
+// In the order of the original, which is that of the addresses: a property belongs to the class that was registered last.
+template <const Library& L> void register_in_order() {
+    using S = Schema<L>;
+    std::vector<std::pair<addr, void (*)()>> all;
+    Adder<L>::each(S::classes, [&]<size_t I> { all.emplace_back(S::classes[I].setup, &register_class<L, I>); });
+    Adder<L>::each(S::properties, [&]<size_t I> { all.emplace_back(S::properties[I].setup, &register_property<L, I>); });
+    std::ranges::sort(all);
+    for (const auto& [at, add] : all) add();
+}
 } // namespace
+void register_all(const Library& library) { &library == &kProgram ? register_in_order<kProgram>() : register_in_order<kLogic>(); }
 void add_schema(std::vector<port::Binding>& table) {
     Adder<kProgram>{table}.run();
     Adder<kLogic>{table}.run();

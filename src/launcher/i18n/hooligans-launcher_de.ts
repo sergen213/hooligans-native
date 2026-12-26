@@ -282,10 +282,6 @@
         <translation>Weitere Kopien</translation>
     </message>
     <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Ordner wählen, der Hooligans.exe enthält</translation>
-    </message>
-    <message>
         <source>No other copy of the game was found.</source>
         <translation>Keine weitere Kopie des Spiels gefunden.</translation>
     </message>
@@ -326,6 +322,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>The launcher now uses this copy</source>
         <translation>Der Launcher verwendet jetzt diese Kopie</translation>
+    </message>
+    <message>
+        <source>Game data is missing</source>
+        <translation>Spieldaten fehlen</translation>
+    </message>
+    <message>
+        <source>Add it from another original with “Add missing parts”.</source>
+        <translation>Ergänze sie mit „Fehlende Teile ergänzen“ aus einem anderen Original.</translation>
     </message>
     <message>
         <source>All files are in order</source>
@@ -370,6 +374,10 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Sucht nach Kopien in Wine, Lutris, Bottles und Heroic.</translation>
     </message>
     <message>
+        <source>Choose the folder with the game&apos;s data (hooligans.x13)</source>
+        <translation>Wähle den Ordner mit den Spieldaten (hooligans.x13)</translation>
+    </message>
+    <message>
         <source>cannot be started</source>
         <translation>nicht startbar</translation>
     </message>
@@ -384,18 +392,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>Imported from: %1</source>
         <translation>Importiert aus: %1</translation>
-    </message>
-    <message>
-        <source>The game program is missing</source>
-        <translation>Das Spielprogramm fehlt</translation>
-    </message>
-    <message>
-        <source>This edition cannot be started</source>
-        <translation>Diese Ausgabe kann nicht gestartet werden</translation>
-    </message>
-    <message>
-        <source>Import the USA edition, or add its program to this copy with “Add missing parts”.</source>
-        <translation>Importiere die USA-Ausgabe oder ergänze ihr Programm in dieser Kopie mit „Fehlende Teile ergänzen“.</translation>
     </message>
     <message>
         <source>The game can be played, but it is not complete</source>
@@ -653,14 +649,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Einige Spieldateien fehlen oder sind beschädigt.</translation>
     </message>
     <message>
-        <source>The game program is missing.</source>
-        <translation>Das Spielprogramm fehlt.</translation>
-    </message>
-    <message>
-        <source>The program of this edition cannot be started.</source>
-        <translation>Das Programm dieser Ausgabe kann nicht gestartet werden.</translation>
-    </message>
-    <message>
         <source>Import the game</source>
         <translation>Spiel importieren</translation>
     </message>
@@ -694,10 +682,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>Session</source>
         <translation>Sitzung</translation>
-    </message>
-    <message>
-        <source>There, but it cannot be started here</source>
-        <translation>Vorhanden, aber hier nicht startbar</translation>
     </message>
     <message>
         <source>Complete</source>
@@ -1383,8 +1367,16 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>%1 mit: %2</translation>
     </message>
     <message>
-        <source>Game program</source>
-        <translation>Spielprogramm</translation>
+        <source>Original program</source>
+        <translation>Originalprogramm</translation>
+    </message>
+    <message>
+        <source>The program on this disc is locked by its copy protection, so its texts cannot be read.</source>
+        <translation>Das Programm auf dieser Disc ist durch seinen Kopierschutz gesperrt, deshalb lassen sich seine Texte nicht lesen.</translation>
+    </message>
+    <message>
+        <source>The game is played without it. Names of teams, a few labels and the credits are those of hooligans-native; your own USA disc can add the original ones.</source>
+        <translation>Das Spiel läuft ohne es. Die Namen der Teams, einige Beschriftungen und der Abspann stammen von hooligans-native; deine eigene USA-Disc kann die originalen ergänzen.</translation>
     </message>
     <message>
         <source>Game data</source>
@@ -1419,6 +1411,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Handbuch</translation>
     </message>
     <message>
+        <source>Original names and labels</source>
+        <translation>Originale Namen und Beschriftungen</translation>
+    </message>
+    <message>
+        <source>Changed: this copy has no sound effects and no voices, as in RIP versions</source>
+        <translation>Verändert: Diese Kopie hat keine Geräusche und keine Stimmen, wie bei RIP-Versionen</translation>
+    </message>
+    <message>
         <source>Stand-ins or shortened files, as in RIP versions</source>
         <translation>Platzhalter oder gekürzte Dateien, wie in RIP-Versionen</translation>
     </message>
@@ -1448,20 +1448,16 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         </translation>
     </message>
     <message>
+        <source>Words of hooligans-native are used</source>
+        <translation>Es werden Wörter von hooligans-native verwendet</translation>
+    </message>
+    <message>
         <source>Missing</source>
         <translation>Fehlt</translation>
     </message>
     <message>
-        <source>The program of this edition is locked by the copy protection of its disc, so it cannot be started here. The program of the USA edition can.</source>
-        <translation>Das Programm dieser Ausgabe ist durch den Kopierschutz der CD gesperrt und kann hier nicht gestartet werden. Das Programm der USA-Ausgabe schon.</translation>
-    </message>
-    <message>
         <source>The program in this copy was changed by somebody else. It is never used.</source>
         <translation>Das Programm in dieser Kopie wurde von jemand anderem verändert. Es wird nie verwendet.</translation>
-    </message>
-    <message>
-        <source>The program of this copy is not known, so it cannot be started here.</source>
-        <translation>Das Programm dieser Kopie ist nicht bekannt und kann hier nicht gestartet werden.</translation>
     </message>
     <message>
         <source>Unknown edition</source>
@@ -1542,10 +1538,6 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>Open the launcher without the game</source>
         <translation>Launcher ohne das Spiel öffnen</translation>
-    </message>
-    <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Ordner wählen, der Hooligans.exe enthält</translation>
     </message>
     <message>
         <source>Installer</source>
@@ -1638,6 +1630,10 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>A folder in which the game was installed earlier.</source>
         <translation>Ein Ordner, in dem das Spiel früher installiert wurde.</translation>
+    </message>
+    <message>
+        <source>Choose the folder with the game&apos;s data (hooligans.x13)</source>
+        <translation>Wähle den Ordner mit den Spieldaten (hooligans.x13)</translation>
     </message>
     <message>
         <source>Extracted files</source>
@@ -1763,12 +1759,8 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Lege diese Dateien neben die CUE-Datei und wähle sie dann erneut:</translation>
     </message>
     <message>
-        <source>This copy cannot be started on its own</source>
-        <translation>Diese Kopie allein ist nicht startbar</translation>
-    </message>
-    <message>
-        <source>Its data can be imported. Add the USA edition with “Add another original” to play.</source>
-        <translation>Ihre Daten können importiert werden. Füge zum Spielen mit „Weiteres Original hinzufügen“ die USA-Ausgabe hinzu.</translation>
+        <source>Next step: choose “Add missing parts” and pick another original of yours.</source>
+        <translation>Nächster Schritt: Wähle „Fehlende Teile ergänzen“ und dann ein anderes Original von dir.</translation>
     </message>
     <message>
         <source>This original can be imported, but parts are missing</source>
@@ -1809,10 +1801,6 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>The files are here, but the game cannot be started yet</source>
         <translation>Die Dateien sind da, aber das Spiel kann noch nicht gestartet werden</translation>
-    </message>
-    <message>
-        <source>Next step: choose “Add missing parts” and pick your USA edition.</source>
-        <translation>Nächster Schritt: Wähle „Fehlende Teile ergänzen“ und dann deine USA-Ausgabe.</translation>
     </message>
     <message>
         <source>File: %1 (%2)</source>

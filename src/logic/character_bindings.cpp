@@ -100,6 +100,7 @@ Move* move_of_car(void*, int32_t n) {
     return static_cast<Move*>((*move_table(n < kFirstOfCars ? MoveTable::Things : MoveTable::Cars))[n]);
 }
 template <class... A> void nothing_with(void*, A...) {}
+int32_t nothing(void*) { return 0; }
 template <bool kAnswer, class... A> bool says(void*, A...) { return kAnswer; }
 void add_reserved(Brain* b, float v, uint32_t) { b->reserved_3d = float(double(b->reserved_3d) + v); }
 void delete_through_table(Brain* b, float v, uint32_t unused) { port::virtual_call<void>(b, 3, v, unused); }
@@ -326,7 +327,7 @@ constexpr port::Binding kParts[] = { // fault of the original: the plan that a p
     at<static_cast<void (*)(ContainerThing*)>(&release)>(0x1001eb80, "Building::release"), at<static_cast<void (*)(ContainerThing*)>(&release)>(0x100069b0, "Pub::release"), at<static_cast<bool (*)(Building*)>(&step)>(0x100056a0, "DopeHouse::step"), at<static_cast<void (*)(ContainerThing*)>(&after_loading)>(0x10005da0, "PoliceStation::after_loading"),
     at<static_cast<void (*)(ContainerThing*, Unit*)>(&let_out)>(0x100064b0, "Pub::let_out"), at<&after_loading_car>(0x1001fcb0, "PoliceBus::after_loading"), at<&owner_of>(0x1001eb90, "Thing::owner"), at<&nothing_with<>>(0x100042f0, "does_nothing(0)"),
     at<&nothing_with<>>(0x10063b20, "Brain::does_nothing"), at<&nothing_with<uint32_t>>(0x10063420, "Brain::does_nothing(1)"), at<&nothing_with<uint32_t>>(0x10004130, "Thing::set_plan"), at<&nothing_with<uint32_t>>(0x10004140, "Thing::add_plan"),
-    at<&says<true, uint32_t>>(0x10004740, "answers_yes(1)"), at<&says<false, uint32_t>>(0x1005f9b0, "answers_no(1)"), at<&says<false, uint32_t, uint32_t>>(0x10061180, "answers_no(2)"), at<&add_reserved>(0x100640a0, "Brain::add_reserved"),
+    at<&says<true, uint32_t>>(0x10004740, "answers_yes(1)"), at<&says<false, uint32_t>>(0x1005f9b0, "answers_no(1)"), at<&says<false, uint32_t, uint32_t>>(0x10061180, "answers_no(2)"), at<&nothing>(0x10078f30, "Driver::nothing"), at<&add_reserved>(0x100640a0, "Brain::add_reserved"),
     at<&delete_through_table>(0x10063b30, "Brain::add_reserved(call)"), at<&move_of_car>(0x1001dcf0, "Car::move_at"), at<&whole<Car, offsetof(Car, pushable), offsetof(Car, thing)>>(0x1001ce10, "Car::pushable.thing"), at<&whole<PoliceBus, offsetof(PoliceBus, jail), offsetof(Car, thing)>>(0x1001cf30, "PoliceBus::jail.thing"),
     at<&whole<PoliceStation, offsetof(PoliceStation, jail), 0>>(0x10005d90, "PoliceStation::jail.thing"), at<&whole<PushableThing, offsetof(PushableThing, pushable), 0>>(0x10025d70, "PushableThing::pushable.thing"), at<&whole<TrainConductor, offsetof(TrainConductor, unit), 0>>(0x1001fb20, "TrainConductor::driver"), at<&step_pushable<static_cast<bool (*)(ContainerThing*)>(&step)>>(0x1001fd40, "Car::pushable.step"),
     at<&step_pushable<&step_train>>(0x1001fd30, "Train::pushable.step"), at<&step_part>(0x10027df0, "PushableThing::pushable.step"), at<&set_part<&ThingInfo::x>>(0x1001cd10, "BusDriver::thing.set_x"), at<&set_part<&ThingInfo::y>>(0x1001cd20, "BusDriver::thing.set_y"),

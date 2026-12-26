@@ -1,3 +1,4 @@
+#include "compare/check.h"
 // Library functions that recorded missions do not reach: the user's own modules (HGN_GAME_DIR) and our functions run on the same
 // made-up objects, and the bridge compares everything that they change. Only calls from here are compared, not what they call.
 #include "base/bindings.h"
@@ -9,9 +10,9 @@
 #include "base/page.h"
 #include "base/resources.h"
 #include "base/stream.h"
-#include "runtime/internal.h"
+#include "compare/machine.h"
 #include "runtime/sync.h"
-#include "win32/host.h"
+#include "compare/win32/host.h"
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
@@ -63,7 +64,7 @@ protected:
     static void SetUpTestSuite() {
         const char* const dir = std::getenv("HGN_GAME_DIR");
         if (!dir || !*dir) return;
-        ASSERT_TRUE(guest::init_memory());
+        guest::use_machine_code();
         guest::install_signal_handlers();
         win32::Options options;
         options.game_dir = dir;

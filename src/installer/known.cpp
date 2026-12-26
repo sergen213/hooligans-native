@@ -4,7 +4,7 @@
 
 namespace hgn::installer {
 std::string_view to_string(Resource r) {
-    static constexpr std::string_view kNames[] = {"program", "game data", "campaign levels", "multiplayer levels", "team logos", "films", "music", "settings", "manual"};
+    static constexpr std::string_view kNames[] = {"program", "game data", "campaign levels", "multiplayer levels", "team logos", "films", "music", "settings", "manual", "texts of the program"};
     return kNames[size_t(r)];
 }
 std::string_view to_string(MediaKind k) {
@@ -14,24 +14,19 @@ std::string_view to_string(MediaKind k) {
 
 namespace detail {
 namespace {
-constexpr std::string_view kLogix = "594bfdf3c2458d653cc70a2dd4844118e2343644f795ded26d97430108ed9e1d";
-constexpr std::string_view kConnection = "a0a955799d888524f6b747db76cdec6639f18e2a11a4d115543f9e353775c5b0";
-constexpr std::string_view kGameUsa = "ba52abf320d5e5f62d390a54ea50fe957f2ceed26e8acbd5c0b2f13bb1fce4e9";
-constexpr std::string_view kGameEu = "871d350d7c7185c42bd255b25819633bdb2c8cdb1e5c8fe4576c73596df1e815";
-
 constexpr Edition kEditions[] = {
-    {"usa", "Hooligans: Storm Over Europe (USA disc)", "USA", Program::Runnable,
-     "59688f445ef3bd9de47673c093f1ae2e0c4c684976e9b9f67c6e41c697e88a48", kGameUsa, kLogix, kConnection,
+    {"usa", "Hooligans: Storm Over Europe (USA disc)", "USA", Program::Readable, image::kReadableProgram,
      "c14bdf0cfded4dd017c392e205a2eb6e647769424fc9be3c80b7f842accc3b77", "2002061710334500"},
-    {"eu", "Hooligans: Storm Over Europe (European disc, copy-protected program)", "Europe", Program::CopyProtected,
-     "dedd406756193009a766bb19706cf35bc870fa5285583c3ce9ecab048dd07f85", kGameEu, kLogix, kConnection,
+    {"eu", "Hooligans: Storm Over Europe (European disc)", "Europe", Program::CopyProtected,
+     "dedd406756193009a766bb19706cf35bc870fa5285583c3ce9ecab048dd07f85",
      "4d051e754477e27e71435f0291e3c6c80d726cf5dd8f1871d2801e635f4927ae", "2002011510225400"},
     // The RIP version and the separate NoCD file have the same program.
-    {"modified", "Hooligans: Storm Over Europe (modified NoCD program)", "", Program::Cracked,
-     "0c90bd036ae95291a58a96e2cf60d21e33a51129548f20ab13de58298708c005", kGameEu, kLogix, kConnection, "", ""},
+    {"modified", "Hooligans: Storm Over Europe (RIP or NoCD version)", "", Program::Cracked,
+     "0c90bd036ae95291a58a96e2cf60d21e33a51129548f20ab13de58298708c005", "", ""},
 };
 // Names, sizes and digests of what the setups of both discs install in full, and of the music as we write it (from
-// index 01 of each track). Another drive reads audio with another sample offset, so a music digest only confirms.
+// index 01 of each track). Another drive reads audio with another sample offset, so a music digest only confirms. The file with the texts
+// is also written by us, from the USA program: a change of its format needs the new digest here.
 constexpr KnownFile kFiles[] = {
 #include "installer/known_files.inc"
 };
@@ -49,18 +44,21 @@ const Edition* edition_by(std::string_view Edition::* key, std::string_view valu
     return value.empty() || it == all.end() ? nullptr : &*it;
 }
 
-std::string first_foreign_module(const fs::path& game_dir, const Edition& edition) {
-    // Not XIIIGame.dll and XIIIConnection.dll: our own code has taken their place, and the game runs without the files.
-    const std::pair<std::string_view, std::string_view> modules[] = {{"Logix.dll", edition.logix_dll}};
-    for (const auto& [name, digest] : modules) {
-        const auto path = resolve_nocase(game_dir, name);
-        const auto hash = path ? hash_file(*path) : std::nullopt;
-        if (!hash || hash->digest != digest) return std::string(name);
-    }
-    return {};
+const Edition* edition_by_logo(const std::function<std::string(std::string_view)>& digest_of) {
+    for (const auto& f : catalogue().files)
+        if (f.resource == Resource::Logos && f.editions != kBoth && digest_of(f.path) == f.digest) return edition_by(&Edition::id, f.editions == kUsa ? "usa" : "eu");
+    return nullptr;
+}
+bool is_readable(std::string_view exe_sha256) {
+    const Edition* e = edition_by(&Edition::exe, exe_sha256);
+    return e && e->program == Program::Readable;
+}
+bool is_program_file(std::string_view path) {
+    const std::string p = ascii_lower(path);
+    return std::ranges::any_of(catalogue().files, [&](const KnownFile& f) { return f.resource == Resource::Program && ascii_lower(f.path) == p; });
 }
 
-bool is_required(Resource r) { return r == Resource::Program || r == Resource::GameData || r == Resource::Levels; }
+bool is_required(Resource r) { return r == Resource::GameData || r == Resource::Levels; }
 
 Resource resource_of(std::string_view path) {
     const std::string p = ascii_lower(path);
@@ -111,8 +109,8 @@ std::vector<MissingResource> missing_resources(std::string_view edition, const P
         if (!std::ranges::contains(it->files, f.path)) it->files.emplace_back(f.path);
     };
     for (const auto& f : catalogue().files) {
-        // hooligans-native writes the settings itself, and settings.exe is a Windows tool.
-        if (f.resource == Resource::Settings) continue;
+        // hooligans-native writes the settings itself and has taken the place of the programs.
+        if (f.resource == Resource::Settings || f.resource == Resource::Program) continue;
         // For an unknown edition a file only counts when both known ones have it.
         if (mask == kBoth ? f.editions != kBoth && std::ranges::none_of(catalogue().files, [&](const KnownFile& o) { return o.path == f.path && o.editions != f.editions; }) : !(f.editions & mask)) continue;
         const auto it = have.find(ascii_lower(f.path));
@@ -140,7 +138,7 @@ void add_altered(std::vector<MissingResource>& out, std::string_view edition, co
     if (!edition_by(&Edition::id, edition)) return;
     for (const auto& f : files) {
         const Resource r = resource_of(f.path);
-        if (r == Resource::Music || r == Resource::Settings || r == Resource::Program || is_stand_in(f.path, f.size)) continue;
+        if (r == Resource::Music || r == Resource::Settings || r == Resource::Program || r == Resource::Texts || is_stand_in(f.path, f.size)) continue;
         if (compare_with_known(f.path, f.size, f.digest) != Match::Different) continue;
         auto it = std::ranges::find_if(out, [&](const MissingResource& m) { return m.resource == r && m.placeholder; });
         if (it == out.end()) it = out.insert(out.end(), MissingResource{r, {}, is_required(r), true});
@@ -148,10 +146,15 @@ void add_altered(std::vector<MissingResource>& out, std::string_view edition, co
     }
 }
 
+bool has_texts(const std::vector<FileEntry>& files) {
+    return std::ranges::any_of(files, [](const FileEntry& f) { const std::string p = ascii_lower(f.path); return p == kTextsFile || (p == ascii_lower(kExeName) && is_readable(f.digest)); });
+}
+
 std::vector<MissingResource> lacking(std::string_view edition, const std::vector<FileEntry>& files) {
     Presence have;
     for (const auto& f : files) have.emplace(ascii_lower(f.path), f.size);
     auto out = missing_resources(edition, have);
+    if (has_texts(files)) std::erase_if(out, [](const MissingResource& m) { return m.resource == Resource::Texts; });
     add_altered(out, edition, files);
     return out;
 }

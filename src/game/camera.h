@@ -11,5 +11,5 @@ constexpr int scaled_scroll(int original, int percent) {
     const int v = (original * percent + 50) / 100;
     return v > 0 ? v : 1;
 }
-bool install_camera(const Settings&);
+void install_camera(const Settings&);
 } // namespace hgn::game

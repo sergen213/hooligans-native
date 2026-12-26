@@ -118,7 +118,7 @@ private:
 class ResourceList : public QWidget {
 public:
     explicit ResourceList(QWidget* parent = nullptr);
-    void show_resources(const std::vector<installer::MissingResource>& missing, installer::Program, bool only_missing);
+    void show_resources(const std::vector<installer::MissingResource>& missing, bool original_texts, bool only_missing);
 };
 
 enum class Tone { Info, Good, Warn, Bad };

@@ -40,9 +40,9 @@ template <class R, class T, class... A, R (T::*Fn)(A...) const, const Library& L
 template <class R, class... A, R (*Fn)(const Library&, A...), const Library& L> struct Plain<Fn, L> { static R run(A... a) { return Fn(L, a...); } };
 // The jump of the bridge takes five bytes. Some functions are shorter: then only padding may lie behind them.
 bool has_room(const char* module, addr at) {
-    const addr where = port::place(module, at);
-    if (!where) return true;                      // the bridge says so
-    const auto* const code = guest::ptr<const uint8_t>(where);
+    const guest::Module* const m = guest::find_module(module);
+    if (!m) return true;                          // it is not loaded any more
+    const auto* const code = guest::ptr<const uint8_t>(m->base + (at - m->preferred));
     int size = 0;
     if ((code[0] == 0x32 || code[0] == 0x33) && code[1] == 0xc0) size = 2; // xor al, al; xor eax, eax
     else if (code[0] == 0xb0) size = 2;           // mov al, value
@@ -173,6 +173,7 @@ void heap_free(addr p) { guest::free(p); }
 uint32_t heap_size(addr p) { return uint32_t(guest::alloc_size(p)); }
 
 constexpr port::Binding kLibrary[] = {
+    port::bind_library<&next_part, Cdecl>("hooligans", 0x49e250, "strtok"),
     port::bind_library<&heap_alloc>("hooligans", 0x49da00, "heap_alloc"),
     port::bind_library<&heap_alloc>("logix", 0x1006a510, "heap_alloc"),
     port::bind_library<&heap_alloc>("xiiigame", 0x10020310, "heap_alloc"),
@@ -575,7 +576,7 @@ Table make_table() {
     add<&construct_animator>(table, "XIIIAnimator::XIIIAnimator", {{"hooligans", 0x4584d0}});
     add<&create_animator, Cdecl>(table, "XIIIAnimator::create", {{"hooligans", 0x4585b0}});
     add<&XIIIAnimator::Own::do_assign>(table, "XIIIAnimator::do_assign", {{"hooligans", 0x458530}});
-    add<&XIIIAnimator::Own::do_free>(table, "XIIIAnimator::do_free", {{"hooligans", 0x458590}});
+    add<&XIIIAnimator::Own::do_free>(table, "XIIIAnimator::do_free", {{"hooligans", 0x458590, 0x436d40}});
     add<&XIIIAnimator::Own::do_clear>(table, "XIIIAnimator::do_clear", {{"hooligans", 0x4585a0}});
     add<&XIIIAnimator::Own::do_timer>(table, "XIIIAnimator::do_timer", {{"hooligans", 0x4589f0}});
     add<&XIIIAnimator::Own::update_timer>(table, "XIIIAnimator::update_timer", {{"hooligans", 0x458a10}});
@@ -802,7 +803,7 @@ Table make_table() {
     add<&XIIICell::Own::set_virtual_size>(table, "XIIICell::set_virtual_size", {{"hooligans", 0x45b630}});
     add<&XIIICell::Own::scroll_to>(table, "XIIICell::scroll_to", {{"hooligans", 0x45b670}});
     add<&XIIICell::Own::do_activate>(table, "XIIICell::do_activate", {{"hooligans", 0x45b800}});
-    add<&XIIICell::Own::do_select_frame>(table, "XIIICell::do_select_frame", {{"hooligans", 0x45b870}});
+    add<&XIIICell::Own::do_select_frame>(table, "XIIICell::do_select_frame", {{"hooligans", 0x45b870, 0x40d110}});
     add<&XIIICell::Own::can_start>(table, "XIIICell::can_start", {{"hooligans", 0x45b890}});
     add<&XIIICell::Own::do_start>(table, "XIIICell::do_start", {{"hooligans", 0x45b8f0}});
     add<&XIIICell::Own::do_stop>(table, "XIIICell::do_stop", {{"hooligans", 0x45b960}});
@@ -916,7 +917,7 @@ Table make_table() {
     add<&ScrollField::Own::on_mouse_leave>(table, "ScrollField::on_mouse_leave", {{"hooligans", 0x447330}});
     add<&ScrollField::set_size>(table, "ScrollField::set_size", {{"hooligans", 0x4472f0}});
     // Virtual functions in which a class does nothing. Many classes share them.
-    add<&Nothing<1>::call>(table, "no_action", {{"hooligans", 0x402720, 0x465470}, {"xiiigame", 0x1001d1c0}});
+    add<&Nothing<1>::call>(table, "no_action", {{"hooligans", 0x402720, 0x436b50, 0x465470}, {"xiiigame", 0x1001d1c0}});
     add<&Nothing<4>::call>(table, "no_action", {{"hooligans", 0x402730, 0x46c890}});
     add<&Nothing<5>::call>(table, "no_action", {{"hooligans", 0x402740, 0x478f00}});
     add<&Nothing<3>::call>(table, "no_action", {{"hooligans", 0x402750, 0x478f10}});

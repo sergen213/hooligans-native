@@ -78,6 +78,20 @@ bool read_wave(addr file, Sound* s) {
     s->bytes = c.bytes;
     return s->samples && read_all(file, guest::ptr(s->samples), c.bytes);
 }
+// The RIP version had its sounds removed: names and sizes are still in the archives, the content is zeros. The game needs each sound that it
+// asks for (without them it stops, and the simulation runs differently), so these become silence of about the same length.
+bool make_silent(addr file, int32_t at, uint32_t bytes, Sound* s) {
+    Chunk head;
+    if (bytes <= sizeof head || seek_file(file, at, kFromStart) < 0 || !read_all(file, &head, sizeof head) || std::string_view(head.id, 4) != std::string_view("\0\0\0\0", 4) || head.bytes) return false;
+    constexpr WaveFormat kFormat{1, 1, 22050, 44100, 2, 16, 0};
+    s->bytes = bytes & ~1u;
+    s->format = s->format ? s->format : allocate(kFormatBytes);
+    s->samples = allocate(s->bytes);
+    if (!s->format || !s->samples) return false;
+    std::memcpy(guest::ptr(s->format), &kFormat, kFormatBytes);
+    std::memset(guest::ptr(s->samples), 0, s->bytes);
+    return true;
+}
 bool load(Sound* s, const char* path) {
     Path name;
     int32_t at;
@@ -85,7 +99,7 @@ bool load(Sound* s, const char* path) {
     Archive* const archive = get_compound();
     const int32_t before = archive ? seek_file(archive->file, 0, kFromHere) : -1;
     if (const addr file = archive && get_file_name(path, name.data()) ? lookup_compound(archive, name.data(), &at, &bytes) : 0) {
-        const bool good = read_wave(file, s);
+        const bool good = read_wave(file, s) || make_silent(file, at, bytes, s);
         if (good) seek_file(file, before, kFromStart);
         return good;
     }

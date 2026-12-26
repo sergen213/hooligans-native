@@ -3,7 +3,7 @@
 #include "platform/archive.h"
 #include "platform/sound.h"
 #include "platform/text.h"
-#include "win32/sound.h"
+#include "compare/win32/sound.h"
 #include <algorithm>
 #include <random>
 #include <vector>
@@ -13,6 +13,35 @@ using namespace hgn::platform;
 using namespace hgn::platform::test;
 
 namespace {
+// Like the archives of the RIP version: the entry is there, but filled with zeros.
+TEST_F(Original, RemovedSoundsAreSilent) {
+    play([] {
+        static audio::Mixer mixer;
+        set_mixer(&mixer);
+        const Text file("C:\\Hooligans\\removed.x13"), removed("removed.wav"), damaged("damaged.wav"), data("", 3000), out;
+        Archive* const written = create_compound(file);
+        ASSERT_TRUE(written);
+        for (const auto& [name, fill] : {std::pair<const char*, int>{removed, 0}, {damaged, 'x'}}) {
+            std::memset(static_cast<char*>(data), fill, 3000);
+            const addr entry = append_compound(written, name, &out.as<int32_t>());
+            ASSERT_TRUE(entry);
+            write_file(entry, static_cast<char*>(data), 3000, &out.as<uint32_t>());
+            ASSERT_TRUE(update_compound(written, 3000));
+        }
+        close_compound(written);
+        ASSERT_TRUE(set_compound(open_compound(file, false)));
+        Sound* const s = load_sound(removed);
+        ASSERT_TRUE(s);
+        EXPECT_EQ(get_sound_size(s), 3000u);
+        EXPECT_TRUE(play_sound(s, 1));
+        EXPECT_TRUE(playing_sound(s));
+        std::vector<float> heard(960);
+        mixer.mix(heard.data(), 480);
+        EXPECT_TRUE(std::ranges::all_of(heard, [](float v) { return v == 0; }));
+        destroy_sound(s);
+        EXPECT_EQ(load_sound(damaged), nullptr) << "as in the original";
+    });
+}
 // Both play into a mixer without a device, and the mixed sound must be equal.
 TEST_F(Original, Sounds) {
     play([] {

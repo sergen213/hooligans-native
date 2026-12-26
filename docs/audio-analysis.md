@@ -1,8 +1,11 @@
 # Audio and film analysis
 
+**Since 2026-12-26 the game does this itself (`src/platform`).** The files named below answer the original program in developer builds, and the game keeps the
+same behaviour.
+
 ## 1. Sounds
 
-The game uses DirectSound 1 with software 3D buffers. `src/win32/dsound.cpp` provides them on a mixer that writes to SDL3 audio.
+The game uses DirectSound 1 with software 3D buffers. `src/compare/win32/dsound.cpp` provides them on a mixer that writes to SDL3 audio.
 
 | Topic | Behaviour |
 |---|---|
@@ -17,7 +20,7 @@ The game uses DirectSound 1 with software 3D buffers. `src/win32/dsound.cpp` pro
 ## 2. Music
 
 The music is on audio tracks of the disc. The engine plays them through MCI, the Windows interface for CD drives.
-`src/win32/winmm.cpp` answers these commands from `music/trackNN.wav`, which the importer creates from the disc image.
+`src/compare/win32/winmm.cpp` answers these commands from `music/trackNN.wav`, which the importer creates from the disc image.
 
 * Commands: open, play from and to, stop, pause, resume, and the status questions for track, position, length and state.
 * The next track follows by itself, as on a real drive.
@@ -28,7 +31,7 @@ The music is on audio tracks of the disc. The engine plays them through MCI, the
 ## 3. Volumes
 
 The options page of the game has sliders for everything, CD music and effects. The game sets the first two through the Windows mixer
-device. `src/win32/mixer.cpp` provides such a device with exactly these two volumes. They act on this program's own sound only and
+device. `src/compare/win32/mixer.cpp` provides such a device with exactly these two volumes. They act on this program's own sound only and
 never on the volume of the desktop. Windows remembers them between two starts, and the game relies on that, so they are kept in
 `volume.txt` beside the saves.
 
@@ -40,7 +43,7 @@ audible as a click; `tests/audio` guards this.
 ## 4. Films
 
 The `.m13` files are AVI files with Indeo 5 video. The engine opens them through DirectShow's streaming objects and asks for the
-current picture on every tick. `src/win32/amstream.cpp` provides these objects, and `src/video/movie.cpp` decodes with FFmpeg.
+current picture on every tick. `src/compare/win32/amstream.cpp` provides these objects, and `src/video/movie.cpp` decodes with FFmpeg.
 
 * The time comes from the clock, not from counted pictures. A slow computer skips pictures and stays in step.
 * Subtitles are separate films of 640x40 pixels that run beside the main film.

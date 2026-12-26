@@ -17,7 +17,8 @@
 #include "core/paths.h"
 #include "game/cursor.h"
 #include "renderer/canvas.h"
-#include "win32/host.h"
+#include "platform/events.h"
+#include "platform/host.h"
 
 union SDL_Event;
 struct SDL_Cursor;
@@ -31,7 +32,7 @@ struct FrameStats { // milliseconds between presents
     double seconds = 0;
 };
 
-class Display final : public win32::Host {
+class Display final : public platform::Host {
 public:
     Display(const Settings&, const Paths&);
     ~Display() override;
@@ -49,8 +50,8 @@ public:
     std::string renderer_name() const;
     Canvas* canvas() { return canvas_.get(); }
 
-    // win32::Host, on guest threads
-    void present(const win32::Frame&) override;
+    // platform::Host, on guest threads
+    void present(const platform::Frame&) override;
     void set_cursor(uint32_t) override;
     void warp_mouse(int x, int y) override;
     int message_box(std::string_view text, std::string_view caption, uint32_t flags) override;
@@ -65,7 +66,7 @@ private:
     void handle(const SDL_Event&);
     void pointer(double window_x, double window_y);   // physical pixels
     void move_guest(double x, double y);
-    void button(win32::Button, bool down);
+    void button(platform::Button, bool down);
     void send_alt();
     void leave_edges();                               // takes the game's pointer off the strips that scroll the map
     void pad_update(double dt);

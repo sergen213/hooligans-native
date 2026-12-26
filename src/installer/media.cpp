@@ -61,13 +61,15 @@ void name_edition(MediaInfo& info, const Edition& e) {
     info.region = e.region;
     info.language = "English";
     info.program = e.program;
+    info.exe_sha256 = e.exe;
 }
 
 void add_notes(MediaInfo& info) {
-    if (info.program == Program::CopyProtected) info.notes.push_back("The program on this disc is copy-protected (SafeDisc) and cannot be run. Its data can be imported; to play, the program of the USA disc is needed as well.");
-    if (info.program == Program::Cracked) info.notes.push_back("The program of this version was modified and will not be used. To play, the program of an original USA disc is needed as well.");
-    if (info.edition.empty() && info.code == Error::None && info.kind != MediaKind::MusicFolder && info.inside != MediaKind::MusicFolder)
-        info.notes.push_back("This edition is not known. It can be imported, but its program may not be supported.");
+    if (info.code != Error::None || info.kind == MediaKind::MusicFolder || info.inside == MediaKind::MusicFolder) return;
+    if (info.edition.empty()) info.notes.push_back("This edition is not known. It can be imported, but nobody has tried it.");
+    else if (!info.original_texts)
+        info.notes.push_back(std::format("{} The game can be played without it; names of teams, a few labels and the credits are then those of hooligans-native. A USA disc has the original ones.",
+            info.program == Program::CopyProtected ? "The program on this disc is copy-protected (SafeDisc), so its texts cannot be read." : info.program == Program::Cracked ? "The program of this version was modified by somebody else and is not used." : "The program is not there."));
 }
 
 uint64_t size_of_edition(std::string_view edition) {
@@ -105,10 +107,18 @@ void recognise(Medium& m, const Context& context) {
         } else if (const TreeFile* archive = shallowest(*m.tree, kMainArchive)) {
             m.root = folder_of(archive->path);
             if (info.kind == MediaKind::Unknown) info.kind = MediaKind::GameFolder;
-            const TreeFile* exe = m.tree->find(m.root + std::string(kExeName));
-            const Edition* e = exe && exe->size <= kMaxHeader ? edition_by(&Edition::exe, sha256_of(*m.tree->open(*exe), context)) : nullptr;
+            info.label = "Hooligans: Storm Over Europe (unknown edition)";
+            const auto digest_of = [&](std::string_view name) {
+                const TreeFile* f = m.tree->find(m.root + std::string(name));
+                return f && f->size <= kMaxHeader ? sha256_of(*m.tree->open(*f), context) : std::string();
+            };
+            const std::string exe = digest_of(kExeName);
+            const auto native = m.tree->native(*archive);
+            const auto manifest = native && exe.empty() ? load_manifest(native->parent_path()) : std::nullopt; // an earlier import
+            const Edition* e = !exe.empty() ? edition_by(&Edition::exe, exe) : manifest ? edition_by(&Edition::id, manifest->version.id) : edition_by_logo(digest_of);
             if (e) name_edition(info, *e);
-            else info.label = "Hooligans: Storm Over Europe (unknown edition)";
+            info.exe_sha256 = manifest ? manifest->version.exe_sha256 : exe;
+            if (info.exe_sha256.empty()) info.program = Program::Unknown;
         } else {
             const bool program = shallowest(*m.tree, ascii_lower(kExeName));
             m.tree.reset();
@@ -125,6 +135,7 @@ void recognise(Medium& m, const Context& context) {
     info.required_bytes = kHeadroom;
     for (const auto& i : items_of(m)) { have.emplace(ascii_lower(i.path), i.size); info.required_bytes += i.size; }
     info.audio_tracks = int(std::ranges::count_if(have, [](const auto& f) { return f.first.starts_with("music/"); }));
+    info.original_texts = have.contains(std::string(kTextsFile));
     info.missing = missing_resources(info.edition, have);
 }
 
@@ -244,12 +255,10 @@ Choice choose(const std::vector<Member>& all) {
     if (!(found = named("data1.hdr"))) found = named(kMainArchive);
     if (found) {
         out.main = folder_of(found->path);
-        // The game's own kinds of files. Of programs only those of the setup's list: nothing a third party added gets unpacked.
+        // The game's own kinds of files, and the program for its texts. Nothing else a third party added gets unpacked.
         for (const auto& m : all) {
             const std::string ext = extension_of(m.path), name = ascii_lower(base_name(m.path));
-            const bool program = ext == "exe" || ext == "dll";
-            if (m.path.starts_with(out.main) && (program ? std::ranges::contains(std::initializer_list<std::string_view>{"hooligans.exe", "settings.exe", "xiiigame.dll", "logix.dll", "xiiiconnection.dll"}, name)
-                                                         : std::ranges::contains(std::initializer_list<std::string_view>{"cab", "hdr", "x13", "m13", "bmp", "ini", "txt", "htm", "html", "gif", "jpg", "wav"}, ext))) out.take.push_back(m);
+            if (m.path.starts_with(out.main) && (name == ascii_lower(kExeName) || std::ranges::contains(std::initializer_list<std::string_view>{"cab", "hdr", "x13", "m13", "bmp", "ini", "txt", "htm", "html", "gif", "jpg", "wav"}, ext))) out.take.push_back(m);
         }
         return out;
     }
@@ -290,6 +299,7 @@ void preview_image(Medium& m, const fs::path& path, const Choice& c, const Conte
     if (const Edition* e = edition_by(&Edition::volume_date, date)) name_edition(info, *e);
     else info.label = "Unknown disc; it is identified after unpacking";
     info.audio_tracks = int(tracks.size());
+    info.original_texts = info.program == Program::Readable;
     // A known disc has all its files; only the audio tracks can have been left out.
     if (!info.edition.empty()) {
         Presence have;
@@ -387,14 +397,26 @@ Medium open_medium(const fs::path& path, const Context& context, const fs::path&
     return m;
 }
 
+void look_at_program(Medium& m, const Context& context) {
+    if (!m.info.edition.empty() || !m.info.exe_sha256.empty() || !m.cabinet) return; // that of a game folder is known already
+    const auto exe = std::ranges::find(m.cabinet->files(), ascii_lower(kExeName), [](const CabinetFile& f) { return ascii_lower(f.path); });
+    if (exe == m.cabinet->files().end() || !exe->outside.empty()) return;
+    Hasher hasher;
+    m.cabinet->extract(*exe, [&](std::span<const uint8_t> d) { hasher.add(d); }, context);
+    const std::string digest = hasher.hex();
+    if (const Edition* e = edition_by(&Edition::exe, digest)) name_edition(m.info, *e);
+    m.info.exe_sha256 = digest;
+}
+
 std::vector<Item> items_of(const Medium& m) {
     std::vector<Item> out;
     std::map<std::string, size_t> seen;
     const auto add = [&](Item i) {
-        // The cracked program is refused here, once for every kind of medium.
-        if (m.info.program == Program::Cracked && ascii_lower(i.path) == ascii_lower(kExeName)) return;
+        // Programs are refused here, once for every kind of medium.
+        if (ascii_lower(i.path) == ascii_lower(kExeName) && m.info.program == Program::Readable) { i.path = kTextsFile; i.from_program = true; }
         i.path = canonical_spelling(i.path);
         i.resource = resource_of(i.path);
+        if (i.resource == Resource::Program) return;
         if (seen.emplace(ascii_lower(i.path), out.size()).second) out.push_back(std::move(i));
     };
     if (m.cabinet) {
@@ -425,6 +447,21 @@ std::vector<Item> items_of(const Medium& m) {
 }
 
 void write_item(const Medium& m, const Item& item, const fs::path& to, const Context& context, const BytesFn& on_bytes) {
+    if (item.resource == Resource::Texts) {
+        const auto damaged = [&] { return Failure(Error::InvalidData, std::format("The {} on this medium is damaged.", item.from_program ? "program" : "file")); };
+        if (item.size > kMaxProgram) throw damaged();
+        std::vector<uint8_t> file;
+        const Sink sink = [&](std::span<const uint8_t> d) { file.insert(file.end(), d.begin(), d.end()); };
+        if (item.packed) m.cabinet->extract(*item.packed, sink, context);
+        else copy(*m.tree->open(*item.loose), sink, context);
+        const std::string_view text(reinterpret_cast<const char*>(file.data()), file.size());
+        if (item.from_program && !is_readable(sha256_text(text))) throw damaged();
+        const auto words = item.from_program ? image::words_of_program(image::kHooligans, file) : image::words_of_file(image::kHooligans, text);
+        if (!words) throw damaged();
+        const std::string out = image::to_file(*words);
+        write_new_file(to, [&](const Sink& s) { s({reinterpret_cast<const uint8_t*>(out.data()), out.size()}); });
+        return on_bytes(item.size);
+    }
     if (item.loose && m.temporary && item.md5.empty())
         if (const auto native = m.tree->native(*item.loose)) {
             std::error_code ec;

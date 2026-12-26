@@ -82,7 +82,7 @@ The match runs as fast as the slowest computer, at most 12 steps per second.
 ## 5. Our code (`src/net`, `src/match`)
 
 `XIIIConnection.dll` is rewritten completely and no longer loaded; the game runs without the file. Only `HGN_PORT=original` still takes it,
-together with the old Winsock layer (`src/win32/winsock.cpp`). Texts, lengths, ports and order of everything on the network are those of the
+together with the old Winsock layer (`src/compare/win32/winsock.cpp`). Texts, lengths, ports and order of everything on the network are those of the
 original, so both can play together. The program gets the same 26 functions from `src/net/bindings.cpp`.
 
 What differs on purpose:
