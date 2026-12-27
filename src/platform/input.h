@@ -33,6 +33,14 @@ struct Region {
 #pragma pack(pop)
 static_assert(sizeof(Region) == 0x36);
 
+// Ours, for the enlarged city: what lies at a place of the picture then depends on what the player has pointed at.
+inline uint8_t g_mouse_part{};                    // MousePlace::part of the mouse
+struct MouseHooks {
+    bool (*finds)(const Region&, int32_t x, int32_t y) = nullptr; // whether the mouse is on this region; instead of Region::contains
+    void (*follow)(const MousePlace&, int32_t& x, int32_t& y) = nullptr; // where that place is now, when the map was scrolled since the event
+};
+inline MouseHooks mouse_hooks;
+
 void set_input_handlers(const InputHandlers*);
 void set_input_clock(uint32_t (*)());             // milliseconds; decides what a double click is. The clock of the game unless a script sets its own
 void start_input();

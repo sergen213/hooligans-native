@@ -160,6 +160,16 @@ bool LocalExchange::step(int32_t number) {
     first = last = {};
     return true;
 }
+int32_t LocalExchange::forget() {
+    int32_t count = 0;
+    for (; Entry* const e = first.get(); ++count) {
+        first = e->next;
+        logic::delete_package(e->order.get());
+        dispose(e);
+    }
+    last = {};
+    return count;
+}
 
 // ---- host -----------------------------------------------------------------------------------------------
 HostExchange* HostExchange::init(addr virtual_table, uint32_t server_, int32_t delay_) {

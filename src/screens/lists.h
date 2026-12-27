@@ -128,6 +128,8 @@ void choose(ProfilePage*, uint32_t);
 void release(ProfilePage*);
 } // namespace profile_page
 
+int32_t read_line(XIIIStream*, files::Path&);      // like that of the stream, but what does not fit is left out
+
 namespace save_list {
 SaveList* construct(SaveList*);
 void destruct(SaveList*);

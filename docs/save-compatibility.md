@@ -18,6 +18,12 @@ Wine in both directions and load ([reference-baseline.md](reference-baseline.md)
 * **Saves and `Profiles` belong together.** With another `Profiles` the same saves belong to other players.
 * `save\save0.x13` belongs to the key F3 in a mission, which loads this file without asking. Nothing writes a file of this name, so the key
   does nothing: tested, the game looks for the file and goes on. According to the code, a file renamed to it by hand would replace the running mission.
+* `MMM` 990 is our quick save, 991 to 993 are the autosaves (`src/screens/quick_save.cpp`): ordinary saves with the titles `Quick save` and
+  `Autosave`. A quick save has the same content as one from the page SAVE at the same step.
+  Quick load also drops the orders that still wait for the next step; the page LOAD of the original keeps them, so the random numbers after
+  the two can differ.
+* A save that `game::check_commit` calls damaged is refused when it is opened: texts of 260 characters or more, line ends or zero bytes inside
+  a text, missions outside 0 to 10, incomplete archives. The game sees only `*.x13` in the save folder, not the older `.bak` files.
 * In a network match no way to save was found (`docs/multiplayer-compatibility.md`). The level name is empty there, so the check
   accepts a save without one.
 

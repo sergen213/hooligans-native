@@ -72,6 +72,7 @@ void make_host_exchange(uint32_t server, int32_t delay);
 void make_guest_exchange(uint32_t connection);
 void give_order(OrderPackage*);
 bool run_step(int32_t number);                    // false: wait and ask again
+int32_t forget_orders();                          // ours, for one player: those that wait would be carried out in the mission that follows. Returns their number
 
 // ---- host -----------------------------------------------------------------------------------------------
 void open_match(const LobbyEvents*, const FoundHost*, int32_t delay);

@@ -38,7 +38,14 @@ static_assert(offsetof(RunningMission, all_hovered) == 0xcd && offsetof(RunningM
 namespace running {
 enum Selecting : int32_t { kOnly, kAdd, kTakeAway };
 inline RunningMission* mission() { return static_cast<RunningMission*>(the_mission()); }
-inline int32_t (*scaled_scroll)(int32_t) = nullptr; // a setting of ours, not in the original
+inline int32_t (*scaled_scroll)(int32_t) = nullptr; // these are ours, not in the original
+inline bool (*own_key)(uint32_t key, bool down) = nullptr; // true: the game does not get the key
+inline void (*after_step)(RunningMission*) = nullptr;
+inline bool (*click_beside)(RunningMission*, uint32_t flags) = nullptr; // the left button on the ground
+inline bool (*pace_key)(uint32_t key, uint32_t flags, bool down) = nullptr; // as own_key, for those of the pause and the speed
+inline bool (*stands_still)(RunningMission*) = nullptr; // asked in place of a step. True: a pause, and what goes on in it is done
+inline int32_t (*chosen_speed)(int32_t) = nullptr; // gets that of the settings
+inline void (*mission_ends)() = nullptr;
 
 RunningMission* construct(RunningMission*);
 void on_populate(RunningMission*);

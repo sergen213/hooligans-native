@@ -38,7 +38,13 @@ then. The engine sees the same clock values as before. Everything else that asks
 
 * Never call the timer more often to get more pictures. The game would run faster.
 * Presentation may run at any rate; it only repeats the newest picture and moves the native pointer and the selection rectangle.
-* Smoother movement would need pictures between two steps. That needs the positions of all sprites and is not implemented.
+* With `display.smooth_movement` (off in Classic) sprites are drawn between the places of the last two steps, up to one step (83 ms) behind the
+  rules. More pictures are drawn only when something in the view moves by a pixel. Scripts that stop or speed up the steps get one picture per step.
+* With `gameplay.speed_keys` the player chooses 158, 115, 83, 44 or 23 ms per step; the slider and the profile stay as they are. In a pause the loop
+  runs on, but no step of the rules is made: waiting orders are carried out with the number of the step that waits, and the layers of the map are
+  only drawn (`XIIIAnimator::rests`).
+* Autosave counts `MissionLevel::step`, 720 per minute, so autosaves come sooner at a higher speed. A save took 17 ms (median), 26 ms (99 %) and
+  109 ms at most in 2754 saves on an NVMe disk.
 
 ## 5. Not verified
 

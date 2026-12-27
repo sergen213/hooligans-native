@@ -86,6 +86,36 @@ TEST_F(Saves, FindsDamage) {
     EXPECT_NE(why.find("date"), why.npos);
 }
 
+// The game reads each text into 260 bytes.
+TEST_F(Saves, RefusesTextsWithoutRoom) {
+    const auto complete = [&](const std::string& level, const std::string& title, const std::string& place = "1 2", uint32_t mission = 3) {
+        const std::string head = level + "\r\n" + be32(mission) + title + "\r\n" + place + "\r\n" + heading().substr(heading().size() - 10);
+        std::string why;
+        const bool good = save_complete(put("x.x13", pack({{"logix", object("CLogic")}, {"MasterMind", object("HBMasterMind")}, {"save", head}})), why);
+        EXPECT_EQ(good, why.empty());
+        return good;
+    };
+    EXPECT_TRUE(complete("Level4", ""));
+    EXPECT_TRUE(complete("Level4", std::string(259, 'a')));
+    EXPECT_FALSE(complete("Level4", std::string(260, 'a')));
+    EXPECT_FALSE(complete("Level4", std::string(100000, 'a')));
+    EXPECT_TRUE(complete(std::string(259, 'a'), "t"));
+    EXPECT_FALSE(complete(std::string(260, 'a'), "t"));
+    EXPECT_FALSE(complete("Level4", "t", "1 " + std::string(260, '2')));
+    EXPECT_FALSE(complete("Level4", "a\nb"));     // the game would read the rest as the place, and what follows as a text without an end
+    EXPECT_FALSE(complete("Level4", std::string("a\0b", 3)));
+    EXPECT_FALSE(complete("Lev\rel4", "t"));
+    EXPECT_TRUE(complete("Level11", "t", "1 2", 10));
+    EXPECT_FALSE(complete("Level12", "t", "1 2", 11));
+    EXPECT_FALSE(complete("Level4", "t", "1 2", 0xffffffff));
+}
+TEST_F(Saves, RefusesHeadingsWithoutAnEnd) {
+    std::string why;
+    for (const std::string& head : {std::string(), std::string("Level4"), std::string("Level4\r\n"), "Level4\r\n" + be32(3) + "title", "Level4\r\n" + be32(3) + std::string(5000, 'a')})
+        EXPECT_FALSE(save_complete(put("x.x13", pack({{"logix", object("CLogic")}, {"MasterMind", object("HBMasterMind")}, {"save", head}})), why)) << head.size();
+    EXPECT_FALSE(save_complete(put("empty.x13", ""), why));
+}
+
 TEST_F(Saves, CommitCheckLooksAtSavesAndProfilesOnly) {
     std::string why;
     const auto good = put("t", save()), bad = put("u", "PACK"), players = put("v", profiles({profile("ONE", 0)}));

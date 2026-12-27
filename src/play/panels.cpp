@@ -532,8 +532,9 @@ void show_speech_page(ChatBox* b, const char* picture, const char*, const char* 
     p->create_from_picture(0, 2, picture, nullptr, true);
     p->force_animation();
     auto* const sound = static_cast<XIIIMediaNode*>(the_mission()->sounds->add_loaded(voice));
+    if (!sound) return;                           // the original sets the volume first and crashes
     sound->set_volume(-100 - truncate(running::volume(running::mission()) * -100.0));
-    if (sound && sound->data) sound->play(nullptr);
+    if (sound->data) sound->play(nullptr);
 }
 bool on_click_speech(SpeechPage* p, Input* i) {
     look_at_speech(extension(), p->has_two_places && i->x > p->cell()->left + p->text_width / 2 + p->left);
@@ -612,19 +613,28 @@ void begin_mission(ExtensionPanel* p) { hide_timer(p->timer.get()); }
 namespace {
 struct Places { int32_t x1, y1, x2, y2; };        // of a speech, on the mini map; -1: none
 const Places& places_of(int32_t level, int32_t speech) { return guest::ref<Places>(kProgram.at(0x52a838) + uint32_t(level * 21 + speech) * sizeof(Places)); }
+struct SpeechName { char text[32]; };             // of the picture and of the voice
+void write_name(SpeechName& name, int32_t level, int32_t speech) {
+    std::snprintf(name.text, sizeof name.text, "trlvl%d-%d", level + 1, speech);
+    // Missions share some speeches.
+    constexpr int8_t kShared[] = {-1, -1, 12, 1, 7, 16, 9, 10, 8, 6, 5};
+    if (level >= 2 && level <= 10 && speech == kShared[level]) std::strcpy(name.text, "trlvl2-12");
+    if (level == 4 && speech == 12) std::strcpy(name.text, "trlvl4-15");
+    if (level == 6 && speech == 15) std::strcpy(name.text, "trlvl3-14");
+}
+bool has_picture(int32_t level, int32_t speech) { // all pictures of the program are in this list since the loading of the map
+    SpeechName name;
+    write_name(name, level, speech);
+    return the_mission()->graphics->find_name(Name("%s.bmp", name.text));
+}
 void start_speech(ExtensionPanel* p, int32_t speech) {
     if (!p->is_open) p->opened_itself = true;
     p->open();
     const int32_t level = level_number();
     const Places& places = places_of(level, speech);
-    char* const file = guest::ptr<char>(kProgram.at(0x5458a8));
-    std::snprintf(file, 32, "trlvl%d-%d", level + 1, speech);
-    // Missions share some speeches.
-    constexpr int8_t kShared[] = {-1, -1, 12, 1, 7, 16, 9, 10, 8, 6, 5};
-    if (level >= 2 && level <= 10 && speech == kShared[level]) std::strcpy(file, "trlvl2-12");
-    if (level == 4 && speech == 12) std::strcpy(file, "trlvl4-15");
-    if (level == 6 && speech == 15) std::strcpy(file, "trlvl3-14");
-    show_speech_page(p->chat.get(), file, program_text(0x5451a8), file, places.x2 != -1);
+    auto& name = guest::ref<SpeechName>(kProgram.at(0x5458a8));
+    write_name(name, level, speech);
+    show_speech_page(p->chat.get(), name.text, program_text(0x5451a8), name.text, places.x2 != -1);
     constexpr int32_t kSteps = 120;
     p->steps_left = kSteps;
     p->speech = speech;
@@ -652,6 +662,7 @@ void step(ExtensionPanel* p) {
 }
 void show_speech(ExtensionPanel* p, int32_t number) {
     if (guest::ref<addr>(guest::to_guest(tutorial()) + 0xbc)) return; // the lesson still speaks
+    if (!has_picture(level_number(), number)) return; // mission 3 asks for speech 5 when its first leader dies, but no edition has it
     p->queue[p->next] = number;
     p->next = p->next + 1;
     if (p->next >= ExtensionPanel::kQueue) p->next = 0;

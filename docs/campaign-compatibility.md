@@ -329,8 +329,12 @@ itself. Page 13 stays set meanwhile. Escape skips one film at a time. The highes
 * Dropped by the owner on 2026-12-24, because the game is being rewritten: winning mission 10, defeats in missions 4, 6, 7 and 10 with a look at
   `Profiles`, and one player from the first mission to the last.
 * Four faults in the original's own code crashed the game during these runs: at `Hooligans.exe` 0x40efbb (shop panel), 0x47b554 (mission 5),
-  0x44140a (mission 6) and 0x49887b with 0x499415 (mission 7). These are guarded (`src/game/crash_guards.cpp`).
-* A fifth fault is known and **not guarded yet**: `Logix.dll` 0x10007ed1, seen once in mission 6, when a unit acts in a building that is gone. It is
+  0x44140a (mission 6) and 0x49887b with 0x499415 (mission 7). These are guarded (`src/compare/crash_guards.cpp`).
+* Sounds of a map outlive its mission when the same map is loaded or restarted, and tell their end to destroyed people or to the tutorial
+  (`SoundNode::on_stop`, 0x46db40). `mission::on_free` silences them first; the guard at 0x436c57 does the same in the original.
+* Mission 3 asks for the speech `trlvl3-5` when the leader 195 enters sector 12 or dies. Neither the USA nor the European files have it, and the
+  original then reads through a null pointer (0x40c5ab). Here the speech is skipped; guards at 0x40cfbb and 0x40c5a8 do the same in the original.
+* Another fault is known and **not guarded yet**: `Logix.dll` 0x10007ed1, seen once in mission 6, when a unit acts in a building that is gone. It is
   to go away when that function (0x10007df0) is rewritten. Others may exist.
 * Buttons in the panels of buildings act after a delay in real time. In a stopped game a script must wait with `stable` after them;
   changing `pace` there shifts the run by a few steps.

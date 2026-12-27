@@ -92,6 +92,20 @@ void Shade::add(const CastShadow& s, int x, int y) {
         span = {std::min(span.first, first), std::max(span.last, last)};
     }
 }
+namespace {
+// darkened() for eight pixels at once: the compiler finds that only with 16 bits and without a question for each pixel. 0 changes nothing.
+void darken_eight(uint16_t* row, const uint8_t* dark) {
+    uint16_t light[8], color[8];
+    for (int i = 0; i < 8; ++i) light[i] = uint16_t(256 - dark[i]);
+    std::memcpy(color, row, sizeof color);
+    for (int i = 0; i < 8; ++i) {
+        const uint16_t red = uint16_t(uint16_t((color[i] >> 11) * light[i] + 128) >> 8), green = uint16_t(uint16_t((color[i] >> 5 & 63) * light[i] + 128) >> 8),
+                       blue = uint16_t(uint16_t((color[i] & 31) * light[i] + 128) >> 8);
+        color[i] = uint16_t(red << 11 | green << 5 | blue);
+    }
+    std::memcpy(row, color, sizeof color);
+}
+} // namespace
 void Shade::darken(uint16_t* view) const {
     for (int y = 0; y < height_; ++y) {
         const Span s = rows_[size_t(y)];
@@ -101,7 +115,12 @@ void Shade::darken(uint16_t* view) const {
             uint64_t eight = 1;                   // most of a row lies between the shadows
             if (x + 8 <= s.last) std::memcpy(&eight, dark + x, sizeof eight);
             if (!eight) { x += 8; continue; }
-            for (const int end = std::min(x + 8, s.last); x < end; ++x) if (dark[x]) row[x] = darkened(row[x], dark[x]);
+            if (x + 8 <= s.last) {
+                darken_eight(row + x, dark + x);
+                x += 8;
+            } else {
+                for (; x < s.last; ++x) row[x] = darkened(row[x], dark[x]);
+            }
         }
     }
 }

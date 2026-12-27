@@ -307,6 +307,8 @@ MissionLevel* construct(MissionLevel*);
 void on_populate(MissionLevel*);
 void on_free(MissionLevel*);
 void do_select_frame(MissionLevel*);
+void scroll(MissionLevel*);                       // one step in the directions of the keys and the borders
+void set_game_speed(MissionLevel*);               // gives the engine that of kGameSpeed
 void do_clear(MissionLevel*);
 void on_pause(MissionLevel*);
 void on_resume(MissionLevel*);
@@ -317,6 +319,7 @@ void move_view(MissionLevel*, int32_t x, int32_t y); // by so many pixels, which
 // Ours: with in_parts a step only leaves here how far the view has to go until the next one. The original jumps there at once.
 struct Way { bool in_parts = false; Point left{}; };
 inline Way way;
+inline void (*looks_at)(int32_t x, int32_t y) = nullptr; // ours: hears of each place that look_at() is asked for
 void look_at_thing(MissionLevel*, Thing*);
 void set_money(MissionLevel*, int32_t);
 void create_selector(MissionLevel*, int32_t width, int32_t height);

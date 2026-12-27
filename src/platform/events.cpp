@@ -15,8 +15,11 @@ std::condition_variable g_arrived;
 std::deque<Event> g_queue;
 uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
+uint8_t g_mouse_part = 0;
 std::array<std::atomic<bool>, 256> g_keys{};
 std::atomic<void (*)(Event&&)> g_receiver{nullptr};
+bool g_repeats = false;                           // these two are only for the thread of the game
+MousePlace g_place;
 
 // The game learns of Shift and Ctrl only from the flags of the mouse.
 uint32_t mouse_flags() { return g_buttons | (g_keys[kShiftKey] ? kWithShift : 0u) | (g_keys[kControlKey] ? kWithControl : 0u); }
@@ -37,18 +40,19 @@ void post_character(uint32_t c) { post({.type = Event::Type::Character, .key = c
 void set_event_receiver(void (*receiver)(Event&&)) { g_receiver = receiver; }
 bool key_down(uint32_t key) { return key < g_keys.size() && g_keys[key]; }
 
-void post_mouse_move(int x, int y) {
+void post_mouse_move(int x, int y, const MousePlace& place) {
     uint32_t flags;
     {
         const std::lock_guard guard(g_mutex);
-        if (x == g_mouse_x && y == g_mouse_y) return;
+        if (x == g_mouse_x && y == g_mouse_y && place.part == g_mouse_part) return;
         g_mouse_x = x;
         g_mouse_y = y;
+        g_mouse_part = place.part;
         flags = mouse_flags();
     }
-    post({.type = Event::Type::MouseMove, .flags = flags, .x = x, .y = y});
+    post({.type = Event::Type::MouseMove, .flags = flags, .x = x, .y = y, .place = place});
 }
-void post_mouse_button(Button button, bool down, int x, int y) {
+void post_mouse_button(Button button, bool down, int x, int y, const MousePlace& place) {
     constexpr uint32_t kMasks[] = {kWithLeft, kWithRight, kWithMiddle}, kKeys[] = {kLeftButton, kRightButton, kMiddleButton};
     const auto i = size_t(button);
     uint32_t flags;
@@ -57,10 +61,11 @@ void post_mouse_button(Button button, bool down, int x, int y) {
         g_buttons = down ? g_buttons | kMasks[i] : g_buttons & ~kMasks[i];
         g_mouse_x = x;
         g_mouse_y = y;
+        g_mouse_part = place.part;
         flags = mouse_flags();
     }
     g_keys[kKeys[i]] = down;
-    post({.type = down ? Event::Type::ButtonDown : Event::Type::ButtonUp, .key = kKeys[i], .flags = flags, .x = x, .y = y});
+    post({.type = down ? Event::Type::ButtonDown : Event::Type::ButtonUp, .key = kKeys[i], .flags = flags, .x = x, .y = y, .place = place});
 }
 void post_mouse_wheel(int delta, int, int) {
     uint32_t flags;
@@ -92,8 +97,12 @@ bool next_event(Event& e) {
     if (g_queue.empty()) return false;
     e = std::move(g_queue.front());
     g_queue.pop_front();
+    g_repeats = e.repeated;
+    if (e.type == Event::Type::MouseMove || e.type == Event::Type::ButtonDown || e.type == Event::Type::ButtonUp) g_place = e.place;
     return true;
 }
+bool key_repeats() { return g_repeats; }
+MousePlace mouse_place() { return g_place; }
 void wait_for_event() {
     std::unique_lock lock(g_mutex);
     g_arrived.wait_for(lock, std::chrono::milliseconds(100), [] { return !g_queue.empty(); });

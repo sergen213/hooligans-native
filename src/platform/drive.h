@@ -15,7 +15,7 @@ struct Folders { std::filesystem::path game, saves; };
 void set_folders(Folders);
 
 // Saved games and the players' progress are written to a temporary file, which replaces the old one when it is closed. The check sees
-// the complete new file; when it returns false the old one stays.
+// the complete new file; when it returns false the old one stays. A saved game is checked again before the game reads it.
 using CommitCheck = bool (*)(const std::string& name /* below the game folder, backslashes */, const std::filesystem::path& file, std::string& why);
 void set_commit_check(CommitCheck);
 void set_problem_handler(std::function<void(const std::string& text)>); // tells the player that saving failed

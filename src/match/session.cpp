@@ -69,6 +69,10 @@ void end_exchange() {
     session().exchange = {};
 }
 void give_order(OrderPackage* p) { if (session().exchange) session().exchange->add(p); }
+int32_t forget_orders() {
+    LocalExchange* const x = exchange_of<LocalExchange>(tables().local);
+    return x ? x->forget() : 0;
+}
 bool run_step(int32_t number) { return session().exchange && session().exchange->step(number); }
 
 // ---- host -----------------------------------------------------------------------------------------------

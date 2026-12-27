@@ -120,18 +120,25 @@ void slot_from_name(SaveInfo& info) {
     if (number(std::string_view(name).substr(4, 3), a) && number(std::string_view(name).substr(7, 3), b) && a >= 0 && b >= 0) { info.profile = a; info.number = b; }
 }
 
+// The game reads each line into a block of 260 bytes and stops at the first of these characters.
+bool is_line_of_the_game(std::string_view s) { return s.size() < 260 && s.find_first_of(std::string_view("\r\n\0", 3)) == s.npos; }
+
 bool parse_heading(std::string_view data, SaveInfo& info) {
+    constexpr int kMissions = 11;
     Reader r{data};
-    info.level = utf8(r.line());
+    const auto level = r.line();
     info.mission = int(r.be32());
-    info.title = utf8(r.line());
-    const auto camera = r.line();
+    const auto title = r.line(), camera = r.line();
+    if (!is_line_of_the_game(level) || !is_line_of_the_game(title) || !is_line_of_the_game(camera)) { info.problem = "damaged heading: a text is too long"; return false; }
+    info.level = utf8(level);
+    info.title = utf8(title);
     const size_t space = camera.find(' ');
     // Year, month, day, day of the week, hour, minute, second, milliseconds.
     SaveTime& t = info.saved;
     t.year = r.le16(); t.month = r.u8(); t.day = r.u8(); r.u8(); t.hour = r.u8(); t.minute = r.u8(); t.second = r.u8(); r.le16();
     if (!r.ok || r.at != data.size()) { info.problem = "damaged heading"; return false; }
     if (space == camera.npos || !number(camera.substr(0, space), info.camera_x) || !number(camera.substr(space + 1), info.camera_y)) { info.problem = "damaged map position"; return false; }
+    if (info.mission < 0 || info.mission >= kMissions) { info.problem = "there is no such mission"; return false; }
     if (t.month < 1 || t.month > 12 || t.day < 1 || t.day > 31 || t.hour > 23 || t.minute > 59 || t.second > 60) { info.problem = "damaged date"; return false; }
     return true;
 }

@@ -1,9 +1,21 @@
 #include "app/keys.h"
+#include "app/signs.h"
+#include "play/pace_keys.h"
 #include <SDL3/SDL_keyboard.h>
 #include <string>
 
 namespace hgn::app {
+namespace {
+std::optional<WinKey> as_sign(const signs::Place& p) { // Windows also has one number for the key with + and one for that with -, on every layout
+    const char sign = signs::sign_of(p.key, [](SDL_Scancode s, bool shifted) { return SDL_GetKeyFromScancode(s, shifted ? SDL_KMOD_SHIFT : SDL_KMOD_NONE, false); });
+    return sign ? std::optional(WinKey{sign == '+' ? 0xbbu : 0xbdu, p.scan, false}) : std::nullopt;
+}
+} // namespace
 std::optional<WinKey> from_scancode(SDL_Scancode s) {
+    if (const signs::Place* const p = play::pace_keys::is_installed ? signs::find(s) : nullptr) { // only the speed keys use the signs
+        if (const auto sign = as_sign(*p)) return sign;
+        if (s == SDL_SCANCODE_MINUS || s == SDL_SCANCODE_EQUALS) return std::nullopt;
+    }
     // Letters and digits follow the layout, so shortcuts match the printed key.
     if ((s >= SDL_SCANCODE_A && s <= SDL_SCANCODE_0)) {
         static constexpr uint8_t set1[] = {0x1e, 0x30, 0x2e, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32, 0x31, 0x18, 0x19, 0x10, 0x13, 0x1f, 0x14, 0x16, 0x2f, 0x11, 0x2d, 0x15, 0x2c, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};

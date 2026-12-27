@@ -1,7 +1,9 @@
 #include "game/scene.h"
+#include "game/zoom.h"
 #include "play/game.h"
 #include "play/info.h"
 #include "play/panels.h"
+#include "play/picking.h"
 #include "ui/selector.h"
 
 namespace hgn::game {
@@ -12,9 +14,11 @@ void take_over_box() { ui::selector::outside = &g_box; }
 
 Scene scene() {
     Scene s;
+    zoom::describe(s);
     const auto* const engine = play::engine();
     const auto* const mission = play::the_mission();
     s.page = !engine || engine->loading || !mission || engine->level.get() != mission;
+    if (!s.page) s.places = play::picking::places();
     if (s.page || !g_box.active) return s;
     s.box = g_box.number;
     s.box_x = ui::sprite::x_on_screen(g_box.active, g_box.active->start_x);

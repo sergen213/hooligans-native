@@ -48,6 +48,8 @@ TEST_F(Original, EverythingInstallsWithARelocatedEngine) {
     EXPECT_TRUE(install_crash_guards());
     EXPECT_EQ(jump_target("hooligans", 0x40efc5), 0x40f960u); // both still call the original's own function
     EXPECT_EQ(jump_target("hooligans", 0x40f025), 0x40f960u);
+    EXPECT_EQ(jump_target("hooligans", 0x40c5af), 0x45aed0u); // also the original's own volume and play
+    EXPECT_EQ(jump_target("hooligans", 0x40c5be), 0x45a970u);
     EXPECT_EQ(bytes("hooligans", 0x441402, 1), std::vector<uint8_t>{0xe9});
     EXPECT_EQ(bytes("hooligans", 0x41b946, 1), std::vector<uint8_t>{0xe8});
     EXPECT_EQ(jump_target("hooligans", 0x43fd0c), 0x446520u); // still asks the original's own picture list

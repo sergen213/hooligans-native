@@ -1,5 +1,5 @@
 #pragma once
-// Words that the player types while Shift is held, each with an effect.
+// Words that the player types while Ctrl is held, each with an effect.
 #include "play/world.h"
 
 namespace hgn::play {

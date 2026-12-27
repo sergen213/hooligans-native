@@ -217,6 +217,7 @@ void on_populate(RunningMission* m) {
     m->has_ended = 0;
 }
 void on_free(RunningMission* m) {
+    if (mission_ends) mission_ends();
     mission::on_free(m);
     destroy(m->all_hovered);
     destroy(variable<XIIIList>(0x5451e4));
@@ -269,7 +270,9 @@ void do_select_frame(RunningMission* m) {
         m->starts_music = false;
     }
     WaitWindow* const window = panels::wait_window();
-    if (!match::run_step(m->step)) {
+    if (stands_still && stands_still(m)) {
+        m->menu_is_open = popup::menu() && !popup::menu()->hidden;
+    } else if (!match::run_step(m->step)) {
         constexpr int32_t kPatience = 24;
         if (++m->steps_waited > kPatience && !window->is_waiting) panels::begin_waiting(window);
         if (m->waits_for_others) panels::begin_waiting(window);
@@ -312,6 +315,7 @@ void do_select_frame(RunningMission* m) {
     } else {
         ++steps_until_music;
     }
+    if (after_step) after_step(m);
     if (!m->has_ended || ++m->has_ended < 3) return;
     game::open_page(true, 2, 49, m->won ? 13 : 14);
     m->has_ended = 0;
@@ -337,7 +341,8 @@ void set_menu_to_mouse() {
 }
 } // namespace
 bool click_ground(RunningMission* m, int32_t x, int32_t y, uint32_t flags) {
-    if (m->menu_is_open || !(flags & click::kRight)) return false;
+    if (m->menu_is_open) return false;
+    if (!(flags & click::kRight)) return click_beside && click_beside(m, flags);
     PopupMenu* const menu = popup::menu();
     if (!menu->hidden) {
         popup::hide(menu);
@@ -579,6 +584,7 @@ void load_quick_save() {
 }
 } // namespace
 bool on_key(RunningMission* m, uint32_t key, uint32_t flags, bool down) {
+    if ((own_key && own_key(key, down)) || (pace_key && pace_key(key, flags, down))) return true;
     const bool is_arrow = key >= kLeftKey && key <= kDownKey;
     if (!down) {
         if (is_arrow) call(m, MissionLevel::kStopScroll, direction_of(key));
@@ -631,6 +637,9 @@ int32_t scroll_speed(RunningMission*) {
     const int32_t speed = usual_scroll_speed(menu());
     return scaled_scroll ? scaled_scroll(speed) : speed;
 }
-int32_t game_speed(RunningMission*) { return usual_game_speed(menu()); }
+int32_t game_speed(RunningMission*) {
+    const int32_t speed = usual_game_speed(menu());
+    return chosen_speed ? chosen_speed(speed) : speed;
+}
 } // namespace running
 } // namespace hgn::play

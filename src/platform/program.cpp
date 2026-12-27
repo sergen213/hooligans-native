@@ -57,17 +57,33 @@ Result finish(Result result) {
 bool may_exit() { return !g_information.may_exit || call<bool>(g_information.may_exit); }
 bool ready_for_steps() { return g_timer && g_timer->running && g_focused && g_shown && g_running; }
 
+// While the city is enlarged. The buttons act where the player saw the mouse, although the map may have been scrolled since.
+void send_placed_button(const Event& e, int32_t x, int32_t y) {
+    const bool down = e.type == Event::Type::ButtonDown;
+    int32_t now_x = x, now_y = y;
+    if (mouse_hooks.follow) mouse_hooks.follow(e.place, now_x, now_y);
+    const uint32_t before = e.key != kLeftButton && e.key != kRightButton ? e.flags : down ? e.flags & ~e.key : e.flags | e.key; // both have the same number as key and as flag
+    if (now_x != g_mouse_x || now_y != g_mouse_y || g_mouse_part != e.place.part) {
+        g_mouse_part = e.place.part;
+        send_mouse_move(before, now_x, now_y);
+    }
+    send_button(e.key, e.flags, down, now_x, now_y);
+    if (now_x != x || now_y != y) send_mouse_move(e.flags, x, y);
+}
 void handle(const Event& e) {
     const bool wanted = g_shown && input_started();
     const int32_t x = uint16_t(e.x), y = uint16_t(e.y);
     switch (e.type) {
     case Event::Type::MouseMove:
+        g_mouse_part = e.place.part;
         if (wanted) { send_mouse_move(e.flags, x, y); break; }
         g_mouse_x = x;
         g_mouse_y = y;
         break;
     case Event::Type::ButtonDown: case Event::Type::ButtonUp:
-        if (wanted) send_button(e.key, e.flags, e.type == Event::Type::ButtonDown, x, y);
+        if (!wanted) break;
+        if (e.place.part) send_placed_button(e, x, y);
+        else send_button(e.key, e.flags, e.type == Event::Type::ButtonDown, x, y);
         break;
     case Event::Type::KeyDown: case Event::Type::KeyUp: {
         const bool down = e.type == Event::Type::KeyDown, used = wanted && send_key(e.key, down);

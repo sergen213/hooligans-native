@@ -258,6 +258,37 @@ TEST_F(Messages, GuestEndsAnOrderWithAnImpossibleLength) {
         });
     }
 }
+TEST_F(Messages, WaitingOrdersAreForgottenForOnePlayerOnly) {
+    on_guest([] {
+        end_exchange();
+        start_game(callbacks_);
+        g_events.clear();
+        auto* const x = static_cast<LocalExchange*>(session().exchange.get());
+        const auto package = [] {
+            auto* const p = guest::ptr<OrderPackage>(guest::alloc(sizeof(OrderPackage)));
+            p->kind = logic::OrderKind(5);
+            p->data.value = guest::alloc(8);
+            p->size = 8;
+            return p;
+        };
+        OrderPackage* const waiting = package();
+        const addr content = waiting->data.value;
+        x->add(waiting);
+        x->add(package());
+        EXPECT_EQ(forget_orders(), 2);
+        EXPECT_TRUE(guest::is_released(guest::to_guest(waiting)) && guest::is_released(content));
+        EXPECT_TRUE(x->step(1));
+        EXPECT_TRUE(g_events.empty());
+        x->add(package());                        // those that come later are carried out
+        EXPECT_TRUE(x->step(2));
+        EXPECT_EQ(g_events.size(), 1u);
+        EXPECT_EQ(forget_orders(), 0);
+        end_exchange();
+        make_host_exchange(0, 2);
+        EXPECT_EQ(forget_orders(), 0);            // a match
+        end_exchange();
+    });
+}
 TEST_F(Messages, AnOldHostCannotDisturbTheNextGame) { // the original takes the exchange of a mission for that of the match
     as_guest([](const Peer& host) {
         hang_up();

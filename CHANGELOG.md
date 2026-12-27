@@ -6,6 +6,31 @@
   under Display; on in Enhanced and for everyone who already uses the hardware pointer, off in Classic.
 - When the tutorial of the first mission refuses an order, the game adds that F8 ends it. On and off as above; the switch is under Gameplay.
 
+New, each with its own switch in the launcher, on and off as above. None of them changes the rules of the game:
+
+- **Smooth movement**: people, vehicles and missiles glide between the 12 steps per second of the game.
+- **Quick save**: F5 saves, F9 or F3 loads, also from another mission. The game also saves by itself every 5 minutes of play and keeps the last
+  three. All of them are on the page LOAD.
+- **Health bars**: whoever a left click would take gets an outline (green: yours, red: other players, white: nobody's) and a bar with the health.
+  Hold Tab for the bars of everybody.
+- **Easier clicking**: a left click just beside a person takes that person. Right clicks are as exact as before.
+- **Pause and speed keys**: P or Pause stops the game while the city stays in view; orders given then begin when you go on. + and - change the speed
+  in five stages, Backspace returns to your own setting. The printed signs count; on a Turkish Q keyboard `*` is faster and `-` is slower.
+- **Zoom**: the mouse wheel enlarges the city up to three times; the panels keep their size. Needs the hardware pointer.
+
+Quick save, pause and speed keys do nothing in network games.
+
+Fixed: with OpenGL on Mesa 22.3 or newer (the usual driver of AMD and Intel cards) the picture could be upside down. All earlier releases are
+affected; Vulkan is not. The cause is a fault in Mesa that our program ran into.
+
+Fixed, these faults are in the original, too:
+
+- A crash when a mission is loaded or restarted while the tutorial or people speak.
+- A crash in mission 3, which asks for a speech that is on no disc we know. The speech is skipped now.
+- Giving a save a longer name on the page SAVE wrote past the end of its memory.
+
+Save files that are damaged or have impossible texts are refused before the game reads them, and are not listed on the page LOAD.
+
 ## 0.2.2 – 2026-12-26
 
 - Smooth scrolling: the city moves with every picture of the screen instead of 12 times per second, at the same speed. New switch in the launcher

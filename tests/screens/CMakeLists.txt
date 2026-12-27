@@ -1,3 +1,7 @@
+add_executable(hgn_quick_save_tests test_quick_save.cpp)
+target_include_directories(hgn_quick_save_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(hgn_quick_save_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(hgn_quick_save_tests TEST_PREFIX screens.)
 if(NOT HGN_COMPARE) # runs beside the original, or tests what does
     return()
 endif()

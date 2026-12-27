@@ -1020,6 +1020,22 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Häuser, Fahrzeuge und Menschen werfen Schatten, in derselben Richtung wie die Bäume und Laternen.</translation>
     </message>
     <message>
+        <source>Smooth movement</source>
+        <translation>Flüssige Bewegung</translation>
+    </message>
+    <message>
+        <source>People and vehicles move with every picture of the screen. The original moves them 12 times per second.</source>
+        <translation>Menschen und Fahrzeuge bewegen sich mit jedem Bild des Bildschirms. Das Original bewegt sie 12-mal pro Sekunde.</translation>
+    </message>
+    <message>
+        <source>Health bars</source>
+        <translation>Gesundheitsbalken</translation>
+    </message>
+    <message>
+        <source>Shows the health of whoever is under the pointer, and of everybody while you hold Tab.</source>
+        <translation>Zeigt die Gesundheit der Person unter dem Zeiger, und die von allen, solange du Tab hältst.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Fenstergröße</translation>
     </message>
@@ -1204,6 +1220,38 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Wenn die Einführung in der ersten Mission einen Befehl ablehnt, ergänzt das Spiel, dass F8 sie beendet.</translation>
     </message>
     <message>
+        <source>Pause and speed keys</source>
+        <translation>Tasten für Pause und Tempo</translation>
+    </message>
+    <message>
+        <source>In a mission P pauses, + and - change the speed, Backspace sets it back. Not in network games.</source>
+        <translation>In einer Mission hält P das Spiel an, + und - ändern das Tempo, die Rücktaste stellt es zurück. Nicht in Netzwerkspielen.</translation>
+    </message>
+    <message>
+        <source>Quick save</source>
+        <translation>Schnellspeichern</translation>
+    </message>
+    <message>
+        <source>In a mission F5 saves and F9 loads. The save also appears in the game's own list.</source>
+        <translation>In einer Mission speichert F5 und lädt F9. Der Spielstand erscheint auch in der Liste des Spiels.</translation>
+    </message>
+    <message>
+        <source>Every %1 minutes</source>
+        <translation>Alle %1 Minuten</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Autosave</source>
+        <translation>Automatisch speichern</translation>
+    </message>
+    <message>
+        <source>Keeps the last three. Not in network games.</source>
+        <translation>Behält die letzten drei. Nicht in Netzwerkspielen.</translation>
+    </message>
+    <message>
         <source>Moving around the city</source>
         <translation>Bewegen in der Stadt</translation>
     </message>
@@ -1222,6 +1270,22 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>The city moves as often as the screen shows a picture. The original moves it 12 times per second.</source>
         <translation>Die Stadt bewegt sich mit jedem Bild des Bildschirms. Das Original bewegt sie 12-mal pro Sekunde.</translation>
+    </message>
+    <message>
+        <source>Zoom with the wheel</source>
+        <translation>Zoom mit dem Mausrad</translation>
+    </message>
+    <message>
+        <source>Enlarges the city up to three times. The panels keep their size. Needs the hardware pointer.</source>
+        <translation>Vergrößert die Stadt bis zum Dreifachen. Die Felder behalten ihre Größe. Braucht den Hardware-Zeiger.</translation>
+    </message>
+    <message>
+        <source>Easier clicking on people</source>
+        <translation>Menschen leichter anklicken</translation>
+    </message>
+    <message>
+        <source>A left click just beside a person takes that person. Orders with the right button stay exact.</source>
+        <translation>Ein Linksklick knapp neben einen Menschen wählt ihn aus. Befehle mit der rechten Taste bleiben genau.</translation>
     </message>
     <message>
         <source>Scroll speed</source>

@@ -61,10 +61,21 @@ More in [BUILDING.md](BUILDING.md) and [docs/media-import.md](docs/media-import.
 
 - **Classic**: 4:3 picture and pointer as in 2002.
 - **Enhanced**: the city fills wide windows, the desktop draws the pointer, and scenery that the original loses after loading is shown.
-  Menus and films are enlarged to the height of the window, and the city scrolls smoothly.
+  Menus and films are enlarged to the height of the window, and the city scrolls smoothly. Houses, vehicles and people cast shadows, and
+  people and vehicles move smoothly between the steps of the game.
 
-Both keep rules, speed and saves as they are. People and cars move 12 times per second in a mission, as in the original; a fast screen does
-not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.
+Enhanced also adds keys and help for a mission. Each has its own switch in the launcher:
+
+| | |
+|---|---|
+| F5; F9 or F3 | Quick save; quick load. The game also saves by itself every 5 minutes |
+| P or Pause | Pause with the city in view; you can scroll, select and give orders |
+| + and -; Backspace | Speed in five stages; back to your own setting. On a Turkish Q keyboard `*` and `-` |
+| Mouse wheel | Enlarges the city up to three times |
+| Tab held | Health of everybody in view. The person under the mouse is always marked |
+| Left click beside a person | Takes that person |
+
+Both keep rules, speed and saves as they are. A mission runs at 12 steps per second, as in the original; a fast screen does not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.
 
 ## Documentation
 

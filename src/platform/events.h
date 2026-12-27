@@ -10,6 +10,15 @@ enum Key : uint32_t {                             // numbers of Windows
 };
 enum InputFlag : uint32_t { kWithLeft = 1, kWithRight = 2, kWithShift = 4, kWithControl = 8, kWithMiddle = 0x10, kWithAlt = 0x20, kWithWindows = 0x40 };
 
+// Where a mouse event belongs while the window shows an enlarged part of the city with the panels over it. Fixed when it happens, from the
+// picture that the player sees then.
+struct MousePlace {
+    enum Part : uint8_t { kWholePicture = 0, kCity = 1, kPanel = 2, kFirstBorder = 0x10 }; // kFirstBorder << direction: a border of the window
+    uint8_t part = kWholePicture;
+    int32_t view_x = 0, view_y = 0;               // place of that picture on the map
+    uint32_t places = 0;                          // where people were in that picture, see play::picking. Also without an enlarged city; 0: not known
+};
+
 struct Event {
     enum class Type : uint8_t { MouseMove, ButtonDown, ButtonUp, Wheel, KeyDown, KeyUp, Character, Focus, Close, Task };
     Type type;
@@ -19,11 +28,12 @@ struct Event {
     uint32_t flags = 0;                           // of the mouse: InputFlag, without Alt and the Windows keys
     int32_t x = 0, y = 0;                         // place of the mouse, or the turn of the wheel
     std::function<void()> task = nullptr;
+    MousePlace place{};
 };
 
 enum class Button { Left, Right, Middle };
-void post_mouse_move(int x, int y);               // in pixels of the game
-void post_mouse_button(Button, bool down, int x, int y);
+void post_mouse_move(int x, int y, const MousePlace& = {}); // in pixels of the game
+void post_mouse_button(Button, bool down, int x, int y, const MousePlace& = {});
 void post_mouse_wheel(int delta, int x, int y);   // the game does not use it
 void post_key(uint32_t key, uint32_t scan_code, bool extended, bool down, bool repeated);
 void post_text(std::string_view utf8);
@@ -35,6 +45,8 @@ bool key_down(uint32_t key);                      // at this moment
 
 // The thread of the game
 bool next_event(Event&);                          // false: there is none
+bool key_repeats();                               // the event that the game took last comes from a key that is held. key_down() cannot tell: that key may be up by now
+MousePlace mouse_place();                         // of the event of the mouse that the game took last
 void wait_for_event();                            // for a short time
 
 // The original XIIIGame.dll has a queue of its own: then every event goes there.

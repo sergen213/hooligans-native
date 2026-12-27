@@ -10,6 +10,7 @@
 #include "match/bindings.h"
 #include "match/session.h"
 #include "net/bindings.h"
+#include "platform/drive.h"
 #include "platform/events.h"
 #include "play/arrays.h"
 #include "play/bindings.h"
@@ -26,6 +27,7 @@
 #include "play/tiles.h"
 #include "play/world.h"
 #include "compare/machine.h"
+#include "runtime/internal.h"
 #include "runtime/sync.h"
 #include "ui/bindings.h"
 #include "ui/body.h"
@@ -36,11 +38,14 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
 #include <map>
 #include <random>
 #include <set>
+#include <unistd.h>
 using namespace hgn;
 using namespace hgn::play;
 using port::addr;
@@ -969,6 +974,39 @@ TEST_F(Play, SelectorAndFiles) {
         for (int i = 0; i < 10; ++i) run("HGHooliganzLevel::look_at", world.level, pick(-10, 1300), pick(-10, 1100));
         run("HGLevel::on_free", f);
     });
+}
+TEST_F(Play, APartThatIsCutOffLeavesNothing) {
+    const auto root = std::filesystem::temp_directory_path() / ("hgn-play-" + std::to_string(::getpid()));
+    std::filesystem::create_directories(root / "save");
+    const auto put = [&](const char* name, uint32_t promised) { // an archive with one part of eight bytes
+        struct { char mark[4]; uint32_t directory, bytes; char content[8], part[56]; uint32_t at, size; } file{{'P', 'A', 'C', 'K'}, 20, 64, "content", "logix", 12, promised};
+        std::ofstream(root / "save" / name, std::ios::binary).write(reinterpret_cast<const char*>(&file), sizeof file);
+    };
+    put("whole.x13", 8);
+    put("cut.x13", 5000);
+    hgn::platform::set_folders({root, root});
+    play([] {
+        const port::Original<addr(const char*, bool)> open{"xiiigame", 0x1001a5e0, port::Convention::Cdecl};
+        const port::Original<bool(addr)> close{"xiiigame", 0x1001aa00, port::Convention::Cdecl};
+        auto* const data = room<addr>();
+        auto* const size = room<uint32_t>();
+        const auto read = [&](const char* path) {
+            const addr archive = open(chars(path), false);
+            EXPECT_TRUE(archive) << path;
+            const bool good = game::read_part(chars("logix"), archive, data, size);
+            close(archive);
+            return good;
+        };
+        EXPECT_TRUE(read("C:\\Hooligans\\save\\whole.x13"));
+        const addr old = *data;
+        EXPECT_TRUE(old && *size);
+        EXPECT_FALSE(read("C:\\Hooligans\\save\\cut.x13"));
+        EXPECT_TRUE(guest::is_released(old));
+        EXPECT_EQ(*data, 0u);
+        EXPECT_EQ(*size, 0u);
+    });
+    hgn::platform::set_folders({});
+    std::filesystem::remove_all(root);
 }
 // Functions that make pictures or send texts: a comparison in the program ends there and goes on with the original, so run() gives the
 // result of the original, and the test compares it with ours.

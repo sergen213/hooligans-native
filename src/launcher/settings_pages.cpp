@@ -129,6 +129,8 @@ QWidget* make_display_page(Context& context) {
     auto* shadows = bind_toggle(context, &Settings::cast_shadows);
     shadows->setObjectName("cast_shadows");
     picture->add_row(P::tr("Shadows"), P::tr("Houses, vehicles and people cast shadows, in the same direction as those of the trees and lamps."), shadows);
+    picture->add_row(P::tr("Smooth movement"), P::tr("People and vehicles move with every picture of the screen. The original moves them 12 times per second."), bind_toggle(context, &Settings::smooth_movement));
+    picture->add_row(P::tr("Health bars"), P::tr("Shows the health of whoever is under the pointer, and of everybody while you hold Tab."), bind_toggle(context, &Settings::health_bars));
     page->body->addWidget(picture);
 
     auto* window = new Card(P::tr("Window"));
@@ -188,6 +190,8 @@ QWidget* make_input_page(Context& context) {
     auto* scroll = new Card(P::tr("Moving around the city"));
     scroll->add_row(P::tr("Scroll at the screen edge"), P::tr("Move the pointer to the edge to scroll."), bind_toggle(context, &Settings::edge_scroll));
     scroll->add_row(P::tr("Smooth scrolling"), P::tr("The city moves as often as the screen shows a picture. The original moves it 12 times per second."), bind_toggle(context, &Settings::smooth_scroll));
+    scroll->add_row(P::tr("Zoom with the wheel"), P::tr("Enlarges the city up to three times. The panels keep their size. Needs the hardware pointer."), bind_toggle(context, &Settings::wheel_zoom));
+    scroll->add_row(P::tr("Easier clicking on people"), P::tr("A left click just beside a person takes that person. Orders with the right button stay exact."), bind_toggle(context, &Settings::easy_selection));
     auto* speed = bind_slider(context, &Settings::scroll_speed, 25, 400, 25);
     enable_when(context, speed, [](const Settings& s) { return s.edge_scroll; });
     scroll->add_row(P::tr("Scroll speed"), P::tr("100% is the speed set in the game's own options."), speed);
@@ -216,6 +220,12 @@ QWidget* make_gameplay_page(Context& context) {
     auto* extras = new Card(P::tr("Comfort"));
     extras->add_row(P::tr("Skip the intro films"), P::tr("Goes straight to the main menu."), bind_toggle(context, &Settings::skip_intro));
     extras->add_row(P::tr("Explain how to end the tutorial"), P::tr("When the tutorial of the first mission refuses an order, the game adds that F8 ends it."), bind_toggle(context, &Settings::tutorial_hint));
+    extras->add_row(P::tr("Pause and speed keys"), P::tr("In a mission P pauses, + and - change the speed, Backspace sets it back. Not in network games."), bind_toggle(context, &Settings::speed_keys));
+    extras->add_row(P::tr("Quick save"), P::tr("In a mission F5 saves and F9 loads. The save also appears in the game's own list."), bind_toggle(context, &Settings::quick_save));
+    const auto minutes = [](int v) { return v ? P::tr("Every %1 minutes").arg(v) : P::tr("Off"); };
+    std::vector<Option<int>> pauses;
+    for (const int v : {0, 2, 5, 10, 20}) pauses.push_back({minutes(v), v});
+    extras->add_row(P::tr("Autosave"), P::tr("Keeps the last three. Not in network games."), bind_choice(context, &Settings::autosave_minutes, pauses, minutes));
     page->body->addWidget(extras);
     auto* start = new Card(P::tr("Start"));
     auto* skip = bind_toggle(context, &Settings::skip_launcher);

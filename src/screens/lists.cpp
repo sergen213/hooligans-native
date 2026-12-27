@@ -1,5 +1,6 @@
 #include "screens/lists.h"
 #include "base/stream.h"
+#include "base/text.h"
 #include "screens/pages.h"
 #include "screens/tables.h"
 #include "ui/control.h"
@@ -26,6 +27,14 @@ XIIIPage* add_picture(XIIIList* to, int32_t left, int32_t top, const char* pictu
     return p;
 }
 } // namespace
+
+int32_t read_line(XIIIStream* stream, files::Path& to) { // a file from somebody else can hold any length
+    port::Temporary<char> c;
+    size_t n = 0;
+    while (stream->read(&*c, 1) && *c && *c != '\n') if (*c != '\r' && n + 1 < to.size()) to[n++] = *c;
+    to[n] = 0;
+    return int32_t(n);
+}
 
 // ---- players --------------------------------------------------------------------------------------------
 bool on_load_profile(ProfileData* p, XIIIStream* stream) {
@@ -342,10 +351,10 @@ void read_file(SaveList* l, Buffers& b) {
     if (XIIIFileStream* const stream = create<XIIIFileStream, construct_file_stream>()) {
         if (files::lookup_compound(archive, GuestText("save"), &b.at, &b.bytes)) {
             stream->open_compound(archive);
-            stream->read_line(b.level.data());
+            read_line(stream, b.level);
             stream->read_integer(&b.number);
-            stream->read_line(b.title.data());
-            stream->read_line(b.unused.data());
+            read_line(stream, b.title);
+            read_line(stream, b.unused);
             stream->read_some(&b.clock, sizeof b.clock, &b.done);
             if (b.done != sizeof b.clock) files::get_local_clock(&b.clock); // files of older versions
             SaveNode* const save = create<SaveNode, construct_save>();
@@ -451,7 +460,7 @@ void rename_chosen(SaveList* l, const char* name) {
     SavePage* const p = chosen_page(l);
     if (!p) return;
     SaveNode* const save = chosen_save(l);
-    if (name) std::strcpy(save->name.get(), name); // the original has no check whether the block of the old name is large enough
+    if (name) base::set_text(&save->name, name);  // the original copies it into the block of the old name, which may be too small
     print_centered(p, name ? name : save->name.get());
 }
 namespace {

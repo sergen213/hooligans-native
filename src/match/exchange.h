@@ -65,6 +65,7 @@ struct LocalExchange : Exchange {                 // HSinglePlayerComms: orders 
     void start(const Callbacks* c) { begin(*c); }
     void add(OrderPackage*);
     bool step(int32_t number);
+    int32_t forget();                             // ours: drops the orders that wait and returns their number
 };
 struct HostExchange : Exchange {                  // HServerComms
     static constexpr int32_t kPlayers = 4;

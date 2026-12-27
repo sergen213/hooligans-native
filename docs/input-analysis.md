@@ -11,7 +11,7 @@ How the original turns mouse and keys into actions. Same conventions as in [rend
 - Flags of an event: 1 left, 2 right, 4 Shift, 8 Ctrl, 0x10 middle, 0x20 Alt, 0x40 Windows key.
 - Shift and Ctrl reach a mouse action only through the flags of the mouse message (`MK_SHIFT`, `MK_CONTROL`), not through the key state. The host must set them in every mouse message.
 - Any key that goes down, Alt and Enter included, ends a film or a briefing film.
-- The mouse wheel has no handler, and the Pause key does nothing.
+- The mouse wheel has no handler, and the Pause key does nothing. With `input.wheel_zoom` the window uses the wheel itself; the game never hears of it.
 
 ## Mouse in a mission
 
@@ -25,6 +25,10 @@ How the original turns mouse and keys into actions. Same conventions as in [rend
 | Right button held | Command menu around the pointer after 3 steps; release over an icon chooses it | 0x409e80 |
 | Left click on the mini map | Centres the view there | 0x40afa0 |
 | Right click on the mini map | Moves the selection there | 0x40afa0 |
+
+A left click goes from the front to the back until a person of a player takes it; vehicles act and pass it on, people of nobody only pass it on. For people the whole rectangle counts, for riot police and vehicles only the pixels that are seen. `display.health_bars` marks by this rule. A left click on the ground does nothing.
+
+With `input.easy_selection` (off in Classic) a left click that reaches the ground takes the nearest person of a player whose middle is at most 16 pixels away: the own one at the same distance, then the one in front. Whatever lies exactly under the pointer wins if a click does something with it. The right button is unchanged. The click takes the person who was marked in the picture that the player saw when the button went down; the number of that picture's places travels with the mouse event (`Scene::places`, `MousePlace::places`).
 
 World position = pointer + view offset (+0x60, +0x64 of the tile layer at exe 0x5460bc). A ground cell is 20x10 pixels.
 
@@ -42,6 +46,10 @@ Exe 0x408cf0; the table is at 0x409288.
 | T | Chat, multiplayer only |
 | F8 | Ends the tutorial. While it runs it refuses to attack, loot or throw at a pub in every lesson (exe 0x430210). With `gameplay.tutorial_hint` (off in Classic) each refusal also names this key |
 | F3 | Looks for `save\save0.x13` and would load it without asking. The game never writes that name, so nothing happens (tested) |
+| F5, F9, F3 | Ours, with `gameplay.quick_save` (off in Classic, single player only): save, load, load. Taken in `running::on_key` before the tutorial and the game see them; repeats are ignored |
+| P, Pause | Ours, with `gameplay.speed_keys` (off in Classic, single player only): pause with the city in view |
+| + and -, Backspace | Same setting: speed in five stages, back to the slider. In the main block the sign that the layout prints counts; where it shares a key with a digit or "select all", the free key beside Backspace takes it (`src/app/signs.h`). All other keys as before |
+| Tab (held) | Ours, with `display.health_bars` (off in Classic): a bar with the health above everybody in view. Not together with Alt |
 | F2 | Only builds the name of that file and does nothing with it |
 | Shift+0 | Debug boxes of the depth order |
 | Ctrl+letters | Typed cheats, single player only |
@@ -57,7 +65,7 @@ Exe 0x408cf0; the table is at 0x409288.
 
 `src/game/camera.cpp`: with edge scrolling off, *enter* does nothing; the keys still work. The speed in percent scales the value the level method returns; seen: 200 % moves 124 pixels per step.
 
-With smooth scrolling (`input.smooth_scroll`, off in Classic) the step only decides how far the view goes. Until the next step is due the game draws more pictures, each as soon as the window has taken the last one, and moves the view by the time that has passed. Animations, input and the news about the mouse wait until the last of these pictures (`XIIIEngine::Own::animate`), so the game finds the view, the sprites and the mouse exactly where the original has them after its single picture. People and cars still move once per step. Without a window, and while a script stops or speeds up the steps, the view jumps as in the original.
+With smooth scrolling (`input.smooth_scroll`, off in Classic) the step only decides how far the view goes. Until the next step is due the game draws more pictures, each as soon as the window has taken the last one, and moves the view by the time that has passed. Animations, input and the news about the mouse wait until the last of these pictures (`XIIIEngine::Own::animate`), so the game finds the view, the sprites and the mouse exactly where the original has them after its single picture. With smooth movement (`display.smooth_movement`) people and vehicles glide, too; the mouse finds them at their new place at once, only the drawing is up to 83 ms behind. Without a window, and while a script stops or speeds up the steps, the view jumps as in the original.
 
 A pointer that leaves the window while it is on a strip never sends *leave*. The host therefore posts one move away from the edge when the pointer leaves an unconfined window, when the window loses the focus, and while the pointer passes over a window without focus.
 
@@ -71,6 +79,15 @@ There are two pointers, both drawn into the picture once per step:
 `src/game/cursor.cpp` hands both to the desktop as pictures with their hot spot: it skips the engine's drawing (engine 0x1000dd1f) and sets the "do not draw" flag of the sprite (+0xb8). The text stays in the picture and still follows once per step.
 
 With the native pointer the window also draws the selection rectangle (`src/app/box.h`), from the place where it began to the present place of the pointer. The game's selector (`src/ui/selector.cpp`) then draws no lines, but still decides when a rectangle begins and ends and who is inside. `src/game/scene.cpp` hands its start to the window together with each picture, because scrolling moves it. The panels are drawn once more over the lines, as in the original.
+
+## Zoom
+
+`input.wheel_zoom`, off in Classic, needs the native pointer. The game goes on drawing its whole picture; the window shows a part of it enlarged and lays the panels over it in their usual size.
+
+- **Which part** (`src/app/city_view.h`): it lies anywhere in the picture, and scrolling does not move it there. When the picture has come to the border of the map, the window moves the part on to the border of the picture, at the same speed. A jump of the view puts its target in the middle of the part (`mission::looks_at`).
+- **City and panels apart** (`src/game/zoom.cpp`): the areas under the panels are saved before the panels are drawn. **Whatever is drawn over the city in a mission must be listed in `find_areas()`, or it is enlarged with the city.**
+- **Mouse**: each event says whether it belongs to the city or to the panels, at which border of the window it is and which place on the map it means (`MousePlace` in `src/platform/events.h`). This is fixed when the event happens, from the picture that the player sees. Where a button goes down decides until it goes up.
+- At zoom 1 the window draws exactly what it draws without the setting.
 
 ## Host keys and focus
 
@@ -92,6 +109,7 @@ With the native pointer the window also draws the selection rectangle (`src/app/
 | Y | Select all units |
 | Start | Esc |
 | Back / View | On-screen keyboard |
+| Right stick pressed | City at twice its size, and back |
 
 Two controls of the same action count as one press. Focus loss and unplugging let everything go. The buttons can be changed only through SDL's own mapping (`SDL_GAMECONTROLLERCONFIG`). There is no radial menu.
 

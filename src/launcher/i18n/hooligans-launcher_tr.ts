@@ -1012,6 +1012,22 @@ The earlier folder is no longer there: %2</source>
         <translation>Evler, araçlar ve insanlar, ağaçlar ve sokak lambalarıyla aynı yönde gölge düşürür.</translation>
     </message>
     <message>
+        <source>Smooth movement</source>
+        <translation>Akıcı hareket</translation>
+    </message>
+    <message>
+        <source>People and vehicles move with every picture of the screen. The original moves them 12 times per second.</source>
+        <translation>İnsanlar ve araçlar ekranın her görüntüsünde hareket eder. Orijinal oyun onları saniyede 12 kez hareket ettirir.</translation>
+    </message>
+    <message>
+        <source>Health bars</source>
+        <translation>Sağlık çubukları</translation>
+    </message>
+    <message>
+        <source>Shows the health of whoever is under the pointer, and of everybody while you hold Tab.</source>
+        <translation>İmlecin altındaki kişinin, Tab tuşu basılıyken de herkesin sağlığını gösterir.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Pencere boyutu</translation>
     </message>
@@ -1196,6 +1212,38 @@ The earlier folder is no longer there: %2</source>
         <translation>İlk görevdeki eğitim bir emri reddettiğinde oyun, F8 tuşunun eğitimi bitirdiğini de yazar.</translation>
     </message>
     <message>
+        <source>Pause and speed keys</source>
+        <translation>Duraklatma ve hız tuşları</translation>
+    </message>
+    <message>
+        <source>In a mission P pauses, + and - change the speed, Backspace sets it back. Not in network games.</source>
+        <translation>Görevde P duraklatır, + ve - hızı değiştirir, geri tuşu eski hıza döner. Ağ oyunlarında çalışmaz.</translation>
+    </message>
+    <message>
+        <source>Quick save</source>
+        <translation>Hızlı kayıt</translation>
+    </message>
+    <message>
+        <source>In a mission F5 saves and F9 loads. The save also appears in the game's own list.</source>
+        <translation>Görevde F5 kaydeder, F9 yükler. Kayıt oyunun kendi listesinde de görünür.</translation>
+    </message>
+    <message>
+        <source>Every %1 minutes</source>
+        <translation>Her %1 dakikada</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Autosave</source>
+        <translation>Otomatik kayıt</translation>
+    </message>
+    <message>
+        <source>Keeps the last three. Not in network games.</source>
+        <translation>Son üç kaydı saklar. Ağ oyunlarında çalışmaz.</translation>
+    </message>
+    <message>
         <source>Moving around the city</source>
         <translation>Şehirde gezinme</translation>
     </message>
@@ -1214,6 +1262,22 @@ The earlier folder is no longer there: %2</source>
     <message>
         <source>The city moves as often as the screen shows a picture. The original moves it 12 times per second.</source>
         <translation>Şehir, ekran her görüntü gösterdiğinde hareket eder. Orijinal oyun onu saniyede 12 kez hareket ettirir.</translation>
+    </message>
+    <message>
+        <source>Zoom with the wheel</source>
+        <translation>Tekerlekle yakınlaştırma</translation>
+    </message>
+    <message>
+        <source>Enlarges the city up to three times. The panels keep their size. Needs the hardware pointer.</source>
+        <translation>Şehri üç kata kadar büyütür. Paneller aynı boyda kalır. Donanım imleci gerekir.</translation>
+    </message>
+    <message>
+        <source>Easier clicking on people</source>
+        <translation>İnsanlara daha kolay tıklama</translation>
+    </message>
+    <message>
+        <source>A left click just beside a person takes that person. Orders with the right button stay exact.</source>
+        <translation>Bir kişinin hemen yanına yapılan sol tıklama o kişiyi seçer. Sağ tuşla verilen emirler aynı kalır.</translation>
     </message>
     <message>
         <source>Scroll speed</source>

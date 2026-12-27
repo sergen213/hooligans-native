@@ -2,11 +2,15 @@
 // Menu and tutorial: the user's own program (HGN_GAME_DIR) and our functions work on the same made-up objects, and the bridge compares
 // everything that they change. Here is what the recorded tours of the menu and missions do not reach.
 #include "base/bindings.h"
+#include "compare/crash_guards.h"
 #include "compare/machine.h"
+#include "runtime/internal.h"
 #include "runtime/sync.h"
 #include "screens/bindings.h"
 #include "screens/level.h"
+#include "screens/lists.h"
 #include "screens/statistics.h"
+#include "screens/tables.h"
 #include "screens/tutorial.h"
 #include "ui/bindings.h"
 #include "ui/buttons.h"
@@ -213,7 +217,7 @@ struct Lesson : World {
         case 9: tell("walk", x, y, flags); break;
         case 10: tell("event11", thing()); break;
         case 11: tell("select", thing(), flags); break;
-        case 12: tell("select_box", x, y, x, flags); break;
+        case 12: tell("select_box", x, y, x * 20, y * 10); break; // left, top, width, height
         case 13: tell("event14", thing(), x); break;
         case 14: tell("buy", thing(), x); break;
         case 15: tell("event16", thing(), x); break;
@@ -272,6 +276,34 @@ TEST_F(Screens, WarningsOfTheTutorial) {
 }
 
 // ---- matches ---------------------------------------------------------------------------------------------
+// The original writes the line into 32 bytes, whatever the title in the file of the map is.
+TEST(MatchLine, ALongTitleIsCutOff) {
+    EXPECT_EQ(level::match_line('2', "SMALL BRAWL", 0, 1), "2~SMALL BRAWL~0~1");
+    EXPECT_EQ(level::match_line(' ', nullptr, 3, 0), " ~(null)~3~0");
+    EXPECT_EQ(level::match_line('0', std::string(25, 'L').c_str(), 3, 4), "0~" + std::string(25, 'L') + "~3~4");
+    for (const size_t length : {25u, 26u, 259u}) EXPECT_EQ(level::match_line('0', std::string(length, 'L').c_str(), 3, 4).size() + 1, sizeof(match::FoundHost::game)) << length;
+}
+TEST_F(Screens, ALongLineOfAFileStaysInItsRoom) {
+    play([] {
+        struct Two { files::Path line; char behind[8]; };
+        auto* const to = room<Two>();
+        for (const size_t length : {0u, 11u, 259u, 260u, 5000u}) {
+            const std::string content = std::string(length, 'L') + "\r\nnext";
+            auto* const stream = construct_memory_stream(room<XIIIMemoryStream>());
+            stream->owns = true;
+            stream->size = uint32_t(content.size());
+            static_cast<XIIIStream*>(stream)->open(8, 0);
+            stream->write(chars(content.c_str()), uint32_t(content.size()));
+            stream->position = 0;
+            std::strcpy(to->behind, "behind");
+            EXPECT_EQ(read_line(stream, to->line), int32_t(std::min<size_t>(length, 259)));
+            EXPECT_EQ(to->line.data(), std::string(std::min<size_t>(length, 259), 'L'));
+            EXPECT_STREQ(to->behind, "behind");
+            EXPECT_EQ(read_line(stream, to->line), 4);
+            EXPECT_STREQ(to->line.data(), "next");
+        }
+    });
+}
 TEST_F(Screens, GamesInTheNetwork) {
     play([] {
         for (uint32_t seed = 0; seed < kSeeds; ++seed) {
@@ -320,6 +352,39 @@ TEST_F(Screens, OptionsAndColoursOfThePlayer) {
             *numbers = {pick(-9, 9), pick(-9, 9)};
             run<int32_t>("Collection::compare_numbers", static_cast<const int32_t*>(&(*numbers)[0]), static_cast<const int32_t*>(&(*numbers)[1]));
         }
+    });
+}
+// The heap of the game is not watched by a sanitizer, so the test asks for the size of the block. The original copies the new name over the
+// old one without a look at that size, therefore it runs with its guard.
+TEST_F(Screens, ASaveGetsALongerName) {
+    play([] {
+        EXPECT_TRUE(game::install_crash_guards());
+        const World world(1);
+        constexpr addr kNothing = 0x4211b0;       // only "ret 4": the line has no paper to print on
+        constexpr uint32_t kTableBytes = (XIIIPage::kXIIIPageSlots + 1) * 4;
+        const addr table = guest::alloc(kTableBytes) + 4;
+        std::memcpy(guest::ptr<void>(table - 4), guest::ptr<void>(tables::kSavePage - 4), kTableBytes); // with its type, which lies in front
+        guest::ref<addr>(table + XIIIPage::kPrintCentered * 4) = kNothing;
+        auto* const list = static_cast<SaveList*>(construct_cell(kProgram, room<SaveList>()));
+        auto* const line = static_cast<SavePage*>(construct_page(kProgram, room<SavePage>()));
+        auto* const save = room<SaveNode>();
+        line->table = table;
+        line->chosen = true;
+        line->save.value = guest::to_guest(save);
+        list->first.value = guest::to_guest(line);
+        for (const bool beside_original : {false, true}) {
+            const addr old = guest::to_guest(chars("QUICK SAVE"));
+            save->name.value = old;
+            for (const char* const name : {"Quick save, but longer..", "short", "24 characters, not less."}) {
+                if (beside_original) run("HGSavegameList::rename_chosen", list, static_cast<const char*>(chars(name)));
+                else save_list::rename_chosen(list, name);
+                EXPECT_STREQ(save->name.get(), name);
+                EXPECT_GT(guest::alloc_size(save->name.value), std::strlen(name));
+            }
+            EXPECT_TRUE(beside_original || guest::is_released(old));
+        }
+        run("HGSavegameList::rename_chosen", list, static_cast<const char*>(nullptr)); // keeps its name
+        EXPECT_STREQ(save->name.get(), "24 characters, not less.");
     });
 }
 // The arrows on the page with the statistics. The original locks a picture to see what is under the mouse, which ends a comparison, so it

@@ -2,7 +2,7 @@
 #include "base/debug.h"
 #include "play/arrays.h"
 #include "play/effects.h"
-#include "play/shadows.h"
+#include "play/extras.h"
 #include "play/sounds.h"
 #include "play/tiles.h"
 #include "play/world.h"
@@ -21,10 +21,6 @@ constexpr port::Original<void(XIIIObject*)> step_mastermind{"hooligans", 0x47b9e
 XIIIEngine* game() { return variable<XIIIEngine>(0x545210).get(); }
 
 int32_t game_speed(MissionLevel* l) { return call<int32_t>(l, MissionLevel::kGameSpeed); }
-void set_game_speed(MissionLevel* l) {            // duration of a pulse in milliseconds
-    const int32_t speed = game_speed(l);
-    call(game(), XIIIEngine::kSetPulseDuration, speed < 50 ? (100 - speed) * 40 : speed > 55 ? 3760 - 32 * speed : 2000);
-}
 template <class T, class Construct> T* create_with(addr table, Construct construct) {
     auto* const object = guest::ptr<T>(allocate(sizeof(T)));
     if (!object) return nullptr;
@@ -41,6 +37,10 @@ void create_gore(MissionLevel* l) {
 } // namespace
 int32_t files_width() { return files()->map->width; }
 int32_t files_height() { return files()->map->height; }
+void set_game_speed(MissionLevel* l) {            // duration of a pulse in milliseconds
+    const int32_t speed = game_speed(l);
+    call(game(), XIIIEngine::kSetPulseDuration, speed < 50 ? (100 - speed) * 40 : speed > 55 ? 3760 - 32 * speed : 2000);
+}
 
 MissionLevel* construct(MissionLevel* l) {
     construct_level(kProgram, l);
@@ -113,8 +113,26 @@ void on_populate(MissionLevel* l) {
     }
     l->effects.value = guest::to_guest(effects);
 }
+namespace {
+void silence_receivers(XIIIList* sounds) {
+    for (XIIINode* n = sounds ? sounds->first.get() : nullptr; n; n = n->next.get()) {
+        auto* const sound = static_cast<XIIIMediaNode*>(n);
+        if (!sound->receiver) continue;
+        call(sound, XIIIMediaNode::kSetReceiver, static_cast<XIIINode*>(nullptr));
+        call(sound, XIIIMediaNode::kSetStarted, false);
+        if (sound->data) call(sound, XIIIMediaNode::kDoStop);
+    }
+}
+} // namespace
 void on_free(MissionLevel* l) {
-    shadows::forget();
+    // The sounds stay when the same map is loaded or restarted. The original lets them tell their end to people and to a tutorial that are
+    // destroyed, which can crash the game (src/compare/crash_guards.cpp cures it there). When the files are gone, or those of another map
+    // are next, the lists were destroyed before the mission.
+    if (MissionFiles* const f = files(); f && f != game()->next_level.get()) {
+        silence_receivers(l->sounds.get());
+        silence_receivers(f->sounds.get());
+    }
+    extras::forget();
     l->unknown_98.value = l->unknown_94.value = 0;
     l->scrolls = 0;
     l->selector.value = 0;
@@ -178,6 +196,10 @@ void do_select_frame(MissionLevel* l) {
         Thing* const t = b->thing.get();
         thing::set_covered(t, b->node && b->node->root()->show_to(b));
     }
+    scroll(l);
+    effect_manager::advance(static_cast<HGEffectManager*>(l->effects.get()));
+}
+void scroll(MissionLevel* l) {
     const auto is_on = [l](int32_t way) { return l->scrolls & 0x11 << way; };
     const auto speed = [] { return 2 * call<int32_t>(the_mission(), MissionLevel::kScrollSpeed); };
     int32_t x = 0, y = 0;
@@ -195,11 +217,11 @@ void do_select_frame(MissionLevel* l) {
         if (way.in_parts) way.left = {x, y};
         else if (x || y) move_view(l, x, y);
     }
-    effect_manager::advance(static_cast<HGEffectManager*>(l->effects.get()));
 }
 void start_scroll(MissionLevel* l, int32_t way) { l->scrolls |= uint8_t(1 << (way & 31)); }
 void stop_scroll(MissionLevel* l, int32_t way) { l->scrolls &= uint8_t(~(1 << (way & 31))); }
 void look_at(MissionLevel*, int32_t x, int32_t y) {
+    if (looks_at) looks_at(x, y);
     way.left = {};
     const Point size = window_size(), half{size.x / 2, size.y / 2};
     const TileLayer* const ground = tile_layer().get();

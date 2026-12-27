@@ -10,6 +10,28 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Six enhancements and fixes after 0.2.2, 2026-12-26
+
+On the working tree before the commit, with the USA edition, headless or in a private window with OpenGL in software, unless a row says otherwise.
+Vulkan was not used in a game.
+
+| What | Result |
+|---|---|
+| All 18 maps, 2560x1440, picture 960 lines high, steps 400, 480 and 600: `9dfd998` Classic, now Classic, now without the six, now with everything | PASS: frame and random number equal in all four, no crash |
+| The same runs, Classic pictures against `9dfd998` | PASS: identical on 9 maps. On the other 9 two runs of `9dfd998` differ from each other by as many pixels (animations that follow the clock) |
+| Clicks beside walking people, real mouse, `level4` (person marked = person taken) | 133 of 140; 75 of 80 while scrolling; 86 of 89 at zoom 2; 18 of 19 with both |
+| Pause of 1, 10 and 60 seconds; about 100 orders in one pause against the same orders in one step | PASS: same frame, random number and saved game (but its clock) |
+| Speed keys, steps per second | 6.3, 8.7, 12.0, 22.7, 43.5 |
+| 2754 quick saves in one mission | PASS: 17 ms median, 109 ms at most; the mission ends as without |
+| 20 loads in a row during fights and during the tutorial, freed memory overwritten | PASS; crashed before the fix |
+| `victory.txt` with default settings and with everything on | PASS: step 2699, random number 7868536, as with the original |
+| All tests, GCC build without the original | PASS: 252 of 255; 3 skipped. The renderer tests ran on the NVIDIA card, OpenGL and Vulkan |
+| Tests of a Clang build that runs the original beside ours, without renderer and installer | 582 of 587 pass, 2 skipped; `play.Play.Sounds`, `platform.Original.Music` and `platform.Original.Sounds` fail, also in `9dfd998` |
+| Mission 3, leader and his men killed | PASS: "lost" page; crashed before the fix |
+| Zoom: 14 window sizes, 9 pictures, 5 sizes, to the game and back | PASS |
+| OpenGL renderer tests with Mesa's software renderer | Wayland: PASS. X11: 2 of 42 fail with and without the change, because software X11 refuses vsync |
+| Real graphics cards other than NVIDIA, Vulkan in a game, screens above 60 Hz, network games with smooth movement, a real controller | UNVERIFIED |
+
 ## Release 0.2.2, 2026-12-26
 
 On the published AppImage, built in the container from the tag `v0.2.2` (`d7ad503`), without a display or loudspeaker, unless a row says otherwise.

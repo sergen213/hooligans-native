@@ -129,6 +129,11 @@ std::unique_ptr<DriveFile> DriveFile::open(std::string_view name, Access access,
     const auto real = existing(*path);
     if (real && fs::is_directory(*real)) { fail(kDenied); return nullptr; }
     if (!real && !create) { fail(kNotFound); log::debug(log::Cat::Filesystem, "not found: {}", *path); return nullptr; }
+    if (std::string why; real && access == Access::Read && !create && is_save(*path) && !is_players(*path) && g_commit_check && !g_commit_check(*path, *real, why)) {
+        fail(kDenied);                            // the game trusts what it reads: a text that is too long would overwrite its memory
+        log::warn(log::Cat::Filesystem, "{} is not used: {}", real->string(), why);
+        return nullptr;
+    }
     int flags = O_CLOEXEC | (access == Access::Read ? O_RDONLY : access == Access::Write ? O_WRONLY : O_RDWR);
     fs::path opened;
     if (access == Access::Read && !create) opened = *real;
@@ -249,6 +254,7 @@ std::vector<std::string> list_folder(std::string_view pattern) {
     const std::string folder = cut == path->npos ? "" : path->substr(0, cut);
     std::string mask = cut == path->npos ? *path : path->substr(cut + 1);
     if (mask == "*.*") mask = "*";                // also names without a dot
+    const bool is_save_folder = strcasecmp(folder.c_str(), "save") == 0; // the game takes every file there for a save, but the older generations are ours
     struct Less { bool operator()(const std::string& a, const std::string& b) const { return strcasecmp(a.c_str(), b.c_str()) < 0; } };
     std::set<std::string, Less> found;      // in the order of NTFS
     for (const auto& root : {g_folders.saves, g_folders.game}) {
@@ -257,6 +263,7 @@ std::vector<std::string> list_folder(std::string_view pattern) {
         std::error_code ec;
         for (fs::directory_iterator it(*real, ec), end; !ec && it != end; it.increment(ec)) {
             const std::string name = to_cp1252(it->path().filename().string());
+            if (is_save_folder && (name.starts_with('.') || name.size() < 4 || strcasecmp(name.c_str() + name.size() - 4, ".x13") != 0)) continue;
             if (fnmatch(to_cp1252(mask).c_str(), name.c_str(), FNM_CASEFOLD | FNM_NOESCAPE) == 0) found.insert(name);
         }
         if (mask == "*" && !folder.empty()) found.insert({".", ".."});

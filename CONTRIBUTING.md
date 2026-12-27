@@ -20,5 +20,11 @@ packaging/check_repository.py
 Tests use synthetic data. A test that needs the game or a GPU skips itself without them, and a skipped test is never reported as
 passed.
 
+After a change of the renderer, also run its tests with Mesa's software renderer, whatever your card is. The drivers have faults of their own:
+
+```sh
+HGN_TEST_SOFTWARE_GPU=1 LIBGL_ALWAYS_SOFTWARE=1 ctest --test-dir build/linux-release -R renderer
+```
+
 For a bug report, give the distribution, kernel, GPU and driver, the version from `hooligans-native --version`, the edition of your
 disc, and the log from `~/.local/state/hooligans-native/logs`. Say whether the original does the same, if you know.

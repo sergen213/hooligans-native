@@ -37,6 +37,8 @@ struct Settings {
     Filter filter = Filter::Nearest;
     bool repair_scenery = false;                  // show buildings and benches that the original loses after loading a game
     bool cast_shadows = false;                    // of houses, vehicles and people; the original has only dark spots under people
+    bool smooth_movement = false;                 // people and vehicles glide between two steps
+    bool health_bars = false;                     // for who is under the mouse, and for all while Tab is held; with an outline
     bool vsync = true;
     int fps_limit = 0;                            // 0 = uncapped (vsync still applies)
     int background_fps = 30;
@@ -49,10 +51,15 @@ struct Settings {
     double mouse_sensitivity = 1.0;
     bool edge_scroll = true;                      // the original always scrolls at the edge
     bool smooth_scroll = false;                   // the city moves with every picture of the screen, not 12 times a second
+    bool wheel_zoom = false;                      // the wheel enlarges the city, not the panels
+    bool easy_selection = false;                  // a left click beside a person takes him
     int scroll_speed = 100;                       // percent of the speed set inside the game
     bool controller = false;
 
     bool tutorial_hint = false;                   // when the tutorial refuses an order: that F8 ends it
+    bool speed_keys = false;                      // pause, faster, slower; alone only
+    bool quick_save = false;                      // F5 and F9 in a mission
+    int autosave_minutes = 0;                     // of play; 0 = off
     bool skip_intro = false;
     bool skip_launcher = false;
     std::string launcher_language;                // "en", "de", "tr"; empty = desktop locale

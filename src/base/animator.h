@@ -16,6 +16,7 @@ struct XIIIAnimator : XIIIList {
     enum class Pass { Whole, Draw, Advance };
     static inline Pass pass = Pass::Whole;
     static inline void (*before_children)(const XIIIAnimator*) = nullptr; // ours: may draw something behind the children of this one
+    static inline bool (*rests)(const XIIIAnimator*) = nullptr; // ours: true: it is drawn, but time stands still for it and its children
 
     uint32_t frame_counter, frame;                // all steps since the start; and within one pulse of the engine
     bool animating, prevented;                    // prevented: cannot be started

@@ -320,6 +320,8 @@ bool read_part(const char* name, addr archive, addr* data, uint32_t* size) {
     *data = allocate(*size);
     if (!stream->read(guest::ptr<void>(*data), *size)) {
         debug("(INT) Couldn't read {} from game {}\n", name, game->text);
+        guest::free(*data);                       // the original keeps it, and the next mission would start with it
+        *data = *size = 0;
         return false;
     }
     destroy_object(stream);

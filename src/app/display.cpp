@@ -6,6 +6,7 @@
 #include "formats/png.h"
 #include "game/game.h"
 #include "game/state.h"
+#include "game/zoom.h"
 #include "platform/events.h"
 #include "runtime/guest.h"
 #include <SDL3/SDL.h>
@@ -18,6 +19,7 @@
 namespace fs = std::filesystem;
 namespace hgn::app {
 using clock = std::chrono::steady_clock;
+namespace { constexpr double kStillness = 6; } // physical pixels that a resting hand may move the mouse
 
 Display::Display(const Settings& s, const Paths& p) : settings_(s), paths_(p), overlay_on_(s.overlay) {}
 Display::~Display() { close(); }
@@ -32,7 +34,9 @@ void Display::release_canvas() {
         overlay_.release(*canvas_);
         if (layer_) canvas_->destroy_layer(layer_);
         if (white_) canvas_->destroy_texture(white_);
+        for (const CutoutTexture& t : cutouts_) if (t.id) canvas_->destroy_texture(t.id);
     }
+    cutouts_.clear();
     layer_ = 0;
     white_ = 0;
     canvas_.reset();
@@ -73,6 +77,7 @@ bool Display::create_canvas(std::string& error) {
     canvas_ = std::move(wc.canvas);
     SDL_SetWindowMinimumSize(window_, 400, 300);
     SDL_GetWindowSizeInPixels(window_, &win_w_, &win_h_);
+    if (!pointer_inside_) set_pointer(layout().window_x(guest_x_), layout().window_y(guest_y_));
     SDL_StartTextInput(window_);
     SDL_SetWindowMouseGrab(window_, settings_.confine_cursor);
     log::info(log::Cat::Renderer, "{} window {}x{} px", renderer_name(), win_w_, win_h_);
@@ -87,15 +92,15 @@ void Display::wake() {
     e.type = wake_event_;
     SDL_PushEvent(&e);
 }
-void Display::present(const platform::Frame& f) { if (frames_.store(f, game::scene())) wake(); }
+void Display::present(const platform::Frame& f) { if (frames_.store(f, game::scene(), game::zoom::finish(f))) wake(); }
 void Display::set_cursor(uint32_t) {}                  // the engine's own window cursor is always hidden behind its drawn one
 void Display::warp_mouse(int x, int y) {
     script_pointer_warped(x, y);
     on_main([this, x, y] {
-        guest_x_ = x; guest_y_ = y;
         const Layout l = layout();
+        set_pointer(l.window_x(x + 0.5), l.window_y(y + 0.5));
         const float density = SDL_GetWindowPixelDensity(window_);
-        SDL_WarpMouseInWindow(window_, float(l.window_x(x + 0.5) / density), float(l.window_y(y + 0.5) / density));
+        SDL_WarpMouseInWindow(window_, float(pointer_px_ / density), float(pointer_py_ / density));
     });
 }
 int Display::message_box(std::string_view text, std::string_view caption, uint32_t flags) {
@@ -137,11 +142,37 @@ void Display::draw_box(const Layout& l, std::vector<PresentQuad>& quads) {
     const game::Scene& scene = picture_.scene;
     for (const RectF& r : box_lines(l, scene.box_x, scene.box_y, guest_x_, guest_y_))
         if (r.w > 0) quads.push_back({0, white_, {0, 0, 1, 1}, r, Filter::Nearest, Blend::Opaque});
+    if (enlarged()) return;                           // all panels follow
     for (const game::Area& p : scene.panels) { // once more, over the lines
         const int left = std::max(p.left, 0), top = std::max(p.top, 0), right = std::min(p.left + p.width, picture_.width), bottom = std::min(p.top + p.height, picture_.height);
         if (right <= left || bottom <= top) continue;
         const RectF part{float(left), float(top), float(right - left), float(bottom - top)};
         quads.push_back({layer_, 0, part, {float(l.window_x(left)), float(l.window_y(top)), float(part.w * l.scale), float(part.h * l.scale)}, settings_.filter == Filter::Integer ? Filter::Nearest : settings_.filter, Blend::Opaque});
+    }
+}
+void Display::draw_cutout(size_t number, double x, double y, double scale, std::vector<PresentQuad>& quads) {
+    const game::Cutout& c = picture_.layers.cutouts[number];
+    if (c.pixels.empty() || !cutouts_[number].id) return;
+    const auto w = float(c.drawn.width), h = float(c.drawn.height);
+    quads.push_back({0, cutouts_[number].id, {0, 0, w, h}, {float(x), float(y), float(w * scale), float(h * scale)}, settings_.filter == Filter::Integer ? Filter::Nearest : settings_.filter, Blend::Alpha});
+}
+void Display::draw_city(const Layout& whole, std::vector<PresentQuad>& quads) {
+    const Layout city = city_.layout(whole);
+    const auto& cutouts = picture_.layers.cutouts;
+    quads.push_back({layer_, 0, {float(city.view_x), float(city.view_y), float(city.view_w), float(city.view_h)}, {float(whole.x), float(whole.y), float(whole.view_w * whole.scale), float(whole.view_h * whole.scale)},
+                     settings_.filter == Filter::Integer ? Filter::Nearest : settings_.filter, Blend::Opaque});
+    if (box_shown()) draw_box(city, quads);
+    using Kind = game::Cutout::Kind;
+    for (size_t i = 0; i < cutouts.size(); ++i)
+        if (cutouts[i].kind == Kind::Panel || cutouts[i].kind == Kind::Label) draw_cutout(i, whole.window_x(cutouts[i].drawn.left), whole.window_y(cutouts[i].drawn.top), whole.scale, quads);
+    for (size_t i = 0; i < cutouts.size(); ++i) {
+        const game::Cutout& c = cutouts[i];
+        if (c.kind == Kind::Menu || (c.kind == Kind::MouseText && menu_)) draw_cutout(i, city.window_x(c.drawn.left) + menu_x_, city.window_y(c.drawn.top) + menu_y_, city.scale, quads);
+        if (c.kind != Kind::MouseText || menu_) continue;
+        // Beside the pointer, which has its usual size, and inside of the window.
+        const double w = c.drawn.width * whole.scale, h = c.drawn.height * whole.scale;
+        const double x = pointer_px_ + (c.drawn.left - c.from.x) * whole.scale, y = pointer_py_ + (c.drawn.top - c.from.y) * whole.scale;
+        draw_cutout(i, std::clamp(x, whole.x, std::max(whole.x, whole.right() - w)), std::clamp(y, whole.y, std::max(whole.y, whole.bottom() - h)), whole.scale, quads);
     }
 }
 void Display::update_cursor() {
@@ -182,6 +213,22 @@ bool Display::restart_canvas() {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Hooligans: Storm Over Europe", ("The graphics device was lost and could not be started again.\n" + error).c_str(), nullptr);
     return false;
 }
+void Display::upload_cutouts() {
+    const auto& cutouts = picture_.layers.cutouts;
+    if (cutouts_.size() < cutouts.size()) cutouts_.resize(cutouts.size());
+    for (size_t i = 0; i < cutouts.size(); ++i) {
+        const game::Cutout& c = cutouts[i];
+        CutoutTexture& t = cutouts_[i];
+        canvas_->upload_layer(layer_, {c.area.left, c.area.top, c.area.width, c.area.height}, c.city.data(), size_t(c.area.width) * 2, PixelFormat::RGB565, false);
+        if (c.pixels.empty()) continue;
+        if (t.width < c.drawn.width || t.height < c.drawn.height) {
+            if (t.id) canvas_->destroy_texture(t.id);
+            t.width = std::max(t.width, c.area.width); t.height = std::max(t.height, c.area.height);
+            t.id = canvas_->create_texture(t.width, t.height, PixelFormat::RGBA8, false);
+        }
+        canvas_->update_texture(t.id, {0, 0, c.drawn.width, c.drawn.height}, c.pixels.data(), size_t(c.drawn.width) * 4);
+    }
+}
 void Display::draw() {
     if (canvas_ && canvas_->lost()) {
         log::warn(log::Cat::Renderer, "the graphics device was lost; starting it again");
@@ -190,26 +237,38 @@ void Display::draw() {
         game::set_paused(false);
     }
     if (!canvas_ || win_w_ <= 0 || win_h_ <= 0) return;
-    const Layout before = layout();
-    const bool was_page = picture_.scene.page;
+    const bool was_page = picture_.scene.page, was_enlarged = enlarged();
+    const game::Scene seen = picture_.scene;
     const bool fresh = frames_.take(picture_);
-    if (fresh) ++stats_.content;
-    if (picture_.scene.page != was_page && pointer_inside_) { // the resting mouse now points at another pixel of the game
-        const Layout now = layout();
-        move_guest(now.guest_x(before.window_x(guest_x_)), now.guest_y(before.window_y(guest_y_)));
-        if (!focused_) leave_edges();
+    if (fresh) {
+        ++stats_.content;
+        if (picture_.scene.mission != seen.mission) city_.reset(); // stays while the menu of a mission is open
+        if (picture_.width) city_.set_picture(picture_.width, picture_.height);
+        const game::Scene& s = picture_.scene;
+        if (enlarged() && s.jump != seen.jump) city_.show(s.jump_to.x - s.view.x, s.jump_to.y - s.view.y);
+    }
+    const auto now = clock::now();
+    step_city(std::min(std::chrono::duration<double, std::milli>(now - std::exchange(drawn_, now)).count(), 50.0));
+    place_menu();
+    if (has_zoom()) game::zoom::want_layers(city_.wants_zoom());
+    const bool shows_city = enlarged();
+    if (picture_.scene.page != was_page || shows_city || was_enlarged) { // the resting mouse may now point at another pixel of the game
+        if (pointer_inside_) { if (focused_) tell_pointer(); else leave_edges(); }
     }
     if (picture_.width) {
         if (layer_ && (layer_w_ != picture_.width || layer_h_ != picture_.height)) { canvas_->destroy_layer(layer_); layer_ = 0; }
         const bool created = !layer_;
         if (created) { layer_ = canvas_->create_layer(picture_.width, picture_.height, 1); layer_w_ = picture_.width; layer_h_ = picture_.height; }
-        if (fresh || created) canvas_->upload_layer(layer_, {0, 0, picture_.width, picture_.height}, picture_.pixels.data(), size_t(picture_.pitch()), picture_.bpp == 16 ? PixelFormat::RGB565 : PixelFormat::BGRA8, false);
+        if (fresh || created || layer_is_city_ != shows_city) canvas_->upload_layer(layer_, {0, 0, picture_.width, picture_.height}, picture_.pixels.data(), size_t(picture_.pitch()), picture_.bpp == 16 ? PixelFormat::RGB565 : PixelFormat::BGRA8, false);
+        if (shows_city && (fresh || created || !layer_is_city_)) upload_cutouts();
+        layer_is_city_ = shows_city;
     }
     update_cursor();
     const Layout l = layout();
     std::vector<PresentQuad> quads;
-    if (layer_) quads.push_back({layer_, 0, {float(l.view_x), float(l.view_y), float(l.view_w), float(l.view_h)}, {float(l.x), float(l.y), float(l.view_w * l.scale), float(l.view_h * l.scale)}, settings_.filter, Blend::Opaque});
-    if (layer_ && box_shown()) draw_box(l, quads);
+    if (layer_ && shows_city) draw_city(l, quads);
+    else if (layer_) quads.push_back({layer_, 0, {float(l.view_x), float(l.view_y), float(l.view_w), float(l.view_h)}, {float(l.x), float(l.y), float(l.view_w * l.scale), float(l.view_h * l.scale)}, settings_.filter, Blend::Opaque});
+    if (layer_ && !shows_city && box_shown()) draw_box(l, quads);
     if (overlay_on_) {
         const auto s = canvas_->stats();
         const auto& iv = stats_.intervals;
@@ -221,7 +280,7 @@ void Display::draw() {
             std::format("{} {}", s.backend, s.device),
             std::format("present {:.1f}/s  {:.2f} ms  gpu {:.2f} ms", mean > 0 ? 1000 / mean : 0, mean, s.gpu_ms),
             std::format("game pictures {}  changed {}", frames_.stored(), frames_.changed()),
-            std::format("window {}x{}  view {:.0f}x{:.0f} of {}x{}  scale {:.3f}", win_w_, win_h_, l.view_w, l.view_h, picture_.width, picture_.height, l.scale),
+            std::format("window {}x{}  view {:.0f}x{:.0f} of {}x{}  scale {:.3f}  zoom {:.2f}", win_w_, win_h_, l.view_w, l.view_h, picture_.width, picture_.height, l.scale, city_.zoom()),
             std::format("mouse {:.0f},{:.0f}  tick rate {:.1f}/s", guest_x_, guest_y_, game::rates().ticks),
             std::format("draws {}  upload {} KiB  textures {} MiB", s.draws, s.uploaded_bytes / 1024, s.texture_bytes >> 20)};
         for (auto& line : game::describe(game::read_state())) lines.push_back(std::move(line));
@@ -232,17 +291,82 @@ void Display::draw() {
 }
 
 // ---- input --------------------------------------------------------------------------------------------------------
-void Display::move_guest(double x, double y) {
-    const Layout l = layout();
-    guest_x_ = std::clamp(x, l.view_x, l.view_x + l.view_w - 1);
-    guest_y_ = std::clamp(y, l.view_y, l.view_y + l.view_h - 1);
+void Display::zoom(int notches) {
+    if (left_held_ || right_held_ || picture_.scene.page || !picture_.scene.mission) return;
+    if (notches) city_.turn(notches, layout().scale, settings_.filter == Filter::Integer);
+    else city_.toggle();
+    game::zoom::want_layers(city_.wants_zoom());
+    log::debug(log::Cat::Input, "zoom from {:.2f}, {}", city_.zoom(), notches);
+    dirty_ = true;
+}
+void Display::step_city(double ms) {
+    if (!enlarged() && !(picture_.layers.valid && city_.glides())) return;
+    const Layout whole = layout();
+    const auto part = [](double at, double start, double end) { return end > start ? std::clamp((at - start) / (end - start), 0.0, 1.0) : 0.5; };
+    const bool to_middle = !pointer_inside_ || on_panel(whole.guest_x(pointer_px_), whole.guest_y(pointer_py_));
+    city_.glide(ms, to_middle ? 0.5 : part(pointer_px_, whole.x, whole.right()), to_middle ? 0.5 : part(pointer_py_, whole.y, whole.bottom()));
+    const game::Scene& s = picture_.scene;
+    // The game scrolls its picture only to the border of the map. From there on the part of it goes on.
+    const auto rest = [&](int way, int view, int picture, int map) { return way < 0 ? view <= 0 : way > 0 && view + picture >= map; };
+    const bool x = rest(s.scrolls.x, s.view.x, picture_.width, s.map.x), y = rest(s.scrolls.y, s.view.y, picture_.height, s.map.y);
+    const bool goes_on = (x || y) && !menu_ && focused_;
+    if (goes_on) city_.move(x ? s.scrolls.x * s.scroll_speed * ms : 0, y ? s.scrolls.y * s.scroll_speed * ms : 0);
+    if (goes_on || city_.glides()) dirty_ = true;
+    const Layout city = city_.layout(whole);
+    game::zoom::show_part({int(city.view_x), int(city.view_y), int(city.view_w), int(city.view_h)});
+}
+void Display::place_menu() {
+    const bool was_open = menu_;
+    menu_ = nullptr;
+    if (enlarged()) for (const game::Cutout& c : picture_.layers.cutouts) if (c.kind == game::Cutout::Kind::Menu) menu_ = &c;
+    menu_x_ = menu_y_ = 0;
+    if (!menu_) { on_menu_middle_ = false; return; }
+    const Layout whole = layout(), city = city_.layout(whole);
+    const double x = city.window_x(menu_->from.x + 0.5), y = city.window_y(menu_->from.y + 0.5);
+    const int reach = int(std::ceil(game::zoom::kMenuReach * city.scale));
+    menu_x_ = game::zoom::push_inside(int(x - whole.x), reach, int(whole.right() - whole.x));
+    menu_y_ = game::zoom::push_inside(int(y - whole.y), reach, int(whole.bottom() - whole.y));
+    const auto near = [](double a, double b, double limit) { return std::abs(a - b) <= limit; };
+    if (!was_open) on_menu_middle_ = near(pointer_px_, pressed_px_, kStillness) && near(pointer_py_, pressed_py_, kStillness) && !(near(pointer_px_, x + menu_x_, city.scale) && near(pointer_py_, y + menu_y_, city.scale));
+    else if (on_menu_middle_) on_menu_middle_ = near(pointer_px_, pressed_px_, kStillness) && near(pointer_py_, pressed_py_, kStillness);
+}
+bool Display::on_panel(double x, double y) const {
+    for (const game::Cutout& c : picture_.layers.cutouts)
+        if (c.kind == game::Cutout::Kind::Panel && x >= c.area.left && x < c.area.left + c.area.width && y >= c.area.top && y < c.area.top + c.area.height) return true;
+    return false;
+}
+Display::Aim Display::aim() const {
+    const Layout whole = layout();
+    const double x = std::clamp(whole.guest_x(pointer_px_), whole.view_x, whole.view_x + whole.view_w - 1), y = std::clamp(whole.guest_y(pointer_py_), whole.view_y, whole.view_y + whole.view_h - 1);
+    if (!enlarged()) return {x, y, {.places = picture_.scene.places}};
+    using Place = platform::MousePlace;
+    uint8_t part = 0;
+    // The strips that scroll the map: left, right, upper and lower border of the window.
+    const bool strips[] = {int(x) < game::zoom::kBorder, int(x) >= picture_.width - game::zoom::kBorder, int(y) < game::zoom::kBorder, int(y) >= picture_.height - game::zoom::kBorder};
+    for (int i = 0; i < 4; ++i) if (strips[i]) part |= uint8_t(Place::kFirstBorder << i);
+    const int view_x = picture_.scene.view.x, view_y = picture_.scene.view.y;
+    if (left_held_ || right_held_ ? grips_panel_ : on_panel(x, y)) return {x, y, {uint8_t(part | Place::kPanel), view_x, view_y, picture_.scene.places}};
+    part |= Place::kCity;
+    if (menu_ && on_menu_middle_) return {menu_->from.x + 0.5, menu_->from.y + 0.5, {part, view_x, view_y, picture_.scene.places}};
+    const Layout city = city_.layout(whole);
+    const auto inside = [](double v, double start, double size) { return std::clamp(v, start, start + size - 1e-6); };
+    return {inside(city.guest_x(pointer_px_ - menu_x_), menu_ ? 0 : city.view_x, menu_ ? picture_.width : city.view_w), inside(city.guest_y(pointer_py_ - menu_y_), menu_ ? 0 : city.view_y, menu_ ? picture_.height : city.view_h), {part, view_x, view_y, picture_.scene.places}};
+}
+void Display::tell_pointer() {
+    const Aim a = aim();
+    guest_x_ = a.x; guest_y_ = a.y;
     if (box_shown()) dirty_ = true;
-    platform::post_mouse_move(int(guest_x_), int(guest_y_));
+    platform::post_mouse_move(int(a.x), int(a.y), a.place);
+}
+void Display::set_pointer(double px, double py) {
+    const Layout l = layout();
+    pointer_px_ = std::clamp(px, l.x, l.window_x(l.view_x + l.view_w - 1));
+    pointer_py_ = std::clamp(py, l.y, l.window_y(l.view_y + l.view_h - 1));
 }
 void Display::pointer(double px, double py) {
     pointer_px_ = px; pointer_py_ = py; pointer_inside_ = true;
-    const Layout l = layout();
-    move_guest(l.guest_x(px), l.guest_y(py));
+    if (enlarged()) for (const game::Cutout& c : picture_.layers.cutouts) if (c.kind == game::Cutout::Kind::MouseText && !c.pixels.empty()) dirty_ = true; // it follows
+    tell_pointer();
     if (!focused_) leave_edges();
 }
 // Any key ends a film, so Alt+Tab and Alt+Enter would. The game hears of Alt with the first key or button that it goes with.
@@ -251,19 +375,32 @@ void Display::send_alt() {
 }
 void Display::button(platform::Button b, bool down) {
     if (down) send_alt();
+    const Aim a = aim();
+    if (down && !left_held_ && !right_held_) grips_panel_ = a.place.part & platform::MousePlace::kPanel;
     if (b == platform::Button::Left) {
         if (box_shown()) dirty_ = true;
         if (down) old_box_ = picture_.scene.box;
         left_held_ = down;
+    } else if (b == platform::Button::Right) {
+        right_held_ = down;
+        if (down) { pressed_px_ = pointer_px_; pressed_py_ = pointer_py_; }
     }
-    log::debug(log::Cat::Input, "button {} {} at {},{}", int(b), down ? "down" : "up", int(guest_x_), int(guest_y_));
-    platform::post_mouse_button(b, down, int(guest_x_), int(guest_y_));
+    guest_x_ = a.x; guest_y_ = a.y;
+    log::debug(log::Cat::Input, "button {} {} at {},{}", int(b), down ? "down" : "up", int(a.x), int(a.y));
+    platform::post_mouse_button(b, down, int(a.x), int(a.y), a.place);
+    if (!down && enlarged()) tell_pointer();          // what it points at may no longer be decided by the button
 }
 void Display::set_fullscreen(bool on) {
     if (on && settings_.window_mode != WindowMode::Fullscreen) SDL_SetWindowFullscreenMode(window_, nullptr);
     SDL_SetWindowFullscreen(window_, on);
 }
 void Display::leave_edges() {
+    if (enlarged()) {                                 // the borders of the window
+        Aim a = aim();
+        a.place.part &= platform::MousePlace::kCity | platform::MousePlace::kPanel;
+        platform::post_mouse_move(int(a.x), int(a.y), a.place);
+        return;
+    }
     const Layout l = layout();
     platform::post_mouse_move(int(std::clamp(guest_x_, l.view_x + 8, l.view_x + l.view_w - 9)), int(std::clamp(guest_y_, l.view_y + 8, l.view_y + l.view_h - 9)));
 }
@@ -271,6 +408,7 @@ void Display::leave_edges() {
 // ---- controller ----------------------------------------------------------------------------------------------------
 // Right stick: pointer. Left stick and D-pad: scroll the city. A or right trigger: left button, B or left trigger: right
 // button. Shoulders: Shift (add) and Ctrl (remove, run). X: panels, Y: select all units, Start: game menu, View: keyboard.
+// Right stick pressed: the city at twice its size.
 namespace {
 enum PadInput : uint32_t { PadLeft = 1, PadRight = 2, PadShift = 4, PadCtrl = 8, PadSpace = 16, PadAll = 32, PadMenu = 64, StickLeft = 128, StickRight = 256, StickUp = 512, StickDown = 1024, TriggerLeft = 2048, TriggerRight = 4096, CrossLeft = 8192, CrossRight = 16384, CrossUp = 32768, CrossDown = 65536 };
 // Two controls may stand for the same key; the game sees it released when both are.
@@ -303,6 +441,7 @@ void Display::pad_button(int b, bool down) {
     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: pad_hold(CrossRight, down); break;
     case SDL_GAMEPAD_BUTTON_DPAD_UP: pad_hold(CrossUp, down); break;
     case SDL_GAMEPAD_BUTTON_DPAD_DOWN: pad_hold(CrossDown, down); break;
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: if (down && has_zoom()) zoom(0); break;
     case SDL_GAMEPAD_BUTTON_BACK: if (down) { if (SDL_ScreenKeyboardShown(window_)) SDL_StopTextInput(window_); else SDL_StartTextInput(window_); } break;
     default: break;
     }
@@ -319,12 +458,13 @@ void Display::pad_update(double dt) {
     const auto axis = [&](SDL_GamepadAxis a) { const double v = raw(a), m = std::abs(v); return m < 0.15 ? 0 : std::copysign(std::pow((m - 0.15) / 0.85, 1.8), v); };
     const double x = axis(SDL_GAMEPAD_AXIS_RIGHTX), y = axis(SDL_GAMEPAD_AXIS_RIGHTY);
     if (!x && !y) return;
-    const double speed = 700 * settings_.mouse_sensitivity * dt;
-    move_guest(guest_x_ + x * speed, guest_y_ + y * speed);
+    const double speed = 700 * settings_.mouse_sensitivity * dt * layout().scale;
+    set_pointer(pointer_px_ + x * speed, pointer_py_ + y * speed);
+    pointer_inside_ = true;
+    tell_pointer();
     pad_moved_ = clock::now();
-    const Layout l = layout();
     const float density = SDL_GetWindowPixelDensity(window_);
-    SDL_WarpMouseInWindow(window_, float(l.window_x(guest_x_) / density), float(l.window_y(guest_y_) / density));
+    SDL_WarpMouseInWindow(window_, float(pointer_px_ / density), float(pointer_py_ / density));
 }
 void Display::handle(const SDL_Event& e) {
     const float density = SDL_GetWindowPixelDensity(window_);
@@ -361,6 +501,7 @@ void Display::handle(const SDL_Event& e) {
     case SDL_EVENT_MOUSE_WHEEL: {
         static float rest = 0; // high-resolution wheels report fractions of a notch
         rest += e.wheel.y;
+        if (has_zoom() && picture_.scene.mission && !picture_.scene.page) { if (const int notches = int(rest)) { rest -= float(notches); zoom(notches); } break; }
         for (; rest >= 1; rest -= 1) platform::post_mouse_wheel(120, int(guest_x_), int(guest_y_));
         for (; rest <= -1; rest += 1) platform::post_mouse_wheel(-120, int(guest_x_), int(guest_y_));
         break;

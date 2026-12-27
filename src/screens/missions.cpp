@@ -103,8 +103,7 @@ void start_level(HGMenuLevel* m, int32_t stage) {
         start_level(m, 8);
         break;
     case 4: {                                     // the host starts the match
-        const char* const text = file_list::chosen_text(m->files.get());
-        session::rename(GuestText(std::format(" ~{}~{}~0", text ? text : "(null)", int32_t(m->kind_of_game))));
+        session::rename(GuestText(match_line(m, ' ', 0))); // no level: nobody can join any more
         stop_sounds(m);
         darken(m);
         HGMenuLevel* const menu = the_menu();

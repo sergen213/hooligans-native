@@ -31,6 +31,16 @@ struct Layout {
         l.y = std::round((win_h - l.view_h * l.scale) / 2);
         return l;
     }
+    // The same place of the window, but only a part of the picture in it, which begins at left, top.
+    Layout enlarged(double zoom, double left, double top) const {
+        Layout l = *this;
+        l.scale = scale * zoom;
+        l.view_x = view_x + left; l.view_y = view_y + top;
+        l.view_w = view_w / zoom; l.view_h = view_h / zoom;
+        return l;
+    }
+    double right() const { return x + view_w * scale; }  // of the window
+    double bottom() const { return y + view_h * scale; }
     double guest_x(double px) const { return (px - x) / scale + view_x; }
     double guest_y(double py) const { return (py - y) / scale + view_y; }
     double window_x(double gx) const { return x + (gx - view_x) * scale; }

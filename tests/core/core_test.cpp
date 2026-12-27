@@ -86,7 +86,7 @@ TEST_F(Core, ProfilesLeaveOtherSettingsAlone) {
     s.apply_classic();
     EXPECT_EQ(others(s), before);
     const Settings fresh;
-    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll, v.cast_shadows, v.tutorial_hint); };
+    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll, v.cast_shadows, v.tutorial_hint, v.smooth_movement, v.health_bars, v.quick_save, v.autosave_minutes, v.speed_keys, v.wheel_zoom, v.easy_selection); };
     EXPECT_EQ(look(s), look(fresh));
 }
 // Older files do not have these settings: whoever chose the hardware pointer gets them, Classic stays as it was, and a choice counts.
@@ -94,13 +94,14 @@ TEST_F(Core, ImprovementsForOlderFiles) {
     const auto of = [&](const char* text) {
         put(dir / "s.ini", text);
         const Settings s = Settings::load(dir / "s.ini");
-        return std::tuple(s.smooth_scroll, s.cast_shadows, s.tutorial_hint);
+        EXPECT_EQ(std::tuple(s.smooth_movement, s.speed_keys, s.wheel_zoom, s.easy_selection), std::tuple(s.health_bars, s.health_bars, s.health_bars, s.health_bars));
+        return std::tuple(s.smooth_scroll, s.cast_shadows, s.tutorial_hint, s.quick_save, s.health_bars, s.autosave_minutes);
     };
-    EXPECT_EQ(of("[input]\ncursor = native\n"), std::tuple(true, true, true));
-    EXPECT_EQ(of("[input]\ncursor = original\n"), std::tuple(false, false, false));
-    EXPECT_EQ(of(""), std::tuple(false, false, false));
-    EXPECT_EQ(of("[input]\ncursor = native\nsmooth_scroll = false\n[display]\ncast_shadows = false\n"), std::tuple(false, false, true));
-    EXPECT_EQ(of("[gameplay]\ntutorial_hint = true\n"), std::tuple(false, false, true));
+    EXPECT_EQ(of("[input]\ncursor = native\n"), std::tuple(true, true, true, true, true, 5));
+    EXPECT_EQ(of("[input]\ncursor = original\n"), std::tuple(false, false, false, false, false, 0));
+    EXPECT_EQ(of(""), std::tuple(false, false, false, false, false, 0));
+    EXPECT_EQ(of("[input]\ncursor = native\nsmooth_scroll = false\n[display]\ncast_shadows = false\n[gameplay]\nautosave_minutes = 0\n"), std::tuple(false, false, true, true, true, 0));
+    EXPECT_EQ(of("[gameplay]\ntutorial_hint = true\n"), std::tuple(false, false, true, false, false, 0));
 }
 TEST_F(Core, SettingsKeepDefaultsForGarbage) {
     put(dir / "c.ini", "[input]\nmouse_sensitivity = nan\n[display]\nvsync = maybe\nfps_limit = 99999\ngame_height = 1\nwidth = 12x\nrenderer = metal\n");

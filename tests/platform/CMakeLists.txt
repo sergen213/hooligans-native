@@ -1,3 +1,7 @@
+add_executable(hgn_events_tests test_events.cpp)
+target_include_directories(hgn_events_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(hgn_events_tests PRIVATE hgn_platform hgn_saves GTest::gtest_main)
+gtest_discover_tests(hgn_events_tests TEST_PREFIX platform.)
 if(NOT HGN_COMPARE) # runs beside the original, or tests what does
     return()
 endif()

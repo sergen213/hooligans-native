@@ -79,6 +79,7 @@ void do_animate_frame(XIIISprite*);
 struct Extras {                                   // ours, not in the original
     bool (*hides)(const XIIISprite*) = nullptr;   // this one is not drawn
     void (*drawn)(const XIIISprite*, int32_t left, int32_t top) = nullptr; // the picture has just been drawn at this place of the screen
+    Point (*shift)(const XIIISprite*) = nullptr;  // it is drawn so far from its place; the mouse and the game do not see that
 };
 inline Extras extras;
 void do_next_frame(XIIISprite*);

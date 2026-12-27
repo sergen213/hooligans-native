@@ -7,6 +7,7 @@
 #include "screens/session.h"
 #include "screens/sounds.h"
 #include "screens/splash.h"
+#include <string>
 
 namespace hgn::screens {
 #pragma pack(push, 1)
@@ -152,6 +153,9 @@ int32_t copy_addresses(HGMenuLevel*, Ptr<Address>*); // typed ones, into a new b
 void set_addresses(HGMenuLevel*, int32_t count, const Address*);
 match::FoundHost* can_join(HGMenuLevel*);
 char* can_host(HGMenuLevel*);                     // the file that is chosen
+std::string match_line(char level, const char* title, int32_t kind, int32_t players); // as in match::FoundHost, where a long title has no room
+std::string match_line(const HGMenuLevel*, char level, int32_t players); // of the chosen level
+char chosen_level_digit(const HGMenuLevel*);
 void write_name(NamePage*, const char* name);     // null: none
 } // namespace level
 } // namespace hgn::screens

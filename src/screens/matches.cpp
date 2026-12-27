@@ -229,6 +229,12 @@ void player_clicked(HGMenuLevel* m) {             // only one can be marked, to 
 }
 void show_player(HGMenuLevel* m, int32_t number, const char* name) { write_name(m->names[place_of(number)].get(), *name ? name : nullptr); }
 const char* player_name(HGMenuLevel* m, int32_t number) { return m->names[place_of(number)]->name.get(); }
+std::string match_line(char level, const char* title, int32_t kind, int32_t players) {
+    constexpr size_t kTitle = sizeof(match::FoundHost::game) - sizeof("0~~0~0");
+    return std::format("{}~{:.{}}~{}~{}", level, title ? title : "(null)", kTitle, kind, char('0' + players));
+}
+std::string match_line(const HGMenuLevel* m, char level, int32_t players) { return match_line(level, file_list::chosen_text(m->files.get()), m->kind_of_game, players); }
+char chosen_level_digit(const HGMenuLevel* m) { return char('0' + file_list::chosen_index(m->files.get())); }
 void announce_match(HGMenuLevel* m) {
     int32_t players = 0;
     for (int32_t i = 0; i < HGMenuLevel::kNames; ++i) {
@@ -236,9 +242,7 @@ void announce_match(HGMenuLevel* m) {
         session::announce_name(session::number_of_place(i), name);
         if (name && *name) ++players;
     }
-    const char* const text = file_list::chosen_text(m->files.get());
-    const char level = char('0' + file_list::chosen_index(m->files.get()));
-    session::rename(GuestText(std::format("{}~{}~{}~{}", level, text ? text : "(null)", int32_t(m->kind_of_game), char('0' + players))));
+    session::rename(GuestText(match_line(m, chosen_level_digit(m), players)));
 }
 void add_computer_player(HGMenuLevel* m) {
     const char* const kName = guest::ptr<const char>(kProgram.at(0x5302cc));

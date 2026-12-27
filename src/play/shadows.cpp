@@ -1,5 +1,6 @@
 #include "play/shadows.h"
 #include "platform/screen.h"
+#include "play/extras.h"
 #include "play/shade.h"
 #include "play/world.h"
 #include "ui/sprite.h"
@@ -87,9 +88,10 @@ const CastShadow& shadow_of_moving(const Thing* t) {
 }
 
 bool is_seen(const Thing* t) { return t->shown && !t->container && !t->sprite->invisible; }
-void before_things(const XIIIAnimator* a) {       // the ground has been drawn, the things come next
+} // namespace
+
+void before_things() {
     const ThingLayer* const layer = thing_layer().get();
-    if (!a || a != layer || XIIIAnimator::pass == XIIIAnimator::Pass::Advance) return;
     Picture* const screen = ::hgn::platform::get_background();
     if (const uint32_t step = the_engine()->frame_counter; step != g_step || XIIIAnimator::pass == XIIIAnimator::Pass::Whole) {
         g_step = step;
@@ -101,7 +103,10 @@ void before_things(const XIIIAnimator* a) {       // the ground has been drawn, 
     const auto each_thing = [&](auto f) {
         const ThingArray& all = *the_mission()->things;
         for (int32_t i = 0; i < all.count; ++i)
-            if (const Thing* const t = all.find(i); t && t->sprite) f(t, t->sprite->left + corner_x, t->sprite->top + corner_y);
+            if (const Thing* const t = all.find(i); t && t->sprite) {
+                const Point shift = extras::shift_of(t->sprite.get());
+                f(t, t->sprite->left + shift.x + corner_x, t->sprite->top + shift.y + corner_y);
+            }
     };
     constexpr int32_t kReach = 600;               // no house is larger; its shadow may be seen when it is not
     each_thing([&](const Thing* t, int32_t x, int32_t y) {
@@ -119,7 +124,7 @@ void before_things(const XIIIAnimator* a) {       // the ground has been drawn, 
     g_shade.darken(screen->pixels.get());
 }
 bool is_dark_spot(const XIIISprite* s) { return s->table == kProgram.at(tables::kShadow); }
-void darken_person(const XIIISprite* s, int32_t left, int32_t top) { // who stands in a shadow is dark as well
+void darken_person(const XIIISprite* s, int32_t left, int32_t top) {
     const auto shaded = g_shaded.find(guest::to_guest(s));
     if (shaded == g_shaded.end()) return;
     const auto p = part_of(s);
@@ -128,12 +133,6 @@ void darken_person(const XIIISprite* s, int32_t left, int32_t top) { // who stan
     for (int32_t y = std::max(0, -top); y < std::min(p->picture->height, screen->height - top); ++y)
         for (int32_t x = std::max(0, -left); x < std::min(p->picture->width, screen->width - left); ++x)
             if (!p->is_clear(x, y)) screen->row(top + y)[left + x] = darkened(screen->row(top + y)[left + x], shaded->second);
-}
-} // namespace
-
-void install() {
-    XIIIAnimator::before_children = &before_things;
-    sprite::extras = {&is_dark_spot, &darken_person};
 }
 void forget() {
     g_buildings.clear();

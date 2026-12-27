@@ -58,6 +58,12 @@ TEST(Packets, TextsOfAHostFitIntoTheProgram) { // 32 and 14 bytes; the address e
     EXPECT_EQ(a->name, "2~" + std::string(25, 'L') + "~3~4");
     EXPECT_EQ(a->name.size(), 31u);
     EXPECT_EQ(a->info, std::string(14, 'P'));
+    for (const size_t length : {25u, 26u}) {      // the longest that is not cut, and one more
+        const auto b = read_answer("XIIIConnection|0.01|2~" + std::string(length, 'L') + "~0~1|" + std::string(length - 11, 'P'));
+        ASSERT_TRUE(b);
+        EXPECT_EQ(b->name, "2~" + std::string(25, 'L') + "~0~1");
+        EXPECT_EQ(b->info, std::string(14, 'P'));
+    }
 }
 
 TEST(Packets, TextsAreNoFormats) {

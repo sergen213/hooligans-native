@@ -40,7 +40,8 @@ void unlink(Region* r) {
 }
 uint32_t (*g_clock)() = &get_system_up_time;
 void forget_press(Region& r) { r.button = r.button_before = r.pressed_at = r.pressed_before = 0; }
-bool is_hit(const Region& r, int32_t x, int32_t y) { return r.with_mouse && r.contains(x, y); }
+bool contains(const Region& r, int32_t x, int32_t y) { return mouse_hooks.finds ? mouse_hooks.finds(r, x, y) : r.contains(x, y); }
+bool is_hit(const Region& r, int32_t x, int32_t y) { return r.with_mouse && contains(r, x, y); }
 
 void press(uint32_t button, uint32_t flags, int32_t x, int32_t y) {
     if (!g_handlers.button_down) return;
@@ -106,7 +107,7 @@ void move_region(Region* r, int32_t left, int32_t top, int32_t width, int32_t he
     r->top = top;
     r->width = width;
     r->height = height;
-    if (r->contains(g_mouse_x, g_mouse_y) != r->with_mouse) r->knows_mouse = g_all_know_mouse = false;
+    if (contains(*r, g_mouse_x, g_mouse_y) != r->with_mouse) r->knows_mouse = g_all_know_mouse = false;
 }
 addr compare_region(const Region* a, const Region* b) {
     if (!a || !b) return 0;
@@ -175,12 +176,12 @@ void send_mouse_move(uint32_t flags, int32_t x, int32_t y) {
     flags = all_flags(0, flags);
     // The handlers may move the mouse, so its place is read again each time.
     for (Region* r = g_bottom.get(); r; r = r->above.get()) {
-        if (r->contains(g_mouse_x, g_mouse_y) || !r->with_mouse) continue;
+        if (contains(*r, g_mouse_x, g_mouse_y) || !r->with_mouse) continue;
         r->with_mouse = false;
         ask(g_handlers.mouse_leave, *r, 0, flags, g_mouse_x, g_mouse_y);
     }
     for (Region* r = g_bottom.get(); r; r = r->above.get()) {
-        if (!r->contains(g_mouse_x, g_mouse_y) || r->with_mouse) continue;
+        if (!contains(*r, g_mouse_x, g_mouse_y) || r->with_mouse) continue;
         r->with_mouse = true;
         ask(g_handlers.mouse_enter, *r, 0, flags, g_mouse_x, g_mouse_y);
     }

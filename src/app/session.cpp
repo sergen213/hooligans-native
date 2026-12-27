@@ -9,6 +9,7 @@
 #include "game/saves.h"
 #include "game/scenery.h"
 #include "game/state.h"
+#include "game/zoom.h"
 #include "image/image.h"
 #include "logic/bindings.h"
 #include "match/bindings.h"
@@ -21,9 +22,12 @@
 #include "platform/settings.h"
 #include "platform/sound.h"
 #include "play/bindings.h"
-#include "play/shadows.h"
+#include "play/extras.h"
+#include "play/pace_keys.h"
+#include "play/picking.h"
 #include "runtime/guest.h"
 #include "screens/bindings.h"
+#include "screens/quick_save.h"
 #include "screens/tutorial.h"
 #include "triggers/bindings.h"
 #include "ui/bindings.h"
@@ -113,7 +117,12 @@ bool start_game(const SessionOptions& o, platform::Host& host, std::string& erro
     if (!prepare(o, host, error)) return false;
     provide_platform(o.settings);
     if (o.settings.smooth_scroll) game::install_smooth_scroll(); // not beside the original: it has no pictures between two steps
-    if (o.settings.cast_shadows) play::shadows::install();
+    if (o.settings.wheel_zoom && o.settings.cursor == Cursor::Native) game::zoom::install();
+    play::extras::install({.shadows = o.settings.cast_shadows, .health = o.settings.health_bars, .motion = o.settings.smooth_movement});
+    if (o.settings.easy_selection) play::picking::install();
+    if (o.settings.speed_keys) play::pace_keys::install();
+    if (o.settings.smooth_movement) game::install_smooth_movement();
+    screens::quick_save::install(o.settings.quick_save, o.settings.autosave_minutes);
     screens::tutorial::shows_hint = o.settings.tutorial_hint;
     if (!image::build(image::kLogix, guest::stdcall_thunk<start_simulation>("start of the simulation"), error)
         || !image::build(image::kHooligans, guest::stdcall_thunk<start_program>("start of the program"), error)) return false;

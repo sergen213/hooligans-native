@@ -169,9 +169,7 @@ void open_lobby(HGMenuLevel* m) {
     write_name(m->names[0].get(), m->player_name.data.get());
     force(m->waiting.get(), m->go_button.get());
     show_cancel(m, 345);
-    const char* const text = file_list::chosen_text(m->files.get());
-    const GuestText line(std::format("{}~{}~{}~1", char('0' + file_list::chosen_index(m->files.get())), text ? text : "(null)", int32_t(m->kind_of_game)));
-    session::host(line, m->player_name.data.get());
+    session::host(GuestText(match_line(m, chosen_level_digit(m), 1)), m->player_name.data.get());
 }
 void open_joined(HGMenuLevel* m) {
     show_bar(m, HGMenuLevel::kMenuBar);
@@ -610,13 +608,13 @@ void list_levels(HGMenuLevel* m, const char* folder, const char* file) {
             XIIIFileStream* const stream = create<XIIIFileStream, construct_file_stream>();
             if (files::lookup_compound(archive, GuestText("save"), &b->at, &b->bytes)) {
                 stream->open_compound(archive);
-                stream->read_line(b->title.data());
+                read_line(stream, b->title);
                 stream->read_integer(&b->number);
-                stream->read_line(b->text.data());
+                read_line(stream, b->text);
             } else if (files::lookup_compound(archive, GuestText("level"), &b->at, &b->bytes)) {
                 stream->open_compound(archive);
-                stream->read_line(b->text.data());
-                stream->read_line(b->title.data());
+                read_line(stream, b->text);
+                read_line(stream, b->title);
                 if (!b->title[0]) std::strcpy(b->title.data(), "<NO NAME>");
             } else {
                 std::strcpy(b->text.data(), "LEVEL");

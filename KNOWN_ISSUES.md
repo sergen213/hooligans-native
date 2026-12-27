@@ -10,9 +10,12 @@
   and drops what no original game sends, but a manipulated program can still cheat, stop the match, or find a hole that we did not.
 - **Multiplayer** on a real network, between two computers, with more than two players, in three of the four kinds of game, and
   against the original.
-- **Smooth scrolling, the selection rectangle of the window and the enlarged menus with Vulkan.** They are new in 0.2.1 and 0.2.2 and were only seen
-  with OpenGL in software. Smooth scrolling was measured at 60 pictures per second, not on faster screens.
-- **Hardware.** Only one computer with an NVIDIA card was used. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.
+- **Zoom, smooth scrolling, the selection rectangle of the window and the enlarged menus with Vulkan.** They were only seen with OpenGL in software.
+- **Smooth movement and scrolling** on screens faster than 60 pictures per second, and smooth movement in network games.
+- **Zoom with a controller** (right stick pressed).
+- **Quick saves in the original program.** They have the form of ordinary saves, but nobody loaded one there.
+- **Hardware.** Only one computer with an NVIDIA card was used. The picture that was upside down with OpenGL on Mesa up to 0.2.2 is right now with
+  Mesa's software renderer; nobody has tried it on an AMD or Intel card. AMD, Intel, Steam Deck, real controllers and CD-ROM drives are untested.
 - **Display.** Several monitors, a real X11 session, and very large windows.
 - **Two hours without a break in a window.** Without a window, 1 hour 58 minutes were stable. See the next section.
 - Comparison with real Windows. The reference was the original under Wine 11.23.
@@ -29,10 +32,17 @@
 - The renderer tests are not stable on a busy computer. The X11 ones failed when other programs occupied the graphics card.
 - In a 1280x720 picture two test orders ended slightly beside the target. Not explained yet.
 - Controller buttons can only be changed through SDL's own mapping. There is no radial menu.
+- Play only maps from people you trust. The texts and the start places in a map file are read without a check of their length, as in the original.
 - Doppler effect, sound cones and EAX are not implemented.
 - Houses and cars that are painted on the ground, such as the station of mission 1, cast no shadow.
 - With the native pointer, the amount of money beside the pointer still moves only once per step.
-- People and cars still move only once per step, also while the city scrolls smoothly.
+- With smooth movement, people and vehicles are drawn up to one step (83 ms) behind the rules. Smooth movement and shadows together need about
+  three times the processor time of a mission without them.
+- When two vehicles stand in one line, the front one is marked but a left click shows the rear one. The original passes the click on.
+- After a save is loaded, the zoom is back at 1.
+- In about 3 of 100 clicks on walking people somebody else has walked exactly under the pointer before the game handles the click, and is taken. That
+  is the way of the original, which handles the mouse 12 times per second.
+- While the city is enlarged and scrolls, a flat sideways drag, up to 3 pixels high, counts as a click.
 - The game's picture gets its size when the program starts. A window that is resized later scales it and may show bars until the next start.
 - On 32:9 screens the picture is at most 2120 pixels wide, because the smallest map is not larger. Above 596 lines there are bars at
   the sides.
@@ -54,9 +64,12 @@ Not faults of this project. Seen in the original under Wine or read in its code.
   random; if the game is saved during it, the piece is invisible after loading until it leaves the view and returns. Missions 3 and 8 can
   start with such gaps. The option to repair this is on in Enhanced and off in Classic. It was not tested in network games.
 - **A guest who closes the window or loses the connection stops a network game for ever.** The others can only leave. Leaving with Escape works.
-- F3 looks for a save named `save0.x13` and would load it without asking. The game never creates that name, so nothing happens.
+- F3 looks for a save named `save0.x13` and would load it without asking. The game never creates that name, so nothing happens. With our quick save
+  switched on, F3 loads that instead. With it switched off, a file that somebody renamed to `save0.x13` from another mission can crash the game.
 - After a player is deleted, saves of the following players can appear under the wrong name (read in the code, not tried).
 - Progress is written when the statistics page is left. Ending the program on that page loses the victory.
 - A loaded mission does not repeat the same chance events as before.
+- Orders that wait for the next step survive the pages LOAD and RESTART and are carried out in the new mission (read in the code). Quick load drops
+  them.
 
 Other faults that players report on Windows are in [docs/external-research.md](docs/external-research.md).

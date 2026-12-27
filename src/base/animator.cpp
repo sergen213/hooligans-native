@@ -5,25 +5,34 @@ namespace hgn::base {
 namespace {
 void tell(XIIIAnimator* a, uint32_t slot) { port::virtual_call<void>(a, slot); }
 bool ask(XIIIAnimator* a, uint32_t slot) { return port::virtual_call<bool>(a, slot); }
+bool is_at_rest(const XIIIAnimator* a) { return XIIIAnimator::rests && XIIIAnimator::rests(a); }
 } // namespace
 
 void XIIIAnimator::each(void (XIIIAnimator::*function)()) {
     for (XIIINode* node = first.get(); node; node = node->next.get()) (static_cast<XIIIAnimator*>(node)->*function)();
 }
 void XIIIAnimator::timer() {
-    if (!animating) return;
+    if (!animating || is_at_rest(this)) return;
     tell(this, kDoTimer);
     tell(this, kOnTimer);
     tell(this, kUpdateTimer);
 }
 void XIIIAnimator::select_frame() {
-    if (!animating || !ask(this, kCanSelectFrame)) return;
+    if (!animating || is_at_rest(this) || !ask(this, kCanSelectFrame)) return;
     tell(this, kOnSelectFrame);
     if (animating) tell(this, kDoSelectFrame);
     if (animating) tell(this, kDoPrepareFrame);
 }
 void XIIIAnimator::animate_frame() {
     if (!animating) return;
+    if (is_at_rest(this)) {
+        if (pass == Pass::Advance) return;
+        const Pass whole = pass;
+        pass = Pass::Draw;
+        tell(this, kDoAnimateFrame);
+        pass = whole;
+        return;
+    }
     tell(this, kDoAnimateFrame);
     if (pass != Pass::Draw && ask(this, kCanSelectFrame)) tell(this, kDoNextFrame);
 }

@@ -7,7 +7,9 @@
 #include "platform/program.h"
 #include "platform/report.h"
 #include "platform/screen.h"
+#include <map>
 #include <random>
+#include <utility>
 
 namespace hgn::platform::test {
 namespace {
@@ -189,5 +191,68 @@ TEST_F(Original, Input) {
             if (top) { ASSERT_EQ(guest::to_guest(original<Region*(Region*)>(0x10014be0)(top)) != 0, previous_region(last_region()) != nullptr) << step; }
         }
     });
+}
+// With the city enlarged a region is found by more than its place. Each one that hears of the mouse must also hear when it is gone, or the map
+// would scroll for ever.
+TEST_F(Original, EnterAndLeaveAreBalancedWhenTheAnswerDependsOnThePlace) {
+    play([] {
+        std::vector<Heard> heard;
+        std::mt19937 random(21), answers(22);
+        g_heard = &heard;
+        g_answers = &answers;
+        const Text table;
+        fill(table.as<InputHandlers>(), std::make_integer_sequence<int, 13>());
+        set_input_handlers(&table.as<InputHandlers>());
+        start_input();
+        constexpr int kClick = 3, kEnter = 8, kLeave = 9;
+        mouse_hooks.finds = [](const Region& r, int32_t x, int32_t y) { // even owners: panels
+            return r.contains(x, y) && (!g_mouse_part || r.owner % 2 || g_mouse_part & MousePlace::kPanel);
+        };
+        std::vector<Region*> regions;
+        std::map<addr, bool> has_mouse;
+        const auto between = [&](int low, int high) { return low + int(random() % uint32_t(high - low + 1)); };
+        for (int i = 0; i < 5000; ++i) {
+            const int x = between(0, 220), y = between(0, 160);
+            switch (between(0, 6)) {
+            case 0: if (regions.size() < 9) { regions.push_back(create_region(addr(i + 1), between(-20, 200), between(-20, 150), between(0, 120), between(0, 100))); break; } [[fallthrough]];
+            case 1: if (!regions.empty()) move_region(regions[random() % regions.size()], x, y, between(0, 150), between(0, 100)); break;
+            case 2: tell_new_regions(); break;
+            case 3: g_mouse_part = uint8_t(random() % 3); send_mouse_move(0, g_mouse_x, g_mouse_y); break; // the zoom changes, not the mouse
+            case 4: send_button(kLeftButton, 0, random() % 2, g_mouse_x, g_mouse_y); break;
+            default: g_mouse_part = uint8_t(random() % 3); send_mouse_move(0, x, y); break;
+            }
+            for (const Heard& h : heard) {
+                if (h.handler == kEnter || h.handler == kLeave) { ASSERT_NE(std::exchange(has_mouse[h.event.owner], h.handler == kEnter), h.handler == kEnter) << i; }
+                if (h.handler == kClick) { ASSERT_TRUE(!g_mouse_part || h.event.owner % 2 || g_mouse_part & MousePlace::kPanel) << i; }
+            }
+            heard.clear();
+            tell_new_regions();
+            for (const Heard& h : heard) if (h.handler == kEnter || h.handler == kLeave) has_mouse[h.event.owner] = h.handler == kEnter;
+            heard.clear();
+            for (const Region* const r : regions) ASSERT_EQ(has_mouse[r->owner], mouse_hooks.finds(*r, g_mouse_x, g_mouse_y)) << i;
+        }
+        mouse_hooks = {};
+        g_mouse_part = 0;
+    });
+}
+TEST(Events, TheSamePlaceOfThePictureCanBeAnotherPart) {
+    Event e;
+    while (next_event(e)) {}
+    post_mouse_move(5, 6);
+    post_mouse_move(5, 6);
+    ASSERT_TRUE(next_event(e));
+    EXPECT_EQ(e.place.part, 0);
+    EXPECT_FALSE(next_event(e));
+    post_mouse_move(5, 6, {MousePlace::kPanel, 70, 80});
+    ASSERT_TRUE(next_event(e));
+    EXPECT_EQ(e.place.part, MousePlace::kPanel);
+    EXPECT_EQ(e.place.view_y, 80);
+    post_mouse_button(Button::Left, true, 5, 6, {MousePlace::kCity, 7, 8});
+    ASSERT_TRUE(next_event(e));
+    EXPECT_EQ(e.place.part, MousePlace::kCity);
+    EXPECT_EQ(e.flags, uint32_t(kWithLeft));
+    post_mouse_button(Button::Left, false, 5, 6);
+    ASSERT_TRUE(next_event(e));
+    EXPECT_EQ(e.place.part, 0);
 }
 } // namespace hgn::platform::test

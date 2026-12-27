@@ -364,7 +364,7 @@ void on_populate(Tutorial* t) {
     steps->populate();
     for (uint32_t p = 0; p < kPermissions; ++p) may(p) = p < kKey;
 }
-void on_free(Tutorial* t) { the_engine()->retire(t->steps.get()); }
+void on_free(Tutorial* t) { the_engine()->retire(t->steps.get()); } // play::mission::on_free has already silenced the voice; the text belongs to its window
 void start(Tutorial* t) {
     if (t->level != 1) return;
     Step* const welcome = new_step(kWelcome, text_of(0), variable<Ptr<const char>>(0x530e70).get());
