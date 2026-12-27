@@ -35,7 +35,8 @@
 - Play only maps from people you trust. The texts and the start places in a map file are read without a check of their length, as in the original.
 - Doppler effect, sound cones and EAX are not implemented.
 - Houses and cars that are painted on the ground, such as the station of mission 1, cast no shadow.
-- With the native pointer, the amount of money beside the pointer still moves only once per step.
+- With the native pointer, the amount of money beside the pointer still moves only once per step. It can cover a name in the action menu.
+- In mission 1 the tutorial asks to loot a shop and refuses the bar beside the shops, as the original does (seen there under Wine).
 - With smooth movement, people and vehicles are drawn up to one step (83 ms) behind the rules. Smooth movement and shadows together need about
   three times the processor time of a mission without them.
 - When two vehicles stand in one line, the front one is marked but a left click shows the rear one. The original passes the click on.

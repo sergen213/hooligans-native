@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.3.0 – 2026-12-27
 
 - Houses, vehicles and people cast shadows, in the direction of those that the original painted under trees and lamps. New switch in the launcher
   under Display; on in Enhanced and for everyone who already uses the hardware pointer, off in Classic.

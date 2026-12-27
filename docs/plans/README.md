@@ -1,7 +1,6 @@
 # Plans
 
-One file for each enhancement that is planned or being built. The file is deleted when the work is released; what stays true then is in the
-other documents.
+One file for each enhancement, with the decisions that were made. All of these are part of release 0.3.0.
 
 In this order:
 

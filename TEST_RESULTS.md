@@ -22,7 +22,7 @@ On the working tree before the commit, OpenGL in software, no graphics card.
 | "Throw bricks", "Place bomb" and the lower border of the view | Unit test only; not seen in a mission |
 | Vulkan, network games | UNVERIFIED |
 
-## Six enhancements and fixes after 0.2.2, 2026-12-26
+## Six enhancements and fixes for 0.3.0, 2026-12-26
 
 On the working tree before the commit, with the USA edition, headless or in a private window with OpenGL in software, unless a row says otherwise.
 Vulkan was not used in a game.
