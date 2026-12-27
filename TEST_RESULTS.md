@@ -10,6 +10,24 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.3.0, 2026-12-27
+
+On the published AppImage, built in the container from the tag `v0.3.0` (`e092f46`), without a display or loudspeaker, unless a row says otherwise.
+
+| Test | Result |
+|---|---|
+| Recorded missions 1 to 9 and 11 with the program of the image | PASS, recorded step and random number. 1 to 5 also on openSUSE Leap 15.6 |
+| The same ten missions with all new settings on but easier clicking | PASS, recorded step and random number |
+| The same with easier clicking (first image, `66ac449`) | 6 of 10 end as recorded. In missions 3, 6, 7 and 9 recorded clicks take other men; with easier clicking alone these four end the same way |
+| `smoke-test.sh`: Leap 15.6 with the USA disc, Ubuntu 24.04 with the European disc and as an upgrade of 0.2.2 | PASS: import, first mission, save, second start |
+| `smoke-test.sh --incomplete` with the RIP version | PASS: menu reached |
+| Mission 1 in a private window, OpenGL in software | PASS: picture upright, shadows and names of the action menu shown |
+| Mission 1, tutorial, Euro icon on the bar and on a shop, original program under Wine beside ours (`43f9d58`) | PASS: both refuse the bar and accept the shop |
+| Vulkan, graphics cards, sound by ear, real controllers | UNVERIFIED |
+| Contents compared with the original media, sources of bundled libraries | PASS |
+| GitHub workflows on `e092f46`: GCC, Clang, sanitizers, scripts, AppImage | PASS |
+| Downloaded again and compared with the tested file | PASS, identical |
+
 ## Names in the action menu, 2026-12-27
 
 On the working tree before the commit, OpenGL in software, no graphics card.
