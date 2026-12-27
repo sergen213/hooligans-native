@@ -131,6 +131,7 @@ QWidget* make_display_page(Context& context) {
     picture->add_row(P::tr("Shadows"), P::tr("Houses, vehicles and people cast shadows, in the same direction as those of the trees and lamps."), shadows);
     picture->add_row(P::tr("Smooth movement"), P::tr("People and vehicles move with every picture of the screen. The original moves them 12 times per second."), bind_toggle(context, &Settings::smooth_movement));
     picture->add_row(P::tr("Health bars"), P::tr("Shows the health of whoever is under the pointer, and of everybody while you hold Tab."), bind_toggle(context, &Settings::health_bars));
+    picture->add_row(P::tr("Names in the action menu"), P::tr("Shows beside each icon of the right-click menu what it does."), bind_toggle(context, &Settings::action_names));
     page->body->addWidget(picture);
 
     auto* window = new Card(P::tr("Window"));

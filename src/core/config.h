@@ -39,6 +39,7 @@ struct Settings {
     bool cast_shadows = false;                    // of houses, vehicles and people; the original has only dark spots under people
     bool smooth_movement = false;                 // people and vehicles glide between two steps
     bool health_bars = false;                     // for who is under the mouse, and for all while Tab is held; with an outline
+    bool action_names = false;                    // beside the icons of the menu that the right button opens
     bool vsync = true;
     int fps_limit = 0;                            // 0 = uncapped (vsync still applies)
     int background_fps = 30;

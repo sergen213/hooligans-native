@@ -86,7 +86,7 @@ TEST_F(Core, ProfilesLeaveOtherSettingsAlone) {
     s.apply_classic();
     EXPECT_EQ(others(s), before);
     const Settings fresh;
-    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll, v.cast_shadows, v.tutorial_hint, v.smooth_movement, v.health_bars, v.quick_save, v.autosave_minutes, v.speed_keys, v.wheel_zoom, v.easy_selection); };
+    const auto look = [](const Settings& v) { return std::tuple(v.aspect, v.game_height, v.filter, v.cursor, v.repair_scenery, v.smooth_scroll, v.cast_shadows, v.tutorial_hint, v.smooth_movement, v.health_bars, v.action_names, v.quick_save, v.autosave_minutes, v.speed_keys, v.wheel_zoom, v.easy_selection); };
     EXPECT_EQ(look(s), look(fresh));
 }
 // Older files do not have these settings: whoever chose the hardware pointer gets them, Classic stays as it was, and a choice counts.
@@ -94,7 +94,7 @@ TEST_F(Core, ImprovementsForOlderFiles) {
     const auto of = [&](const char* text) {
         put(dir / "s.ini", text);
         const Settings s = Settings::load(dir / "s.ini");
-        EXPECT_EQ(std::tuple(s.smooth_movement, s.speed_keys, s.wheel_zoom, s.easy_selection), std::tuple(s.health_bars, s.health_bars, s.health_bars, s.health_bars));
+        EXPECT_EQ(std::tuple(s.smooth_movement, s.action_names, s.speed_keys, s.wheel_zoom, s.easy_selection), std::tuple(s.health_bars, s.health_bars, s.health_bars, s.health_bars, s.health_bars));
         return std::tuple(s.smooth_scroll, s.cast_shadows, s.tutorial_hint, s.quick_save, s.health_bars, s.autosave_minutes);
     };
     EXPECT_EQ(of("[input]\ncursor = native\n"), std::tuple(true, true, true, true, true, 5));

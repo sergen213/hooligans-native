@@ -46,6 +46,9 @@ void show(PopupMenu*);
 void hide(PopupMenu*);
 void cancel(PopupMenu*);
 void show_later(ShowPopup*);
+inline void (*opened)(PopupMenu*) = nullptr;       // ours: it knows its icons and will be shown soon
+bool is_shown(const XIIISprite*);                 // an icon or arrow
+bool takes_button(XIIISprite*, int32_t x, int32_t y); // whether its order is given when the button is let go here
 void on_populate_icon(PopupIcon*);
 void on_populate_arrow(PushArrow*);
 template <class T> bool light(T* s, Input*) { s->select_sequence(s->lit.get()); return true; }

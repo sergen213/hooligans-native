@@ -42,11 +42,11 @@ bool can_selected_do(Command command) {
     for (const XIIINode* n = panels::selected()->first.get(); n; n = n->next.get()) can |= thing::can_do(panels::thing_of(n), command);
     return can;
 }
-bool is_shown(const XIIISprite* s) { return !s->prevented && !s->invisible; }
-bool is_hit(XIIISprite* s, const Input* i) {
-    return is_shown(s) && i->x > s->actual_left && i->x < s->actual_width + s->actual_left && i->y > s->actual_top && i->y < s->actual_height + s->actual_top && sprite::find_mouse(s, i->x, i->y);
-}
+bool is_in_bounds(const XIIISprite* s, int32_t x, int32_t y) { return x > s->actual_left && x < s->actual_width + s->actual_left && y > s->actual_top && y < s->actual_height + s->actual_top; }
+bool is_hit(XIIISprite* s, const Input* i) { return is_shown(s) && is_in_bounds(s, i->x, i->y) && sprite::find_mouse(s, i->x, i->y); }
 } // namespace
+bool is_shown(const XIIISprite* s) { return !s->prevented && !s->invisible; }
+bool takes_button(XIIISprite* s, int32_t x, int32_t y) { return is_shown(s) && is_in_bounds(s, x, y) && !sprite::is_transparent(s, x, y); } // without a trace in the sprite
 PopupMenu* construct(PopupMenu* p) {
     sprite::construct(p);
     use_table(p, tables::kPopupMenu);
@@ -159,6 +159,7 @@ void open(PopupMenu* p, int32_t x, int32_t y, Thing* t) {
     constexpr uint32_t kDelay = 3;
     XIIICell* const cell = p->cell();
     cell->commands->add_user(cell->frame_counter + kDelay, command);
+    if (opened) opened(p);
 }
 void show(PopupMenu* p) {
     if (p->stays_hidden) return;

@@ -4,6 +4,7 @@
 #include "platform/host.h"
 #include "platform/input.h"
 #include "platform/screen.h"
+#include "play/action_names.h"
 #include "play/extras.h"
 #include "play/game.h"
 #include "play/info.h"
@@ -122,7 +123,10 @@ size_t find_areas() {
     if (const auto* const c = play::variable<play::XIIIPage>(0x5451f8).get(); c && c->animating && !c->invisible) add(Cutout::Kind::Label, {c->left, c->top, c->text_width, c->text_height});
     if (menu_is_shown()) {
         const auto* const menu = play::popup::menu();
-        add(Cutout::Kind::Menu, {menu->left - kMenuReach, menu->top - kMenuReach, 2 * kMenuReach, 2 * kMenuReach}, {menu->left, menu->top});
+        const auto names = play::action_names::area();
+        const int left = std::min(menu->left - kMenuReach, names.width ? names.left : INT32_MAX), top = std::min(menu->top - kMenuReach, names.width ? names.top : INT32_MAX);
+        const int right = std::max(menu->left + kMenuReach, names.left + names.width), bottom = std::max(menu->top + kMenuReach, names.top + names.height);
+        add(Cutout::Kind::Menu, {left, top, right - left, bottom - top}, {menu->left, menu->top});
     }
     if (const auto* const pointer = play::pointer::the(); pointer && pointer->text && !pointer->text->invisible)
         add(Cutout::Kind::MouseText, {pointer->left + 17, pointer->top - 11, pointer->text->text_width, pointer->text->text_height}, {pointer->left, pointer->top});
@@ -140,6 +144,13 @@ void keep_menu_inside() {
     move(menu);
     for (const auto& icon : menu->icons) move(icon.get());
     for (const auto& arrow : menu->arrows) move(arrow.get());
+}
+// Of the picture. The window pushes the menu into the part that it shows; that is as if the part was pushed the other way.
+play::action_names::Box part_around_menu(play::Point middle) {
+    Area part;
+    { const std::lock_guard guard(g_part_mutex); part = g_part; }
+    if (!g_wanted || !part.width) return {0, 0, platform::screen_width(), platform::screen_height()};
+    return {part.left - push_inside(middle.x - part.left, kMenuReach, part.width), part.top - push_inside(middle.y - part.top, kMenuReach, part.height), part.width, part.height};
 }
 void frame_part_on_minimap() {
     auto* const panel = play::panels::minimap_panel();
@@ -215,6 +226,7 @@ void install() {
     play::extras::mission_ends = [] { ++g_missions; };
     play::mission::looks_at = [](int32_t x, int32_t y) { ++g_jump; g_jump_to = {x, y}; };
     platform::mouse_hooks = {&finds, &follow};
+    play::action_names::view = &part_around_menu;
 }
 void want_layers(bool on) { g_wanted = on; }
 void show_part(const Area& a) {

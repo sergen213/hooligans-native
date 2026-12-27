@@ -10,6 +10,18 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Names in the action menu, 2026-12-27
+
+On the working tree before the commit, OpenGL in software, no graphics card.
+
+| What | Result |
+|---|---|
+| All 18 maps with and without the names, menus opened and used on levels 1, 4, 9 and 11 | PASS: same frame and random number |
+| The order given is the one of the bright name: 24 icons on 13 kinds of target by script; house, pub, car, fence, container, ground, own leader and enemy with a real mouse | PASS |
+| Setting off against `dfbf095`, levels 4, 9, 10, 11 | PASS: same pixels |
+| "Throw bricks", "Place bomb" and the lower border of the view | Unit test only; not seen in a mission |
+| Vulkan, network games | UNVERIFIED |
+
 ## Six enhancements and fixes after 0.2.2, 2026-12-26
 
 On the working tree before the commit, with the USA edition, headless or in a private window with OpenGL in software, unless a row says otherwise.

@@ -13,6 +13,7 @@ In this order:
 | 4 | [Easier clicking on people](easier-clicking.md) | built |
 | 5 | [Pause and speed keys](pause-and-speed.md) | built |
 | 6 | [Zoom with the mouse wheel](zoom.md) | built |
+| 7 | [Names in the action menu](action-names.md) | built |
 
 ## Rules for all of them
 

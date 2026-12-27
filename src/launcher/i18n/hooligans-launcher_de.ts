@@ -1036,6 +1036,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Zeigt die Gesundheit der Person unter dem Zeiger, und die von allen, solange du Tab hältst.</translation>
     </message>
     <message>
+        <source>Names in the action menu</source>
+        <translation>Namen im Aktionsmenü</translation>
+    </message>
+    <message>
+        <source>Shows beside each icon of the right-click menu what it does.</source>
+        <translation>Zeigt neben jedem Symbol des Rechtsklick-Menüs, was es bewirkt.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Fenstergröße</translation>
     </message>

@@ -28,6 +28,8 @@ How the original turns mouse and keys into actions. Same conventions as in [rend
 
 A left click goes from the front to the back until a person of a player takes it; vehicles act and pass it on, people of nobody only pass it on. For people the whole rectangle counts, for riot police and vehicles only the pixels that are seen. `display.health_bars` marks by this rule. A left click on the ground does nothing.
 
+With `display.action_names` (off in Classic) each icon of the right-button menu that can be pointed at has its name beside it. The bright one is the order that letting go gives.
+
 With `input.easy_selection` (off in Classic) a left click that reaches the ground takes the nearest person of a player whose middle is at most 16 pixels away: the own one at the same distance, then the one in front. Whatever lies exactly under the pointer wins if a click does something with it. The right button is unchanged. The click takes the person who was marked in the picture that the player saw when the button went down; the number of that picture's places travels with the mouse event (`Scene::places`, `MousePlace::places`).
 
 World position = pointer + view offset (+0x60, +0x64 of the tile layer at exe 0x5460bc). A ground cell is 20x10 pixels.

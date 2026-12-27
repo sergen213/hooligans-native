@@ -62,7 +62,7 @@ template <class S, class V> void visit(S& s, V&& f) {
     f("display.renderer", s.renderer); f("display.window_mode", s.window_mode);
     f("display.width", s.width, 0, 16384); f("display.height", s.height, 0, 16384); f("display.display", s.display, 0, 64);
     f("display.aspect", s.aspect); f("display.game_height", s.game_height, 480, 960); f("display.filter", s.filter); f("display.repair_scenery", s.repair_scenery); f("display.cast_shadows", s.cast_shadows);
-    f("display.smooth_movement", s.smooth_movement); f("display.health_bars", s.health_bars);
+    f("display.smooth_movement", s.smooth_movement); f("display.health_bars", s.health_bars); f("display.action_names", s.action_names);
     f("display.vsync", s.vsync); f("display.fps_limit", s.fps_limit, 0, 1000); f("display.background_fps", s.background_fps, 1, 1000);
     f("audio.master", s.master_volume, 0, 100); f("audio.music", s.music_volume, 0, 100); f("audio.effects", s.effects_volume, 0, 100); f("audio.device", s.audio_device);
     f("input.cursor", s.cursor); f("input.confine_cursor", s.confine_cursor);
@@ -116,6 +116,7 @@ Settings Settings::load(const fs::path& p) {
     add_later("gameplay.tutorial_hint", s.tutorial_hint);
     add_later("display.smooth_movement", s.smooth_movement);
     add_later("display.health_bars", s.health_bars);
+    add_later("display.action_names", s.action_names);
     add_later("gameplay.quick_save", s.quick_save);
     add_later("gameplay.speed_keys", s.speed_keys);
     add_later("input.wheel_zoom", s.wheel_zoom);
@@ -132,11 +133,11 @@ bool Settings::save(const fs::path& p) const {
 void Settings::apply_classic() {
     aspect = Aspect::Original; game_height = 600; filter = Filter::Nearest; repair_scenery = false;
     cursor = Cursor::Original; edge_scroll = true; smooth_scroll = false; scroll_speed = 100; cast_shadows = tutorial_hint = false;
-    smooth_movement = health_bars = quick_save = speed_keys = wheel_zoom = easy_selection = false; autosave_minutes = 0;
+    smooth_movement = health_bars = action_names = quick_save = speed_keys = wheel_zoom = easy_selection = false; autosave_minutes = 0;
 }
 void Settings::apply_enhanced() {
     aspect = Aspect::Wide; game_height = 720; filter = Filter::Smooth; repair_scenery = true;
     cursor = Cursor::Native; smooth_scroll = true; cast_shadows = tutorial_hint = true;
-    smooth_movement = health_bars = quick_save = speed_keys = wheel_zoom = easy_selection = true; autosave_minutes = kAutosaveMinutes;
+    smooth_movement = health_bars = action_names = quick_save = speed_keys = wheel_zoom = easy_selection = true; autosave_minutes = kAutosaveMinutes;
 }
 } // namespace hgn

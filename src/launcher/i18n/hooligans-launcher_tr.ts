@@ -1028,6 +1028,14 @@ The earlier folder is no longer there: %2</source>
         <translation>İmlecin altındaki kişinin, Tab tuşu basılıyken de herkesin sağlığını gösterir.</translation>
     </message>
     <message>
+        <source>Names in the action menu</source>
+        <translation>Eylem menüsünde adlar</translation>
+    </message>
+    <message>
+        <source>Shows beside each icon of the right-click menu what it does.</source>
+        <translation>Sağ tık menüsündeki her simgenin yanında ne işe yaradığını gösterir.</translation>
+    </message>
+    <message>
         <source>Window size</source>
         <translation>Pencere boyutu</translation>
     </message>

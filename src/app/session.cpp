@@ -118,7 +118,7 @@ bool start_game(const SessionOptions& o, platform::Host& host, std::string& erro
     provide_platform(o.settings);
     if (o.settings.smooth_scroll) game::install_smooth_scroll(); // not beside the original: it has no pictures between two steps
     if (o.settings.wheel_zoom && o.settings.cursor == Cursor::Native) game::zoom::install();
-    play::extras::install({.shadows = o.settings.cast_shadows, .health = o.settings.health_bars, .motion = o.settings.smooth_movement});
+    play::extras::install({.shadows = o.settings.cast_shadows, .health = o.settings.health_bars, .motion = o.settings.smooth_movement, .names = o.settings.action_names});
     if (o.settings.easy_selection) play::picking::install();
     if (o.settings.speed_keys) play::pace_keys::install();
     if (o.settings.smooth_movement) game::install_smooth_movement();

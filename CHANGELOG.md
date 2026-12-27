@@ -17,6 +17,8 @@ New, each with its own switch in the launcher, on and off as above. None of them
 - **Pause and speed keys**: P or Pause stops the game while the city stays in view; orders given then begin when you go on. + and - change the speed
   in five stages, Backspace returns to your own setting. The printed signs count; on a Turkish Q keyboard `*` is faster and `-` is slower.
 - **Zoom**: the mouse wheel enlarges the city up to three times; the panels keep their size. Needs the hardware pointer.
+- **Names in the action menu**: each icon of the right-click menu has its name beside it, in the words of the manual. The bright one is the order
+  that you give when you let go.
 
 Quick save, pause and speed keys do nothing in network games.
 

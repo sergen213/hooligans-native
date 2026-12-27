@@ -74,6 +74,7 @@ Enhanced also adds keys and help for a mission. Each has its own switch in the l
 | Mouse wheel | Enlarges the city up to three times |
 | Tab held | Health of everybody in view. The person under the mouse is always marked |
 | Left click beside a person | Takes that person |
+| Right button held | The menu of orders, now with the name of each icon |
 
 Both keep rules, speed and saves as they are. A mission runs at 12 steps per second, as in the original; a fast screen does not change that. The slider GAMESPEED in the options of the game does, together with the speed of play.
 
