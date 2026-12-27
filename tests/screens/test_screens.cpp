@@ -282,6 +282,9 @@ TEST(MatchLine, ALongTitleIsCutOff) {
     EXPECT_EQ(level::match_line(' ', nullptr, 3, 0), " ~(null)~3~0");
     EXPECT_EQ(level::match_line('0', std::string(25, 'L').c_str(), 3, 4), "0~" + std::string(25, 'L') + "~3~4");
     for (const size_t length : {25u, 26u, 259u}) EXPECT_EQ(level::match_line('0', std::string(length, 'L').c_str(), 3, 4).size() + 1, sizeof(match::FoundHost::game)) << length;
+    std::string umlauts;                          // two bytes each
+    for (int i = 0; i < 25; ++i) umlauts += "\xc3\xa4";
+    EXPECT_EQ(level::match_line('0', umlauts.c_str(), 3, 4).size() + 1, sizeof(match::FoundHost::game));
 }
 TEST_F(Screens, ALongLineOfAFileStaysInItsRoom) {
     play([] {
