@@ -15,8 +15,9 @@ State of 2026-12-26, computed by `tools/port_inventory.py`:
 
 C library in the four files: 1299 functions, 245 KB; 548 replaced, or gone with a file that is no longer needed.
 
-* **No C++ version**: 34 small functions, 1 KB together, that nothing needs. The C++ functions that would call them do the same themselves, or they
-  work out a number at the start that C++ has as a constant (11), or nothing calls them. No table and no call of ours names one of them.
+* **No C++ version**: 34 small functions, 1.7 KB together, that nothing needs. The C++ functions that would call them do the same themselves, or
+  nothing calls them. Two of the 34 only work out a number at the start that C++ has as a constant; they stand for 11 addresses, because ten copies of
+  one of them have no C++ version. No table and no call of ours names one of the 34.
 * **Functions to rewrite**: functions of the game and its engine. Many exist several times; functions with the same code that
   call the same functions count once, for the first module that has them. Not counted: the C library and small helpers of the compiler.
 * **Rewritten**: every copy in every module is connected to the C++ function.
