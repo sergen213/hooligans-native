@@ -21,7 +21,6 @@ MODULES = {  # file: (name in the bindings, first function of the C runtime, fir
     "XIIIConnection.dll": ("xiiiconnection", 0x100034D0, None),
 }
 REPLACED = {"xiiiconnection": "part of src/net", "xiiigame": "part of src/platform, or never called"}  # the program does not load these files any more: nothing in them is left to rewrite
-ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class Module:
@@ -173,14 +172,24 @@ def group(modules):
 
 
 def read_reports(files):
-    """What the program itself says it has replaced: {(module, address): (name, is library)}, comparisons and differences."""
-    bound, compared, different = {}, collections.Counter(), collections.Counter()
+    """Only an installed parent can claim its unwind code. Never copy the parent's comparison count."""
+    bound, unwind_owners = {}, {}
+    compared, different = collections.Counter(), collections.Counter()
+    entry = re.compile(r"^(\w+) ([0-9a-f]{8}) (.*?) library=([01]) calls=\d+ compared=(\d+) different=(\d+)"
+                       r"(?: unwind=([0-9a-f]{8}))?", re.M)
     for file in files:
-        for m in re.finditer(r"^(\w+) ([0-9a-f]{8}) (.*?) library=([01]) calls=\d+ compared=(\d+) different=(\d+)", file.read_text(), re.M):
-            key = (m[1], int(m[2], 16))
-            bound[key] = (m[3], m[4] == "1")
-            compared[key] += int(m[5]); different[key] += int(m[6])
-    return bound, compared, different
+        for module, address, name, library, matches, differences, unwind in entry.findall(file.read_text()):
+            key = (module, int(address, 16))
+            bound[key] = (name, library == "1")
+            compared[key] += int(matches)
+            different[key] += int(differences)
+            if unwind and int(unwind, 16):
+                fragment = (module, int(unwind, 16))
+                if unwind_owners.setdefault(fragment, key) != key:
+                    raise ValueError(f"{module} {unwind} has conflicting exception handlers")
+    if conflict := bound.keys() & unwind_owners.keys():
+        raise ValueError(f"exception code also registered as a callable function: {conflict}")
+    return bound, unwind_owners, compared, different
 
 
 def main():
@@ -188,11 +197,17 @@ def main():
     p.add_argument("game", type=pathlib.Path); p.add_argument("lists", type=pathlib.Path)
     p.add_argument("--out", type=pathlib.Path); p.add_argument("--report", type=pathlib.Path, action="append", default=[]); p.add_argument("--markdown", action="store_true")
     o = p.parse_args()
-    bound, compared, different = read_reports(o.report)
+    bound, unwind_owners, compared, different = read_reports(o.report)
     modules = [Module(o.game, o.lists, f, bound) for f in MODULES]
     for m in modules:
         if m.name in REPLACED: bound.update({(m.name, x): bound.get((m.name, x), (REPLACED[m.name], False)) for x in m.functions})
     groups, signature = group(modules)
+    # The disassembler gives some catch handlers their own row. They resume in the caller's
+    # frame and cannot be hooked as functions. Don't use their addresses to discover new code.
+    for module, address in unwind_owners:
+        if not any(m.name == module and address in m.functions and m.kind(address) == "game" for m in modules):
+            p.error(f"unknown exception code at {module} {address:#x}")
+    implemented = bound.keys() | unwind_owners.keys()
     if o.out:
         owners = {m.name: m.owners() for m in modules}
         with o.out.open("w") as f:
@@ -200,9 +215,15 @@ def main():
             for m in modules:
                 for a, n in sorted(m.functions.items()):
                     key, s = (m.name, a), signature[(m.name, a)]
-                    b = bound.get(key)
-                    status = "-" if not b else "library" if b[1] else "different" if different[key] else "equal" if compared[key] else "rewritten"
-                    f.write(f"{m.name}\t{a:08x}\t{n}\t{m.kind(a)}\t{len(groups[s])}\t{owners[m.name].get(a, '-')}\t{status}\t{b[0] if b else '-'}\t{s}\n")
+                    if key in unwind_owners:
+                        owner = unwind_owners[key]
+                        status, name = "in_parent", f"{bound[owner][0]} exception path ({owner[1]:08x})"
+                    elif key in bound:
+                        name, library = bound[key]
+                        status = "library" if library else "different" if different[key] else "equal" if compared[key] else "rewritten"
+                    else:
+                        status, name = "-", "-"
+                    f.write(f"{m.name}\t{a:08x}\t{n}\t{m.kind(a)}\t{len(groups[s])}\t{owners[m.name].get(a, '-')}\t{status}\t{name}\t{s}\n")
     # One line for each different function; it belongs to the module that has it first in MODULES.
     rows = collections.defaultdict(collections.Counter)
     for members in groups.values():
@@ -212,17 +233,20 @@ def main():
         keys = [(x[0].name, x[1]) for x in game]
         c = rows[m.file]
         c["functions"] += 1; c["bytes"] += n
-        # A copy counts as rewritten only when every place in the game that has it is connected.
-        if all(k in bound for k in keys): c["rewritten"] += 1; c["rewritten bytes"] += n
-        if all(k in bound for k in keys) and any(compared[k] for k in keys) and not any(different[k] for k in keys): c["equal"] += 1
+        if all(key in implemented for key in keys):
+            c["rewritten"] += 1
+            c["rewritten bytes"] += n
+            if any(compared[key] for key in keys) and not any(different[key] for key in keys):
+                c["equal"] += 1
     runtime = [x for v in groups.values() for x in v if x[0].kind(x[1]) == "runtime"]
     if o.markdown:
-        print("| Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Still original |\n|---|---:|---:|---:|---:|---:|---:|---:|")
+        print("| Module | Groups | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Unmapped |\n|---|---:|---:|---:|---:|---:|---:|---:|")
         total = collections.Counter()
         for m in modules:
             c = rows[m.file]; total.update(c)
             print(f"| `{m.file}` | {c['functions']} | {c['bytes'] / 1000:.0f} | {c['rewritten']} | {c['rewritten bytes'] / 1000:.0f} | {100 * c['rewritten bytes'] / c['bytes']:.1f} % | {c['equal']} | {c['functions'] - c['rewritten']} |")
         print(f"| **Together** | **{total['functions']}** | **{total['bytes'] / 1000:.0f}** | **{total['rewritten']}** | **{total['rewritten bytes'] / 1000:.0f}** | **{100 * total['rewritten bytes'] / total['bytes']:.1f} %** | **{total['equal']}** | **{total['functions'] - total['rewritten']}** |")
+        print(f"\nException entries implemented inside their parent functions: {len(unwind_owners)}.")
         done = sum((x[0].name, x[1]) in bound for x in runtime)
         print(f"\nC library in the four files: {len(runtime)} functions, {sum(x[2] for x in runtime) / 1000:.0f} KB; {done} replaced, or gone with a file that is no longer needed.")
     unknown = [k for k in bound if not any(m.name == k[0] and k[1] in m.functions for m in modules)]

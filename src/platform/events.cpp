@@ -16,7 +16,7 @@ std::deque<Event> g_queue;
 uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
 uint8_t g_mouse_part = 0;
-std::array<std::atomic<bool>, 256> g_keys{};
+std::array<std::atomic<uint8_t>, 256> g_keys{};   // Shift and Ctrl have one bit per physical source
 std::atomic<void (*)(Event&&)> g_receiver{nullptr};
 bool g_repeats = false;                           // these two are only for the thread of the game
 MousePlace g_place;
@@ -72,10 +72,17 @@ void post_mouse_wheel(int delta, int, int) {
     { const std::lock_guard guard(g_mutex); flags = mouse_flags(); }
     post({.type = Event::Type::Wheel, .flags = flags, .y = delta});
 }
-void post_key(uint32_t key, uint32_t scan_code, bool extended, bool down, bool repeated) {
+void post_key(uint32_t key, uint32_t scan_code, bool extended, bool down, bool repeated, KeySource source) {
     if (key >= g_keys.size()) return;
     const bool alt = g_keys[kAltKey] && !g_keys[kControlKey]; // both together are the key AltGr
-    g_keys[key] = down;
+    if (key == kShiftKey || key == kControlKey) {
+        // Both shoulders use the left key's scan code. Only the last release lifts the shared Windows key.
+        const bool right = key == kShiftKey ? scan_code == 0x36 : extended;
+        const uint8_t bit = source == KeySource::Controller ? 4 : right ? 2 : 1;
+        if (down) {
+            if (g_keys[key].fetch_or(bit) && !repeated) return;
+        } else if (g_keys[key].fetch_and(uint8_t(~bit)) != bit) return;
+    } else g_keys[key] = down;
     post({.type = down ? Event::Type::KeyDown : Event::Type::KeyUp, .alt = alt, .extended = extended, .repeated = repeated, .scan_code = uint8_t(scan_code), .key = key});
     // These are characters for the game, but no text for the desktop.
     if (down && !alt && (key == 8 || key == 9 || key == 13 || key == 27)) post_character(key);

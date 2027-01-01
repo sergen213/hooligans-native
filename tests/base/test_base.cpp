@@ -426,6 +426,34 @@ TEST_F(Base, NodeLists) {
         }
     });
 }
+TEST_F(Base, PopulationFailureLooksUpTypeEvenWithoutDebugOutput) {
+    play([] {
+        XIIIList* const list = construct_xiii_list(kProgram, room<XIIIList>());
+        list->name.value = guest::strdup("SyntheticList");
+        list->table = guest::alloc((Object::kClassName + 1) * sizeof(addr));
+        guest::ptr<addr>(list->table)[Object::kClassName] = guest::make_thunk("count class lookups", [](guest::Call& call) {
+            auto* const self = guest::ptr<XIIIList>(call.r.ecx);
+            ++self->tag;
+            call.r.eax = self->name.value;
+        }, 0);
+        for (const int32_t step : {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8}) {
+            list->tag = 0;
+            call(kProgram, "XIIIList::report_population_failure", list, step);
+            EXPECT_EQ(list->tag, 1) << step;
+        }
+        list->tag = 0;
+        { ListPopulation normal(list); }
+        EXPECT_EQ(list->tag, 0);
+        struct Failure {};
+        try {
+            ListPopulation population(list);
+            population.step = 2;
+            throw Failure{};
+        } catch (const Failure&) {
+            EXPECT_EQ(list->tag, 1);
+        }
+    });
+}
 TEST_F(Base, CopyOfAListIsNotEndless) {
     play([] { // the original never comes back from this
         XIIIList* const from = construct_xiii_list(kProgram, room<XIIIList>());
@@ -735,6 +763,52 @@ TEST_F(Base, ObjectsInStreams) {
         }
     });
 }
+TEST_F(Base, NonDeletingBaseDestructors) {
+    play([] {
+        XIIIList* const list = construct_xiii_list(kProgram, room<XIIIList>());
+        XIIINode* const node = construct_xiii_node(kProgram, room<XIIINode>());
+        ASSERT_EQ(list->append(node), node);
+        XIIIObjects* const view = construct_objects(kProgram, room<XIIIObjects>(), false);
+        ASSERT_TRUE(XIIIObjects::Own::do_register_object(view, node));
+        call(kProgram, "XIIIObjects::~XIIIObjects (base)", view);
+        EXPECT_FALSE(view->array.data);
+        EXPECT_EQ(view->array.capacity, 0);
+        EXPECT_EQ(view->array.count, 0);
+        EXPECT_EQ(view->table, kProgram.at(kProgram.object));
+        EXPECT_EQ(node->table, kProgram.at(kProgram.xiii_node));
+
+        // Each of these base calls leaves everything after the table alone, even live list links.
+        for (const char* type : {"XIIIList", "XIIILevel", "XIIISprite", "XIIIEngine", "XIIICell", "XIIIButton", "XIIIScrollBar", "XIIIDesktop",
+                                "XIIISelector", "XIIISoundList", "XIIISortedList", "XIIISequenceList", "XIIISoundNode", "XIIIObject", "HGEffect"}) {
+            list->table = kProgram.at(kProgram.xiii_list);
+            call(kProgram, std::string(type) + "::~" + type, list);
+            EXPECT_EQ(list->table, kProgram.at(kProgram.object)) << type;
+            EXPECT_EQ(list->first.get(), node);
+            EXPECT_EQ(list->last.get(), node);
+            EXPECT_EQ(node->list.get(), list);
+        }
+    });
+}
+void observe_removal(const addr* data, int32_t index, int32_t size) {
+    ASSERT_EQ(size, 4);
+    XIIINode* const node = guest::ptr<Ptr<XIIINode>>(*data)[index].get();
+    EXPECT_EQ(guest::ptr<XIIIObjects>(node->data)->table, kProgram.at(kProgram.xiii_objects));
+    node->tag = 10 * node->tag + index + 1;
+}
+TEST_F(Base, ElementDestructorsSeeTheCollectionBase) {
+    play([] {
+        XIIIObjects* const owner = construct_objects(kProgram, room<XIIIObjects>(), false);
+        XIIINode* const node = construct_xiii_node(kProgram, room<XIIINode>());
+        node->data = guest::to_guest(owner);
+        node->tag = 0;
+        for (int i = 0; i < 3; ++i) ASSERT_TRUE(XIIIObjects::Own::do_register_object(owner, node));
+        owner->array.destroy = guest::cdecl_thunk<observe_removal>("observe_removal");
+        owner->table = kProgram.at(kProgram.xiii_object);
+        destruct_objects(kProgram, owner);
+        EXPECT_EQ(node->tag, 321);
+        EXPECT_EQ(owner->table, kProgram.at(kProgram.object));
+    });
+}
 TEST_F(Base, PropertiesOfEveryType) {
     play([] {
         for (const Library* const l : kBoth) {
@@ -923,7 +997,7 @@ TEST_F(Base, EngineWithoutAScreen) {
         for (const char* const name : {"engine_store_memory", "engine_restore_memory"}) call(l, name);
         const auto set = [&](const char* name, auto... values) { (call<uint32_t>(l, std::string("XIIIEngine::") + name, e, uint32_t(values)), ...); };
         for (const char* const name : {"set_generating", "set_loading", "set_post_populate", "set_printing"}) for (const bool on : {true, false}) call(l, std::string("XIIIEngine::") + name, e, on);
-        set("set_unknown3", 5, -1, 0);
+        set("set_nonnegative_option", 5, -1, 0);
         set("set_bevel_width", 5, -1, 0);
         set("set_bevel_style", 7);
         for (int i = 0; i < 8; ++i) call(l, "XIIIEngine::set_color " + std::to_string(i), e, chars("rgb"));

@@ -5,6 +5,7 @@
 #include <QLineEdit>
 #include <QMimeData>
 #include <QProgressBar>
+#include <QSignalBlocker>
 #include <algorithm>
 #include "launcher/media_picker.h"
 #include "launcher/texts.h"
@@ -61,6 +62,19 @@ ImportWizard::ImportWizard(Context& context, QWidget* parent) : QWidget(parent),
     go(Source);
 }
 ImportWizard::~ImportWizard() { if (progress_) progress_->cancel = true; }
+
+void ImportWizard::restore_from(ImportWizard& previous) {
+    info_ = std::move(previous.info_);
+    supplements_ = std::move(previous.supplements_);
+    result_ = std::move(previous.result_);
+    from_media_ = previous.from_media_;
+    const QSignalBlocker block(destination_);
+    destination_->setText(previous.destination_->text());
+    if (previous.step() == Check || (previous.step() == Finished && from_media_))
+        refresh_check(); // cancelling "Import again" also returns here
+    if (previous.step() == Check) go(Check);
+    else if (previous.step() == Finished) refresh_result();
+}
 
 void ImportWizard::go(Step step) {
     pages_->setCurrentIndex(step);
@@ -154,9 +168,9 @@ void ImportWizard::use_in_place(const fs::path& dir) {
     if (context_.busy()) return;
     check_source(tr("Checking the folder…"), dir);
     from_media_ = false;
-    run_async(context_, this, [services = context_.services, dir] { return services.installer.register_directory(services.paths, dir); }, [this](const installer::Result& result) {
+    run_async(context_, this, [services = context_.services, dir] { return services.installer.register_directory(services.paths, dir); }, [this](installer::Result result) {
         for (auto* w : source_buttons_) w->setEnabled(true);
-        if (result && result.installation) { source_banner_->clear(); return show_installation(*result.installation); }
+        if (result && result.installation) { source_banner_->clear(); return show_result(std::move(result)); }
         source_banner_->show_message(Tone::Bad, error_headline(result.error), QString::fromStdString(result.message));
         go(Source);
     });
@@ -279,6 +293,14 @@ void ImportWizard::show_info(const installer::MediaInfo& info) {
     source_banner_->clear();
     info_ = info;
     supplements_.clear();
+    refresh_check();
+    go(Check);
+    import_->setFocus();
+}
+
+void ImportWizard::refresh_check() {
+    using enum installer::Error;
+    const auto& info = info_;
     QStringList facts;
     facts << (info.label.empty() ? QString("Hooligans: Storm Over Europe") : QString::fromStdString(info.label));
     facts << tr("Kind: %1").arg(media_name(info));
@@ -302,8 +324,6 @@ void ImportWizard::show_info(const installer::MediaInfo& info) {
     in_place_->setVisible(info.kind == installer::MediaKind::GameFolder);
     refresh_supplements();
     refresh_space();
-    go(Check);
-    import_->setFocus();
 }
 
 void ImportWizard::add_supplement(const fs::path& path) {
@@ -378,18 +398,19 @@ template <class Work, class Cancelled> void ImportWizard::run_job(Work work, Can
     poll_.start();
     run_async(context_, this, [work = std::move(work), progress = progress_] {
         return work([&](const installer::Progress& p) { progress->set(p); }, progress->cancel);
-    }, [this, cancelled](const installer::Result& result) {
+    }, [this, cancelled](installer::Result result) {
         poll_.stop();
         progress_.reset();
-        result.error == installer::Error::Cancelled ? cancelled() : show_result(result);
+        result.error == installer::Error::Cancelled ? cancelled() : show_result(std::move(result));
     });
 }
 
 void ImportWizard::start_import(bool replace) {
     if (context_.busy()) return;
     from_media_ = true;
-    imported_.reset();
-    installer::ImportRequest request{.media = info_.path, .destination_root = destination() == context_.services.paths.installs() ? fs::path() : destination(), .supplements = {}, .replace = replace};
+    installer::ImportRequest request{.media = info_.path, .destination_root = destination() == context_.services.paths.installs() ? fs::path() : destination(),
+                                     .supplements = {}, .replace = replace, .replace_target = replace ? result_.installation->game_dir : fs::path()};
+    result_ = {};
     for (const auto& s : supplements_) request.supplements.push_back(s.path);
     run_job([services = context_.services, request](const installer::ProgressFn& progress, const std::atomic<bool>& cancel) { return services.installer.import_media(services.paths, request, progress, cancel); }, [this] {
         check_banner_->show_message(Tone::Info, error_headline(installer::Error::Cancelled), tr("The game was not installed. Unfinished files were removed."));
@@ -399,9 +420,9 @@ void ImportWizard::start_import(bool replace) {
 }
 
 void ImportWizard::complete_with(const fs::path& media) {
-    if (context_.busy() || !imported_) return;
-    run_job([services = context_.services, i = *imported_, media](const installer::ProgressFn& progress, const std::atomic<bool>& cancel) { return services.installer.supplement(services.paths, i, media, progress, cancel); },
-            [this] { show_installation(*imported_); });
+    if (context_.busy() || !result_.installation) return;
+    run_job([services = context_.services, i = *result_.installation, media](const installer::ProgressFn& progress, const std::atomic<bool>& cancel) { return services.installer.supplement(services.paths, i, media, progress, cancel); },
+            [this] { show_result({installer::Error::None, {}, std::move(result_.installation)}); });
 }
 
 void ImportWizard::cancel() {
@@ -456,18 +477,27 @@ QWidget* ImportWizard::build_finished() {
     return page;
 }
 
-void ImportWizard::show_result(const installer::Result& result) {
-    const bool usable = (result || result.error == installer::Error::AlreadyImported) && result.installation;
-    if (usable) {
-        show_installation(*result.installation, result ? QString() : error_headline(result.error));
-        again_->setVisible(!result && from_media_);
-        return;
+void ImportWizard::show_result(installer::Result result) {
+    if (!result && result.error != installer::Error::AlreadyImported)
+        result.installation = std::move(result_.installation);
+    result_ = std::move(result);
+    if (result_.installation) context_.use_installation(*result_.installation);
+    refresh_result();
+}
+
+void ImportWizard::refresh_result() {
+    if (result_.installation) {
+        const bool duplicate = result_.error == installer::Error::AlreadyImported;
+        show_installation(*result_.installation, duplicate ? error_headline(result_.error) : QString());
+        if (result_ || duplicate) {
+            again_->setVisible(duplicate && from_media_);
+            return;
+        }
     }
-    if (imported_) show_installation(*imported_); // a failed supplement leaves the installation as it was
     result_icon_->setPixmap(icon("warning", tone_color(Tone::Bad)).pixmap(QSize(52, 52), devicePixelRatioF()));
-    result_title_->setText(error_headline(result.error));
-    result_text_->setText(QString::fromStdString(result.message));
-    if (!imported_) {
+    result_title_->setText(error_headline(result_.error));
+    result_text_->setText(QString::fromStdString(result_.message));
+    if (!result_.installation) {
         for (auto* w : std::initializer_list<QWidget*>{play_, open_launcher_, complete_, again_, result_resources_}) w->hide();
         for (auto* w : {retry_, other_, logs_}) w->show();
         retry_->setFocus();
@@ -477,8 +507,6 @@ void ImportWizard::show_result(const installer::Result& result) {
 }
 
 void ImportWizard::show_installation(const installer::Installation& installation, const QString& headline) {
-    imported_ = installation;
-    context_.use_installation(installation);
     const auto& v = context_.state.validation;
     const bool ok = context_.ready();
     const bool damaged = context_.state.condition() == Condition::Damaged;

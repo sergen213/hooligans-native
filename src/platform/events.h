@@ -35,7 +35,8 @@ enum class Button { Left, Right, Middle };
 void post_mouse_move(int x, int y, const MousePlace& = {}); // in pixels of the game
 void post_mouse_button(Button, bool down, int x, int y, const MousePlace& = {});
 void post_mouse_wheel(int delta, int x, int y);   // the game does not use it
-void post_key(uint32_t key, uint32_t scan_code, bool extended, bool down, bool repeated);
+enum class KeySource { Keyboard, Controller };
+void post_key(uint32_t key, uint32_t scan_code, bool extended, bool down, bool repeated, KeySource = KeySource::Keyboard);
 void post_text(std::string_view utf8);
 void post_control_char(uint32_t c);               // Ctrl and a letter, 1 to 26
 void post_focus(bool focused);

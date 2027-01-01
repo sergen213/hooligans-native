@@ -82,8 +82,8 @@ protected:
     void build_mips(Image&) override;
     void render(const Pass&) override;
     void submit() override;
-    bool begin_present(int& w, int& h) override;
-    void end_present(const Pass&) override;
+    Acquire begin_present(int& w, int& h) override;
+    bool end_present(const Pass&) override;
     bool read_image(Image&, uint32_t* rgba) override;
     void window_size(int& w, int& h) const override { SDL_GetWindowSizeInPixels(window_, &w, &h); }
 
@@ -449,17 +449,19 @@ bool GlCanvas::still_there() {
     return false;
 }
 
-bool GlCanvas::begin_present(int& w, int& h) {
-    if (!still_there()) return false;
+CanvasCore::Acquire GlCanvas::begin_present(int& w, int& h) {
+    if (!still_there()) return Acquire::Retry;
     window_size(w, h);
-    if (SDL_GetWindowFlags(window_) & SDL_WINDOW_HIDDEN || w <= 0 || h <= 0) return false;
-    return start();
+    if (SDL_GetWindowFlags(window_) & SDL_WINDOW_HIDDEN || w <= 0 || h <= 0) return Acquire::Unavailable;
+    return start() ? Acquire::Ready : Acquire::Retry;
 }
 
-void GlCanvas::end_present(const Pass& pass) {
+bool GlCanvas::end_present(const Pass& pass) {
     draw_pass(pass, 0, true);
     submit();
-    if (!SDL_GL_SwapWindow(window_)) log::warn(Cat::Renderer, "swapping failed: {}", SDL_GetError());
+    if (SDL_GL_SwapWindow(window_)) return true;
+    log::warn(Cat::Renderer, "swapping failed: {}", SDL_GetError());
+    return false;
 }
 
 bool GlCanvas::read_image(Image& image, uint32_t* rgba) {

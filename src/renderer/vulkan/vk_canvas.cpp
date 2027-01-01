@@ -107,8 +107,8 @@ protected:
     void build_mips(Image&) override;
     void render(const Pass&) override;
     void submit() override { if (start()) finish_frame(false); }
-    bool begin_present(int& w, int& h) override;
-    void end_present(const Pass&) override;
+    Acquire begin_present(int& w, int& h) override;
+    bool end_present(const Pass&) override;
     bool read_image(Image&, uint32_t* rgba) override;
     void window_size(int& w, int& h) const override { SDL_GetWindowSizeInPixels(window_, &w, &h); }
 
@@ -135,7 +135,7 @@ private:
     bool create_objects(std::string& error);
     Target* target_for(VkFormat);
     bool create_target_view(VulkanImage&, VkFormat);
-    bool create_swapchain(int w, int h);
+    Acquire create_swapchain(int w, int h);
     void destroy_swapchain();
     bool start();
     void recycle(Slot&);
@@ -790,8 +790,11 @@ bool VulkanCanvas::start() {
 void VulkanCanvas::finish_frame(bool present) {
     Slot& s = slot();
     if (s.queries) vk_.CmdWriteTimestamp(s.main, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, 1);
-    vk_.EndCommandBuffer(s.early);
-    vk_.EndCommandBuffer(s.main);
+    if (!check(vk_.EndCommandBuffer(s.early), "vkEndCommandBuffer") ||
+        !check(vk_.EndCommandBuffer(s.main), "vkEndCommandBuffer")) {
+        lost_ = true;
+        return;
+    }
     const VkCommandBuffer layers[] = {s.early, s.main};
     const VkPipelineStageFlags stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSubmitInfo submits[2]{};
@@ -843,7 +846,7 @@ VkDescriptorSet VulkanCanvas::allocate_set() {
 
 void VulkanCanvas::record(VkCommandBuffer cb, const Pass& pass, VulkanImage& target, VkFormat format) {
     const Stream instances = stream(std::max<size_t>(pass.instances.size(), 1) * sizeof(Instance));
-    if (!instances.data) return;
+    if (!instances.data) { lost_ = true; return; }
     std::ranges::copy(pass.instances, reinterpret_cast<Instance*>(instances.data));
     const VkBuffer instance_buffer = chunks_[instances.buffer - 1].buffer;
 
@@ -895,7 +898,7 @@ void VulkanCanvas::record(VkCommandBuffer cb, const Pass& pass, VulkanImage& tar
     }
     for (const Batch& b : pass.batches) {
         const VkDescriptorSet set = allocate_set();
-        if (!set) break;
+        if (!set) { lost_ = true; break; }
         VkDescriptorImageInfo images[kImageSlots];
         for (uint32_t n = 0; n < kImageSlots; ++n)
             images[n] = {sampler_, n < b.image_count ? static_cast<VulkanImage&>(*b.images[n]).view : blank_->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
@@ -970,7 +973,7 @@ void VulkanCanvas::destroy_swapchain() {
     swapchain_ = VK_NULL_HANDLE;
 }
 
-bool VulkanCanvas::create_swapchain(int w, int h) {
+CanvasCore::Acquire VulkanCanvas::create_swapchain(int w, int h) {
     VkSurfaceCapabilitiesKHR caps;
     VkResult r = vk_.GetPhysicalDeviceSurfaceCapabilitiesKHR(gpu_, surface_, &caps);
     if (r == VK_ERROR_SURFACE_LOST_KHR) {
@@ -981,21 +984,21 @@ bool VulkanCanvas::create_swapchain(int w, int h) {
         if (!SDL_Vulkan_CreateSurface(window_, instance_, nullptr, &surface_)) { // nothing to show on until the caller starts over
             log::error(Cat::Renderer, "the window surface is gone: {}", SDL_GetError());
             lost_ = true;
-            return false;
+            return Acquire::Retry;
         }
         r = vk_.GetPhysicalDeviceSurfaceCapabilitiesKHR(gpu_, surface_, &caps);
     }
-    if (!check(r, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) return false;
+    if (!check(r, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) return Acquire::Retry;
     VkExtent2D extent = caps.currentExtent;
     if (extent.width == UINT32_MAX)
         extent = {std::clamp(uint32_t(w), caps.minImageExtent.width, caps.maxImageExtent.width),
                   std::clamp(uint32_t(h), caps.minImageExtent.height, caps.maxImageExtent.height)};
-    if (!extent.width || !extent.height) return false; // minimised
+    if (!extent.width || !extent.height) return Acquire::Unavailable; // minimised
 
     uint32_t count = 0;
-    vk_.GetPhysicalDeviceSurfaceFormatsKHR(gpu_, surface_, &count, nullptr);
+    if (!check(vk_.GetPhysicalDeviceSurfaceFormatsKHR(gpu_, surface_, &count, nullptr), "vkGetPhysicalDeviceSurfaceFormatsKHR")) return Acquire::Retry;
     std::vector<VkSurfaceFormatKHR> formats(count);
-    vk_.GetPhysicalDeviceSurfaceFormatsKHR(gpu_, surface_, &count, formats.data());
+    if (!check(vk_.GetPhysicalDeviceSurfaceFormatsKHR(gpu_, surface_, &count, formats.data()), "vkGetPhysicalDeviceSurfaceFormatsKHR")) return Acquire::Retry;
     VkSurfaceFormatKHR format{};
     // UNORM: the shader's values reach the display unchanged.
     for (const VkFormat want : {VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_A8B8G8R8_UNORM_PACK32,
@@ -1006,11 +1009,11 @@ bool VulkanCanvas::create_swapchain(int w, int h) {
     if (format.format == VK_FORMAT_UNDEFINED) {
         log::error(Cat::Renderer, "the window offers no plain RGB format");
         lost_ = true;
-        return false;
+        return Acquire::Retry;
     }
-    vk_.GetPhysicalDeviceSurfacePresentModesKHR(gpu_, surface_, &count, nullptr);
+    if (!check(vk_.GetPhysicalDeviceSurfacePresentModesKHR(gpu_, surface_, &count, nullptr), "vkGetPhysicalDeviceSurfacePresentModesKHR")) return Acquire::Retry;
     std::vector<VkPresentModeKHR> modes(count);
-    vk_.GetPhysicalDeviceSurfacePresentModesKHR(gpu_, surface_, &count, modes.data());
+    if (!check(vk_.GetPhysicalDeviceSurfacePresentModesKHR(gpu_, surface_, &count, modes.data()), "vkGetPhysicalDeviceSurfacePresentModesKHR")) return Acquire::Retry;
     VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
     if (!vsync_)
         for (const VkPresentModeKHR want : {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR})
@@ -1036,14 +1039,21 @@ bool VulkanCanvas::create_swapchain(int w, int h) {
     VkSwapchainKHR made = VK_NULL_HANDLE;
     r = vk_.CreateSwapchainKHR(device_, &info, nullptr, &made);
     destroy_swapchain();
-    if (!check(r, "vkCreateSwapchainKHR")) return false;
+    if (!check(r, "vkCreateSwapchainKHR")) return Acquire::Retry;
     swapchain_ = made;
     swapchain_format_ = format.format;
     const Target* target = target_for(swapchain_format_);
-    if (!target) { lost_ = true; return false; }
-    vk_.GetSwapchainImagesKHR(device_, swapchain_, &count, nullptr);
+    if (!target) { lost_ = true; return Acquire::Retry; }
+    if (!check(vk_.GetSwapchainImagesKHR(device_, swapchain_, &count, nullptr), "vkGetSwapchainImagesKHR") || !count) {
+        destroy_swapchain();
+        return Acquire::Retry;
+    }
     std::vector<VkImage> handles(count);
-    vk_.GetSwapchainImagesKHR(device_, swapchain_, &count, handles.data());
+    r = vk_.GetSwapchainImagesKHR(device_, swapchain_, &count, handles.data());
+    if (!check(r, "vkGetSwapchainImagesKHR") || r == VK_INCOMPLETE || count != handles.size()) {
+        destroy_swapchain();
+        return Acquire::Retry;
+    }
     for (VkImage handle : handles) {
         auto i = std::make_unique<VulkanImage>();
         i->image = handle;
@@ -1065,51 +1075,56 @@ bool VulkanCanvas::create_swapchain(int w, int h) {
         VkSemaphore s = VK_NULL_HANDLE;
         ok = ok && check(vk_.CreateSemaphore(device_, &semaphore, nullptr, &s), "vkCreateSemaphore");
         rendered_.push_back(s);
-        if (!ok) { destroy_swapchain(); return false; }
+        if (!ok) { destroy_swapchain(); return Acquire::Retry; }
     }
     asked_w_ = w;
     asked_h_ = h;
     swapchain_stale_ = false;
     log::debug(Cat::Renderer, "swapchain {}x{}, {} images, format {}, present mode {}", extent.width, extent.height, count, int(format.format), int(mode));
-    return true;
+    return Acquire::Ready;
 }
 
-bool VulkanCanvas::begin_present(int& w, int& h) {
+CanvasCore::Acquire VulkanCanvas::begin_present(int& w, int& h) {
     int pixel_w = 0, pixel_h = 0;
     window_size(pixel_w, pixel_h);
     // SDL_WINDOW_MINIMIZED is not consulted: on Wayland SDL 3.4 leaves it set after the window is back.
-    if (SDL_GetWindowFlags(window_) & SDL_WINDOW_HIDDEN || pixel_w <= 0 || pixel_h <= 0) return false;
-    if (!start()) return false;
-    for (int attempt = 0; attempt < 3; ++attempt) {
-        if (pixel_w != asked_w_ || pixel_h != asked_h_) suboptimal_seen_ = false;
-        if ((!swapchain_ || swapchain_stale_ || pixel_w != asked_w_ || pixel_h != asked_h_) && !create_swapchain(pixel_w, pixel_h)) return false;
-        const VkResult r = vk_.AcquireNextImageKHR(device_, swapchain_, kAcquireTimeout, slot().acquired, VK_NULL_HANDLE, &image_index_);
-        if (r == VK_TIMEOUT || r == VK_NOT_READY) return false;
-        if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_SURFACE_LOST_KHR) { swapchain_stale_ = true; continue; }
-        if (!check(r, "vkAcquireNextImageKHR")) return false;
-        w = swapchain_images_[image_index_]->w;
-        h = swapchain_images_[image_index_]->h;
-        return true;
+    if (SDL_GetWindowFlags(window_) & SDL_WINDOW_HIDDEN || pixel_w <= 0 || pixel_h <= 0) return Acquire::Unavailable;
+    if (!start()) return Acquire::Retry;
+    if (pixel_w != asked_w_ || pixel_h != asked_h_) suboptimal_seen_ = false;
+    if (!swapchain_ || swapchain_stale_ || pixel_w != asked_w_ || pixel_h != asked_h_) {
+        const Acquire result = create_swapchain(pixel_w, pixel_h);
+        if (result != Acquire::Ready) return result;
     }
-    return false; // the window is changing faster than it can be followed; the next frame tries again
+    const VkResult r = vk_.AcquireNextImageKHR(device_, swapchain_, kAcquireTimeout, slot().acquired, VK_NULL_HANDLE, &image_index_);
+    if (r == VK_TIMEOUT || r == VK_NOT_READY)
+        return SDL_GetWindowFlags(window_) & SDL_WINDOW_OCCLUDED ? Acquire::Unavailable : Acquire::Retry;
+    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_SURFACE_LOST_KHR) {
+        swapchain_stale_ = true;
+        return Acquire::Retry;
+    }
+    if (!check(r, "vkAcquireNextImageKHR")) return Acquire::Retry;
+    w = swapchain_images_[image_index_]->w;
+    h = swapchain_images_[image_index_]->h;
+    return Acquire::Ready;
 }
 
-void VulkanCanvas::end_present(const Pass& pass) {
+bool VulkanCanvas::end_present(const Pass& pass) {
     Slot& s = slot();
     VkCommandBufferBeginInfo begin{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vk_.BeginCommandBuffer(s.window, &begin);
+    if (!check(vk_.BeginCommandBuffer(s.window, &begin), "vkBeginCommandBuffer")) { lost_ = true; return false; }
     VulkanImage& target = *swapchain_images_[image_index_];
     target.layout = VK_IMAGE_LAYOUT_UNDEFINED;
     target.stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // where the acquire semaphore is waited for
     target.access = 0;
     if (s.queries) vk_.CmdWriteTimestamp(s.window, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, s.queries, 2);
     record(s.window, pass, target, swapchain_format_);
+    if (lost_) return false;
     transition(s.window, target, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0);
     if (s.queries) vk_.CmdWriteTimestamp(s.window, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, 3);
-    vk_.EndCommandBuffer(s.window);
+    if (!check(vk_.EndCommandBuffer(s.window), "vkEndCommandBuffer")) { lost_ = true; return false; }
     finish_frame(true);
-    if (lost_) return;
+    if (lost_) return false;
     VkPresentInfoKHR info{.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
     info.waitSemaphoreCount = 1;
     info.pWaitSemaphores = &rendered_[image_index_];
@@ -1117,11 +1132,18 @@ void VulkanCanvas::end_present(const Pass& pass) {
     info.pSwapchains = &swapchain_;
     info.pImageIndices = &image_index_;
     const VkResult r = vk_.QueuePresentKHR(queue_, &info);
-    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_SURFACE_LOST_KHR) swapchain_stale_ = true;
-    else if (r == VK_SUBOPTIMAL_KHR) { // some drivers report this forever: rebuild once per size
+    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_SURFACE_LOST_KHR) {
+        swapchain_stale_ = true;
+        return false;
+    }
+    if (r == VK_SUBOPTIMAL_KHR) { // some drivers report this forever: rebuild once per size
         swapchain_stale_ |= !suboptimal_seen_;
         suboptimal_seen_ = true;
-    } else check(r, "vkQueuePresentKHR");
+    } else if (!check(r, "vkQueuePresentKHR")) {
+        lost_ = true; // the wait semaphore may still be signalled
+        return false;
+    }
+    return true;
 }
 } // namespace
 

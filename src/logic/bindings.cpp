@@ -1,12 +1,15 @@
-// Rules of the game (Logix.dll): players, things, orders, map, time. Where the rewritten functions sit in the original files.
+// Rules of the game: players, things, orders, map, time. Where the rewritten functions sit in the original files.
+#include "base/text.h"
 #include "logic/bind.h"
 #include "logic/bindings.h"
 #include "logic/combat.h"
 #include "logic/info.h"
+#include "logic/map.h"
 #include "logic/orders.h"
 #include "logic/plans.h"
 #include "logic/player.h"
 #include "logic/units.h"
+#include "logic/ways.h"
 #include "logic/weapons.h"
 #include "logic/world.h"
 #include <vector>
@@ -104,6 +107,17 @@ OrderPackage* group_order(int32_t player, int32_t leader) { return pack_target_o
 template <OrderKind kKind> constexpr port::Binding target_at(addr where, const char* name) { return at<&target_order<kKind>, Cdecl>(where, name); }
 template <OrderKind kKind> constexpr port::Binding place_at(addr where, const char* name) { return at<&place_order<kKind>, Cdecl>(where, name); }
 
+bool grow_property_list(base::Array* properties, int32_t delta) {
+    const int32_t requested = int32_t(uint32_t(properties->count) + uint32_t(delta));
+    return properties->resize(requested, sizeof(base::Text));
+}
+
+constexpr port::Binding kProgramCopies[] = {
+    port::bind<&grow_property_list>("hooligans", 0x487250, "PropertyList::grow"),
+    port::bind<&Method<&PointList::release_storage>::call>("hooligans", 0x4b3ab0, "PointList::~PointList"),
+    port::bind<&distance, Cdecl>("hooligans", 0x4b4850, "way_distance"),
+};
+
 constexpr port::Binding kInfo[] = {
     at<&thing_info>(0x1005ac40, "ThingInfo::construct"), at<&unit_info>(0x1005aca0, "UnitInfo::construct"), at<&container_info>(0x1005c450, "ContainerInfo::construct"),
     at<&empty_container_info>(0x1005c300, "ContainerInfo::construct_empty"), at<&building_info>(0x1005c690, "BuildingInfo::construct"), at<&pub_info>(0x1005c8a0, "PubInfo::construct"),
@@ -157,7 +171,8 @@ constexpr port::Binding kPlayers[] = {
     at<&command>(0x1002d8b0, "Player::command"), at<&command_later>(0x1002d970, "Player::command_later"), at<&give_up>(0x1002da30, "Player::give_up"), at<&announce>(0x1002da40, "Player::announce"),
     method<static_cast<int32_t (Player::*)(int32_t) const>(&Player::param)>(0x1002dae0, "Player::param"), at<&params>(0x1002db00, "Player::params"),
     method<static_cast<void (Player::*)(int32_t, int32_t)>(&Player::add)>(0x1002db10, "Player::add"),
-    method<static_cast<void (Player::*)(int32_t, int32_t)>(&Player::set)>(0x1002db80, "Player::set"), at<&copy>(0x1002dbe0, "Player::copy"),
+    method<static_cast<void (Player::*)(int32_t, int32_t)>(&Player::set)>(0x1002db80, "Player::set"),
+    at<static_cast<void (*)(Player*, const Player*)>(&copy)>(0x1002dbe0, "Player::copy"),
     method<&Leader::adopt>(0x10015310, "Leader::adopt"), method<&Leader::forget>(0x100153e0, "Leader::forget"), method<&Leader::hand_out_dope>(0x10015270, "Leader::hand_out_dope"),
     method<&Leader::add_dope>(0x100152d0, "Leader::add_dope"), at<&rename_leader>(0x100152c0, "Leader::rename"),
 };
@@ -331,7 +346,7 @@ std::span<const port::Binding> bindings() {
         std::vector<port::Binding> v;
         for (const std::span<const port::Binding> part : {std::span<const port::Binding>(kInfo), std::span<const port::Binding>(kWeapons), std::span<const port::Binding>(kPlayers),
                  std::span<const port::Binding>(kWorld), std::span<const port::Binding>(kCombat), std::span<const port::Binding>(kOrders), std::span<const port::Binding>(kPlans), std::span<const port::Binding>(kInterface), std::span<const port::Binding>(kPlanning), unit_bindings(), way_bindings(), record_bindings(), object_bindings(),
-                 character_bindings(), saving_bindings()})
+                 std::span<const port::Binding>(kProgramCopies), character_bindings(), saving_bindings()})
             v.insert(v.end(), part.begin(), part.end());
         return v;
     }();

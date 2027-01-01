@@ -424,9 +424,7 @@ void go_to_page(HGMenuLevel* m, int32_t page) {
         engine->retire(m->developer.get());
         call(m->film_cell.get(), XIIICell::kSetBounds, menu.x, menu.y + 60, 640, 360);
         m->curtain->force_animation();
-        m->film_sprite->purpose = FilmSprite::kIntroduction;
-        const port::Temporary<Color> black;
-        sprite::play_movie(m->film_sprite.get(), GuestText("intro"), &*black, true, false);
+        if (!film_sprite::play_scene(m, FilmSprite::kIntroduction, GuestText("intro"))) return;
         m->film_cell->force_animation();
         break;
     }

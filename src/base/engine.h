@@ -33,8 +33,8 @@ struct XIIIEngine : XIIIAnimator {
     addr clock;                                   // timer of the platform layer
     int32_t screen_width, screen_height, bits_per_pixel;
     uint32_t frames_per_pulse, pulse_duration;    // steps of the clock, and the milliseconds that they take
-    uint32_t unknown1, unknown2;
-    int32_t unknown3;
+    uint32_t legacy_defaults[2];                  // initialized by the engine; no known reader in the game
+    int32_t nonnegative_option;                   // only the original setter constrains this value
     int32_t label_distance, bevel_width, bevel_style; // of new controls
     Color transparent_color, colors[8];
     bool generating;                              // developers: levels write a file with their pictures and sounds
@@ -76,7 +76,9 @@ struct XIIIEngine : XIIIAnimator {
         static void set_transparent_color(XIIIEngine* e, const Color* c) { e->transparent_color = *c; }
         template <int I> static void set_color(XIIIEngine* e, const Color* c) { e->colors[I] = *c; }
         static void load_file_icons(XIIIEngine*, bool again);
-        static int32_t set_unknown3(XIIIEngine* e, int32_t v) { return e->unknown3 = v < 0 ? 0 : v; }
+        static int32_t set_nonnegative_option(XIIIEngine* engine, int32_t value) {
+            return engine->nonnegative_option = value < 0 ? 0 : value;
+        }
         static int32_t set_bevel_width(XIIIEngine*, int32_t);
         static int32_t set_bevel_style(XIIIEngine* e, int32_t v) { return e->bevel_style = v; }
         static void set_printing(XIIIEngine* e, bool v) { e->printing = v; }

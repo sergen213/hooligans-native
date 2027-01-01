@@ -101,9 +101,7 @@ void XIIIPage::Own::set_font(XIIIPage* page, XIIIFontNode* font) { page->text_fo
 
 // ---- making a page -------------------------------------------------------------------------------------
 void XIIIPage::begin(int32_t* step, int32_t left, int32_t top, XIIIFontNode* font, bool with_proportional, uint32_t frames_per_pulse) {
-    *step = 1;
-    clear();
-    *step = 2;
+    begin_population(step);
     port::virtual_call<void>(this, kSetLocation, left, top);
     port::virtual_call<void>(this, kSetFont, font);
     set_x(0);
@@ -111,32 +109,25 @@ void XIIIPage::begin(int32_t* step, int32_t left, int32_t top, XIIIFontNode* fon
     port::virtual_call<void>(this, kSetProportional, with_proportional);
     if (frames_per_pulse && default_frames_per_pulse == 1) port::virtual_call<void>(this, kSetFramesPerPulse, frames_per_pulse);
 }
-void XIIIPage::populate_all(int32_t* step) {
-    *step = 3;
-    port::virtual_call<void>(this, kDoPopulate);
-    *step = 4;
-    port::virtual_call<void>(this, kOnPopulate);
-    *step = 6;
-    port::virtual_call<void>(this, kOnActivate);
-    *step = 7;
-    port::virtual_call<void>(this, kDoActivate);
+void XIIIPage::finish(int32_t* step) {
+    populate_nodes(step);
+    activate_nodes(step);
 }
-void XIIIPage::finish(int32_t* step) { populate_all(step); }
 void XIIIPage::create(int32_t left, int32_t top, int32_t w, int32_t h, const Color* color, XIIIFontNode* font, bool with_proportional) {
-    int32_t step;
-    begin(&step, left, top, font, with_proportional, 0);
+    ListPopulation population(this);
+    begin(&population.step, left, top, font, with_proportional, 0);
     set_new_paper(w, h, color);
-    populate_all(&step);
+    finish(&population.step);
 }
 void XIIIPage::create_black(int32_t left, int32_t top, int32_t w, int32_t h) {
     port::Temporary<Color> black;
     create(left, top, w, h, &*black, nullptr, true);
 }
 void XIIIPage::create_from_picture(int32_t left, int32_t top, const char* picture, XIIIFontNode* font, bool with_proportional) {
-    int32_t step;
-    begin(&step, left, top, font, with_proportional, 0);
+    ListPopulation population(this);
+    begin(&population.step, left, top, font, with_proportional, 0);
     set_background_file(picture);
-    populate_all(&step);
+    finish(&population.step);
 }
 
 // ---- text ----------------------------------------------------------------------------------------------

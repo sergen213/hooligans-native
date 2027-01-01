@@ -103,6 +103,7 @@ const Edition* edition_by(std::string_view Edition::* key, std::string_view valu
 const Edition* edition_by_logo(const std::function<std::string(std::string_view)>& digest_of);
 bool is_readable(std::string_view exe_sha256);
 bool is_program_file(std::string_view path); // of the original, by its name
+bool is_custom_level(std::string_view path);
 
 using Presence = std::map<std::string, uint64_t>; // lower-case path below the game folder -> size
 // What a complete game of this edition has and `have` lacks. An unknown edition is measured by what all editions share.

@@ -63,6 +63,7 @@ void find_additional(const fs::path& game_dir, const std::string& edition, const
             const auto used = listed != spelling.end() || is_known ? resolve_nocase(game_dir, listed != spelling.end() ? listed->second : canonical_spelling(lower)) : std::nullopt;
             if (!used || *used != it->path()) out.additional.push_back(path);
             else if (listed == spelling.end()) out.ignored.push_back({path, "a file of the game that was not imported; its content was not compared"});
+            else if (is_custom_level(path)) out.ignored.push_back({path, "a custom level, which may be changed"});
         }
         if (ec) out.ignored.push_back({folder == game_dir ? "." : folder.lexically_relative(game_dir).string() + "/", std::format("cannot be read: {}", ec.message())});
     }
@@ -100,7 +101,7 @@ Validation validate(const fs::path& game_dir, bool full_hash, const ProgressFn& 
     for (const auto& f : files) total += f.size;
     for (const auto& f : files) {
         if (cancel && *cancel) break;
-        if (ascii_lower(f.path) == ascii_lower(kSettingsFile) || is_program_file(f.path)) continue;
+        if (ascii_lower(f.path) == ascii_lower(kSettingsFile) || is_program_file(f.path) || is_custom_level(f.path)) continue;
         const auto report = [&](double fraction) { if (progress) progress({Stage::Verify, std::min(1.0, fraction), f.path}); };
         const auto issue = [&](Kind kind, std::string detail) { out.issues.push_back({f.path, kind, std::move(detail), is_required(resource_of(f.path))}); };
         report(total ? double(done) / double(total) : 0);

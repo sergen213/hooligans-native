@@ -4,6 +4,7 @@
 #include "base/registry.h"
 #include "base/rtti.h"
 #include "base/schema.h"
+#include "image/bindings.h"
 #include "image/image.h"
 #include "logic/bindings.h"
 #include "logic/classes.h"
@@ -24,6 +25,7 @@
 #include <functional>
 #include <gtest/gtest.h>
 #include <set>
+#include <utility>
 
 namespace hgn::image {
 namespace {
@@ -106,6 +108,13 @@ TEST_P(Image, IsLikeTheOriginal) {
         for (uint32_t i = 0; i < t.functions.size(); ++i) EXPECT_EQ(word(here, t.at + i * 4) - here, word(there, t.at + i * 4) - there) << std::hex << t.at;
     for (const Import& i : description.imports) EXPECT_EQ(word(here, i.at), word(there, i.at)) << i.name;
     for (const Export& e : description.exports) EXPECT_EQ(e.at - description.preferred, guest::module_export(*guest::find_module("original"), e.name) - there) << e.name;
+    // Some constants lie in gaps in the network session. Restore the pre-startup bytes for the
+    // variable comparison, then run each installed function separately against the original.
+    const auto constant = [&](addr base, const DoubleInitializer& initializer) -> double& {
+        return guest::ref<double>(base + initializer.at - description.preferred);
+    };
+    for (const auto& initializer : description.double_initializers)
+        EXPECT_EQ(std::exchange(constant(here, initializer), 0.0), initializer.value) << std::hex << initializer.at;
     for (const Variable& v : description.variables)
         for (addr a = v.at; a < v.at + v.bytes; ++a) EXPECT_EQ(guest::ref<uint8_t>(a - description.preferred + here), guest::ref<uint8_t>(a - description.preferred + there)) << v.name << std::hex << " at " << a;
     for (const Name& n : description.names) EXPECT_EQ(text(here, n.at), text(there, n.at));
@@ -123,12 +132,22 @@ TEST_P(Image, IsLikeTheOriginal) {
     std::string registered;
     on_guest([&] {                                // the start code of the original, without any function of ours
         if (!m.what.is_program) guest::call(file->entry, {there, 1, 0});
-        else for (addr list = 0x528004; const addr start = guest::ref<addr>(list); list += 4) guest::call(start);
+        else {
+            auto pending = description.double_initializers;
+            for (addr list = 0x528004; const addr start = guest::ref<addr>(list); list += 4) {
+                guest::call(start);
+                if (!pending.empty() && start == pending.front().entry) {
+                    EXPECT_EQ(constant(there, pending.front()), pending.front().value) << std::hex << start;
+                    pending = pending.subspan(1);
+                }
+            }
+            EXPECT_TRUE(pending.empty());
+        }
         registered = registry_of(there, description, m.library);
     });
     ASSERT_GT(registered.size(), 10000u);
 
-    for (const auto table : {base::bindings(), logic::bindings(), triggers::bindings(), ui::bindings(), screens::bindings(), opponents::bindings(), match::bindings(), play::bindings(), play::message_bindings()}) {
+    for (const auto table : {bindings(), base::bindings(), logic::bindings(), triggers::bindings(), ui::bindings(), screens::bindings(), opponents::bindings(), match::bindings(), play::bindings(), play::message_bindings()}) {
         std::vector<port::Binding> ours;
         std::copy_if(table.begin(), table.end(), std::back_inserter(ours), [&](const port::Binding& b) { return b.module == std::string_view(name); });
         port::install(ours, port::Mode::Native);
@@ -142,6 +161,16 @@ TEST_P(Image, IsLikeTheOriginal) {
     EXPECT_EQ(open, std::set<addr>{m.what.is_program ? 0x49e370u : 0x1006a220u});
     std::string ours;
     on_guest([&] {
+        for (const auto& initializer : description.double_initializers) {
+            EXPECT_EQ(constant(here, initializer), 0.0);
+            // The relocated native image is data, not executable memory. Use the native handler.
+            const auto entry = std::ranges::find(bindings(), initializer.entry, &port::Binding::at);
+            ASSERT_NE(entry, bindings().end());
+            guest::Regs registers{};
+            guest::Call call{registers, nullptr, entry->name};
+            entry->run(call);
+            EXPECT_EQ(constant(here, initializer), constant(there, initializer)) << std::hex << initializer.entry;
+        }
         base::register_all(m.library);
         if (!m.what.is_program) triggers::open_editor_lists();
         ours = registry_of(here, description, m.library);

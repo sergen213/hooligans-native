@@ -1,6 +1,8 @@
 #include "base/node.h"
 #include "base/debug.h"
 #include "base/stream.h"
+#include <exception>
+#include <iterator>
 
 namespace hgn::base {
 void XIIINode::unlink() { if (list) list->remove(this); }
@@ -142,12 +144,42 @@ void XIIIList::clear() {
     port::virtual_call<void>(this, kDoClear);
     while (last) destroy_object(last.get());
 }
-void XIIIList::populate() {
+ListPopulation::ListPopulation(XIIIList* list) noexcept : list_(list), exceptions_(std::uncaught_exceptions()) {}
+ListPopulation::~ListPopulation() noexcept {
+    if (std::uncaught_exceptions() > exceptions_) list_->report_population_failure(step);
+}
+void XIIIList::report_population_failure(int32_t step) {
+    static constexpr const char* stages[] = {
+        "unknown step", "clearing children", "applying parameters", "building children",
+        "notifying population", "preparing activation", "notifying activation", "activating children"
+    };
+    debug("List population failed: ");
+    debug("{}", stages[uint32_t(step) < std::size(stages) ? step : 0]);
+    // The virtual lookup runs even if the debug file is disabled.
+    const char* const type = class_name();
+    debug(" [{:08X}:{}]\n", guest::to_guest(this), type);
+}
+void XIIIList::begin_population(int32_t* step) {
+    *step = 1;
     clear();
+    *step = 2;
+}
+void XIIIList::populate_nodes(int32_t* step) {
+    *step = 3;
     port::virtual_call<void>(this, kDoPopulate);
+    *step = 4;
     port::virtual_call<void>(this, kOnPopulate);
+}
+void XIIIList::activate_nodes(int32_t* step) {
+    *step = 6;
     port::virtual_call<void>(this, kOnActivate);
+    *step = 7;
     port::virtual_call<void>(this, kDoActivate);
+}
+void XIIIList::populate() {
+    ListPopulation population(this);
+    population.begin();
+    population.finish();
 }
 XIIINode* XIIIList::add_loaded(const char* text) {
     XIIINode* const node = add_named(text);

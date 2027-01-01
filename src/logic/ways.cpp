@@ -70,8 +70,16 @@ void destruct(const WayModule& m, WayPoint* p) {
     p->table = table_of(m, m.point_table);
     delete_object(p->next.get());
 }
-int32_t WayPoint::length_so_far() const { return previous ? distance(x, y, previous->x, previous->y) + previous->behind : 0; }
-int32_t WayPoint::length_left() const { return next ? distance(x, y, next->x, next->y) + next->length_left() : 0; }
+int32_t WayPoint::length_so_far() const {
+    if (!previous) return 0;
+    const int32_t segment = distance(x, y, previous->x, previous->y);
+    return int32_t(uint32_t(previous->behind) + uint32_t(segment));
+}
+int32_t WayPoint::length_left() const {
+    if (!next) return 0;
+    const int32_t segment = distance(x, y, next->x, next->y);
+    return int32_t(uint32_t(next->length_left()) + uint32_t(segment));
+}
 void WayPoint::rate(int32_t goal_x, int32_t goal_y) {
     behind = length_so_far();
     ahead = distance(x, y, goal_x, goal_y);
@@ -228,17 +236,14 @@ void Way::reverse() {
 
 // ---- the search -----------------------------------------------------------------------------------------
 namespace {
-void initialize(const WayModule& m, PointList& l) {
-    l.destroy = l.compare_key = 0;
-    l.compare = port::place(m.name, m.compare_points);
-    l.data = {};
-    l.capacity = l.count = 0;
-    l.step = 16;
-    l.reserve(0, 4);
+void initialize(const WayModule& ways, PointList& points) {
+    points = {};
+    points.compare = port::place(ways.name, ways.compare_points);
+    points.step = 16;
 }
-struct LocalPoints : PointList {                  // only the list is given back, not the points
-    explicit LocalPoints(const WayModule& m) { initialize(m, *this); }
-    ~LocalPoints() { reserve(0, 4); }
+struct LocalPoints : PointList {
+    explicit LocalPoints(const WayModule& ways) { initialize(ways, *this); }
+    ~LocalPoints() { release_storage(); }
     LocalPoints(const LocalPoints&) = delete;
 };
 
@@ -345,9 +350,9 @@ Way* PathFinder::search_road(int32_t x, int32_t y, int32_t to_x, int32_t to_y) {
     initialize(m, *done);
     const EveryBorder open{SectorBorder::kDrive};
     if (Way* const w = Search<EveryBorder>{*this, open, *waiting, *done, to_x, to_y}.run(x, y, false)) return w; // both lists are lost memory, as in the original
-    for (PointList* const l : {done, waiting}) {  // and here their points are
-        l->reserve(0, 4);
-        guest::free(guest::to_guest(l));
+    for (PointList* const points : {done, waiting}) { // and here their points are
+        points->release_storage();
+        guest::free(guest::to_guest(points));
     }
     return nullptr;
 }

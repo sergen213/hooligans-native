@@ -2,6 +2,7 @@
 #include "game/saves.h"
 #include "platform/drive.h"
 #include "platform/events.h"
+#include "platform/files.h"
 #include "saves/synthetic.h"
 #include <fstream>
 #include <gtest/gtest.h>
@@ -41,6 +42,32 @@ TEST(Drive, OnlySoundSavesAreRead) {
     EXPECT_EQ(list_folder("Save\\*.*"), (std::vector<std::string>{".", "..", "Save000000.x13", "Save000001.x13", "Save000002.x13"}));
     set_commit_check(nullptr);
     set_folders({});
+    fs::remove_all(root);
+}
+TEST(Drive, AnIncompleteProfileReplacementKeepsTheLastTwoGenerations) {
+    const fs::path root = fs::temp_directory_path() / ("hgn-replace-" + std::to_string(::getpid()));
+    ASSERT_TRUE(fs::create_directory(root));
+    const auto old = game::test::profiles({game::test::profile("Longer name", 2), game::test::profile("Other", 1)});
+    const auto shorter = game::test::profiles({game::test::profile("Joe", 3)});
+    std::ofstream(root / "Profiles", std::ios::binary) << old;
+    set_folders({root, root});
+    set_commit_check(&game::check_commit);
+    const auto replace = [&](std::string_view data) {
+        const addr file = open_file("Profiles", kWrite, kCreate, 0);
+        ASSERT_NE(file, 0u);
+        EXPECT_TRUE(write_all(file, data.data(), uint32_t(data.size())));
+        EXPECT_TRUE(close_file(file));
+    };
+    replace(shorter);
+    replace(std::string_view(shorter).substr(0, shorter.size() - 1)); // missing the last byte of the current index
+    set_commit_check(nullptr);
+    set_folders({});
+    const auto contents = [&](const char* name) {
+        std::ifstream file(root / name, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), {});
+    };
+    EXPECT_EQ(contents("Profiles"), shorter);
+    EXPECT_EQ(contents("Profiles.bak"), old);
     fs::remove_all(root);
 }
 } // namespace hgn::platform

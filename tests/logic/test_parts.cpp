@@ -4,11 +4,38 @@
 #include "logic/player.h"
 #include "logic/units.h"
 #include "logic/weapons.h"
+#include <algorithm>
 
 namespace hgn::logic::test {
 namespace {
 const char* const kNames[] = {"", "x", "Somebody", "A much longer name than any other in this game has"};
 
+TEST_F(LogicTest, WayPointArrayOwnsEachChainAndTheCountPrefix) {
+    play([] {
+        // Each module owns its vtable and consumes the entire allocation, including the count.
+        const auto [first, last] = g_functions.equal_range("WayPoint::delete");
+        for (const auto& module : {kProgramWays, kLogicWays}) {
+            const auto entry = std::find_if(first, last, [&](const auto& item) {
+                return std::string_view(item.second.module) == module.name;
+            });
+            ASSERT_NE(entry, last);
+            for (const uint32_t flags : {2u, 3u}) {
+                std::array<addr, 3> followers;
+                const addr block = guest::alloc(4 + followers.size() * sizeof(WayPoint));
+                guest::ref<uint32_t>(block) = uint32_t(followers.size());
+                auto* const points = guest::ptr<WayPoint>(block + 4);
+                for (size_t i = 0; i < followers.size(); ++i) {
+                    construct(module, points + i, 1, 2, nullptr);
+                    followers[i] = guest::to_guest(construct(module, memory<WayPoint>(), 3, 4, nullptr));
+                    points[i].next = {followers[i]};
+                }
+                EXPECT_EQ(call(entry->second, block + 4, std::array{flags}), block + 4);
+                for (const addr follower : followers) EXPECT_EQ(guest::alloc_size(follower), size_t(-1));
+                EXPECT_EQ(guest::alloc_size(block), size_t(-1));
+            }
+        }
+    });
+}
 TEST_F(LogicTest, Records) {
     play([] {
         load_level(1);

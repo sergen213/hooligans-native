@@ -137,6 +137,7 @@ struct DriverPart {                               // HLTDriver
     void set_x(int32_t v) { port::virtual_call<void>(this, 4, v); }
     void set_y(int32_t v) { port::virtual_call<void>(this, 5, v); }
     void set_z(int32_t v) { port::virtual_call<void>(this, 6, v); }
+    void set_direction(uint8_t v) { port::virtual_call<void>(this, 7, uint32_t(v)); }
 
     bool is_driving() const;                      // and not only somebody who can drive
 };

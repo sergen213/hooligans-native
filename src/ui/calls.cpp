@@ -10,14 +10,6 @@ XIIIFontNode* label_font() {
     const XIIIEngine* const engine = the_engine();
     return guest::ptr<XIIIFontNode>(engine->system_font ? engine->system_font.value : engine->font.value);
 }
-void populate(XIIIList* list) {
-    call(list, XIIIList::kDoPopulate);
-    call(list, XIIIList::kOnPopulate);
-}
-void activate(XIIIList* list) {
-    call(list, XIIIList::kOnActivate);
-    call(list, XIIIList::kDoActivate);
-}
 long double sine(double angle) { long double v = angle; asm("fsin" : "+t"(v) : : "cc"); return v; }
 long double cosine(double angle) { long double v = angle; asm("fcos" : "+t"(v) : : "cc"); return v; }
 double times(long double exact, double factor) {

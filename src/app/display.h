@@ -17,6 +17,7 @@
 #include "core/paths.h"
 #include "game/cursor.h"
 #include "renderer/canvas.h"
+#include "renderer/presentation.h"
 #include "platform/events.h"
 #include "platform/host.h"
 
@@ -59,6 +60,7 @@ public:
     int message_box(std::string_view text, std::string_view caption, uint32_t flags) override;
 
 private:
+    friend class DisplayInput;
     // What the mouse points at: a pixel of the picture, and whether it belongs to the enlarged city or to a panel over it.
     struct Aim { double x, y; platform::MousePlace place; };
     Layout layout() const;                            // of the whole picture, and of the panels while the city is enlarged
@@ -70,14 +72,15 @@ private:
     Aim aim() const;                                  // of the pointer
     void step_city(double ms);                        // glides, and goes on where the map ends
     void place_menu();                                // the command menu stays inside of the window
+    bool still_at_press() const;
     bool box_shown() const;                           // the player is drawing a rectangle around people
-    void draw();
+    bool draw();
     void upload_cutouts();
     void draw_box(const Layout&, std::vector<PresentQuad>&);
     void draw_city(const Layout& whole, std::vector<PresentQuad>&);
     void draw_cutout(size_t number, double x, double y, double scale, std::vector<PresentQuad>&); // left upper corner in the window
     void update_cursor();
-    bool create_canvas(std::string& error);
+    bool create_canvas(Backend, std::string& error);
     bool restart_canvas();
     void release_canvas();                            // everything that lives on the GPU
     void handle(const SDL_Event&);
@@ -97,6 +100,7 @@ private:
     Paths paths_;
     SDL_Window* window_ = nullptr;
     std::unique_ptr<Canvas> canvas_;
+    render::Presentation presentation_;
     LayerId layer_ = 0;
     TextureId white_ = 0;                             // one pixel for the lines of the rectangle
     int layer_w_ = 0, layer_h_ = 0;

@@ -243,6 +243,12 @@ bool check_commit(const std::string& name, const fs::path& file, std::string& wh
     return save_complete(file, why);
 }
 
+fs::path ensure_save_folder(const fs::path& root, std::error_code& ec) {
+    auto folder = resolve_nocase(root, "save", true);
+    fs::create_directories(*folder, ec);
+    return std::move(*folder);
+}
+
 std::vector<SaveInfo> list_saves(const fs::path& root) {
     std::vector<SaveInfo> out;
     for (const auto& file : save_files(root)) out.push_back(read_save(file));
@@ -326,10 +332,9 @@ ImportResult import_saves(const fs::path& from, const fs::path& root, const fs::
     if (!fs::create_directory(old, ec)) return refuse(ec.message());
 
     const auto old_profiles = below(root, "Profiles");
-    const auto old_save = below(root, "save");
+    const fs::path save_dir = ensure_save_folder(root, ec);
+    if (ec) return refuse(std::format("cannot create {}: {}", save_dir.string(), ec.message()));
     const auto old_files = save_files(root);
-    const fs::path save_dir = old_save.value_or(root / "save");
-    fs::create_directories(save_dir, ec);
     std::vector<std::pair<fs::path, fs::path>> moved; // from, to
     const auto move = [&](const fs::path& a, const fs::path& b) { fs::rename(a, b, ec); if (!ec) moved.emplace_back(a, b); return !ec; };
     bool ok = true;

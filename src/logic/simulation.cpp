@@ -99,9 +99,9 @@ bool after_loading(Logic* l, void*) {
         if (const Fence* const f = t->layer() < 5 ? as<Fence>(t) : nullptr; t->layer() < 5 && (!f || f->info->status & status::kAlive)) add_thing(l->map.get(), t);
         const int32_t owner = t->owner();
         if (Unit* const u = owner > 0 ? as<Unit>(t) : nullptr) {
-            const auto count = [&](bool joins) { port::virtual_call<void>(l->player(owner), 58, uint32_t(joins), u); };
-            count(true);
-            if (!(u->info->status & status::kAlive) || u->info->status & status::kOutOfPlay) count(false); // only its place as a leader counts
+            Player* const player = l->player(owner);
+            player->count_unit(true, u);
+            if (!(u->info->status & status::kAlive) || u->info->status & status::kOutOfPlay) player->count_unit(false, u); // only its place as a leader counts
         }
         if (Cup* const cup = as<Cup>(t)) l->cup = pointer(static_cast<Thing*>(cup));
     }
@@ -113,7 +113,7 @@ bool after_loading(Logic* l, void*) {
 
 void forget_sight(Brain* b) {
     b->in_sight.clear();
-    b->reserved_3d = 0;
+    b->accumulator = 0;
     b->unused.clear();
 }
 namespace {

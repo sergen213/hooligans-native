@@ -87,6 +87,10 @@ struct XIIIList : XIIINode {
     int32_t index_of(const XIIINode* node) const; // -1 when it is not here
     bool contains(const XIIINode* node) const { return index_of(node) >= 0; }
     void populate();                              // fills the list again
+    void begin_population(int32_t* step);
+    void populate_nodes(int32_t* step);
+    void activate_nodes(int32_t* step);
+    void report_population_failure(int32_t step);
 
     // Lists of resources: the name is the file, the data the loaded content. A tag that is not 0 marks
     // what is no longer needed.
@@ -122,6 +126,23 @@ private:
 };
 static_assert(sizeof(XIIIList) == 52);
 #pragma pack(pop)
+
+// The current step belongs to the call, not the list: callbacks can populate another list.
+class ListPopulation {
+public:
+    explicit ListPopulation(XIIIList* list) noexcept;
+    ListPopulation(const ListPopulation&) = delete;
+    ListPopulation& operator=(const ListPopulation&) = delete;
+    ~ListPopulation() noexcept;
+
+    int32_t step = 0;
+    void begin() { list_->begin_population(&step); }
+    void finish() { list_->populate_nodes(&step); list_->activate_nodes(&step); }
+
+private:
+    XIIIList* list_;
+    int exceptions_;
+};
 
 XIIIObject* construct_xiii_object(const Library&, XIIIObject*);
 XIIINode* construct_xiii_node(const Library&, XIIINode*);

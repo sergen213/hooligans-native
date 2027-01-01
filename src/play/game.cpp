@@ -1,6 +1,7 @@
 #include "play/game.h"
 #include "base/debug.h"
 #include "base/stream.h"
+#include "core/log.h"
 #include "play/listener.h"
 #include "play/loading.h"
 #include "play/panels.h"
@@ -58,11 +59,15 @@ template <class T, class Construct> T* make(Construct construct, uint32_t size =
     auto* const object = guest::ptr<T>(allocate(size));
     return object ? construct(object) : nullptr;
 }
-XIIIFileStream* open_stream(addr archive) {
-    XIIIFileStream* const s = make<XIIIFileStream>([](XIIIFileStream* n) { return construct_file_stream(n); });
-    s->open_compound(archive);
-    return s;
-}
+struct MissionArchive {
+    addr handle;
+    XIIIFileStream* stream = nullptr;
+
+    ~MissionArchive() {
+        destroy_object(stream);
+        if (handle) close_archive(handle);
+    }
+};
 // The exchange of the badges before a match.
 void forget_badges() {
     std::memset(guest::ptr<void>(kProgram.at(0x5450d0)), 0, 32);
@@ -269,7 +274,8 @@ bool save(Game* g, uint32_t level, const char* name, const char* file) {
         debug("(INT) Couldn't open game {} for writing\n", path->text);
         return false;
     }
-    XIIIFileStream* const stream = open_stream(archive);
+    XIIIFileStream* const stream = make<XIIIFileStream>(construct_file_stream);
+    stream->open_compound(archive);
     const auto write_part = [&](addr part, auto write) {
         const port::Temporary<int32_t> start;
         const addr handle = append_file(archive, program_text(part), &*start);
@@ -308,20 +314,20 @@ bool save(Game* g, uint32_t level, const char* name, const char* file) {
     return good;
 }
 bool read_part(const char* name, addr archive, addr* data, uint32_t* size) {
-    XIIIFileStream* const stream = open_stream(archive); // is not given back after a failure, a fault of the original
-    const port::Temporary<Path> game;
-    get_archive_name(archive, game->text);
-    const port::Temporary<int32_t> kind;
-    if (!platform::lookup_compound(archive, name, &*kind, size)) {
-        debug("(INT) Couldn't find {} in game {}\n", name, game->text);
+    // Unlike the outer stream, the original releases this one only on success.
+    XIIIFileStream* const stream = make<XIIIFileStream>(construct_file_stream);
+    const port::Temporary<Path> archive_name;
+    get_archive_name(archive, archive_name->text);
+    stream->open_compound(archive);
+    const port::Temporary<int32_t> position;
+    if (!platform::lookup_compound(archive, name, &*position, size)) {
+        debug("(INT) Couldn't find {} in game {}\n", name, archive_name->text);
         return false;
     }
     if (*data) guest::free(*data);
     *data = allocate(*size);
     if (!stream->read(guest::ptr<void>(*data), *size)) {
-        debug("(INT) Couldn't read {} from game {}\n", name, game->text);
-        guest::free(*data);                       // the original keeps it, and the next mission would start with it
-        *data = *size = 0;
+        debug("(INT) Couldn't read {} from game {}\n", name, archive_name->text);
         return false;
     }
     destroy_object(stream);
@@ -329,37 +335,39 @@ bool read_part(const char* name, addr archive, addr* data, uint32_t* size) {
 }
 bool load(Game* g, const char* path) {            // also a mission at its start: then the file is that of the level
     choose_crowd_colors(menu());
-    const addr archive = open_archive(path, false);
-    if (!archive) {
-        debug("(INT) Couldn't open savegame {} for reading\n", path);
-        return false;
-    }
-    XIIIFileStream* const stream = open_stream(archive);
-    const port::Temporary<Path> title, line;
+    const LogOnUnwind failure("loading game", path);
+    const port::Temporary<Path> title;
     int32_t look_x = -1, look_y = -1;
-    const port::Temporary<int32_t> kind, level;
-    const port::Temporary<uint32_t> size;
-    if (platform::lookup_compound(archive, program_text(0x529470), &*kind, &*size)) {
-        stream->read_line(title->text);
-        stream->read_integer(&*level);
-        stream->read_line(line->text);            // the name that the player has given
-        stream->read_line(line->text);
-        std::sscanf(line->text, "%d%d", &look_x, &look_y);
-    } else {
-        std::strcpy(title->text, g->level_name);
+    {
+        MissionArchive archive{open_archive(path, false)};
+        if (!archive.handle) {
+            debug("(INT) Couldn't open savegame {} for reading\n", path);
+            return false;
+        }
+        archive.stream = make<XIIIFileStream>(construct_file_stream);
+        archive.stream->open_compound(archive.handle);
+        const port::Temporary<int32_t> position;
+        const port::Temporary<uint32_t> size;
+        if (platform::lookup_compound(archive.handle, program_text(0x529470), &*position, &*size)) {
+            const port::Temporary<int32_t> level;
+            const port::Temporary<Path> line;
+            archive.stream->read_line(title->text);
+            archive.stream->read_integer(&*level);
+            archive.stream->read_line(line->text); // the name that the player has given
+            archive.stream->read_line(line->text);
+            std::sscanf(line->text, "%d%d", &look_x, &look_y);
+        } else {
+            std::strcpy(title->text, g->level_name);
+        }
+        if (!read_part(program_text(0x529408), archive.handle, &g->logic_data, &g->logic_size)) return false;
+        // Each computer-player part has its own handler. Even a short read of the first must not skip the second.
+        const auto read_optional = [&](const char* name, addr& data, uint32_t& bytes) {
+            data = bytes = 0;
+            if (!read_part(name, archive.handle, &data, &bytes)) data = bytes = 0;
+        };
+        read_optional(program_text(0x5293b0), g->mastermind_data, g->mastermind_size);
+        read_optional(program_text(0x529354), g->bots_data, g->bots_size);
     }
-    const bool good = read_part(program_text(0x529408), archive, &g->logic_data, &g->logic_size);
-    if (good) {                                   // the computer players may be missing
-        g->mastermind_data = 0;
-        g->mastermind_size = 0;
-        if (!read_part(program_text(0x5293b0), archive, &g->mastermind_data, &g->mastermind_size)) g->mastermind_data = g->mastermind_size = 0;
-        g->bots_data = 0;
-        g->bots_size = 0;
-        if (!read_part(program_text(0x529354), archive, &g->bots_data, &g->bots_size)) g->bots_data = g->bots_size = 0;
-    }
-    destroy_object(stream);
-    close_archive(archive);
-    if (!good) return false;
     if (files() && files()->title && !strcasecmp(files()->title.get(), title->text)) { // the same map: its files are still there
         g->has_restarted = true;
         create_mission(g);

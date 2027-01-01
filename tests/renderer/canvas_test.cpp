@@ -462,6 +462,8 @@ TEST_P(CanvasTest, FollowsResizeVsyncAndVisibility) {
         frame(6);
     }
     SDL_HideWindow(window);
+    SDL_SyncWindow(window);
+    EXPECT_EQ(canvas->present({}), PresentResult::Unavailable);
     frame(5);
     SDL_ShowWindow(window);
     SDL_SyncWindow(window);

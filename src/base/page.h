@@ -111,7 +111,6 @@ private:
     void at_position(int32_t index) { port::virtual_call<void>(this, kOnPosition, index, int32_t(x), int32_t(y)); }
     void set_size_of_paper();
     void wrap_line();
-    void populate_all(int32_t* step);
 };
 static_assert(sizeof(XIIIPage) == 0x156);
 #pragma pack(pop)

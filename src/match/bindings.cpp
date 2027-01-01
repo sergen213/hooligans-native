@@ -28,7 +28,7 @@ Steps* init_steps(Steps* s) { *s = {}; return s; }
 constexpr port::Binding kTable[] = {
     port::bind<&receive_text, Cdecl>("hooligans", 0x405e00, "match::receive_text"),
     port::bind<&show_found_host, Cdecl>("hooligans", 0x406320, "match::show_found_host"),
-    port::bind<&host_is_gone, Cdecl>("hooligans", 0x4063d0, "match::host_is_gone"),
+    port::bind<&host_is_gone, Cdecl>("hooligans", 0x4063d0, "match::host_is_gone").with_unwind(0x406490),
     port::bind<&send_own_badge, Cdecl>("hooligans", 0x4064c0, "match::send_own_badge"),
     port::bind<&take_badge, Cdecl>("hooligans", 0x4066a0, "match::take_badge"),
     port::bind<&collect_badge, Cdecl>("hooligans", 0x406910, "match::collect_badge"),
@@ -56,6 +56,7 @@ constexpr port::Binding kTable[] = {
     port::bind<&send_to_host, Cdecl>("hooligans", 0x472630, "match::send_to_host"),
     port::bind<&lost_host, Cdecl>("hooligans", 0x4726a0, "match::lost_host"),
     port::bind<&receive_from_host, Cdecl>("hooligans", 0x4726b0, "match::receive_from_host"),
+    port::bind<&release_host_start_game_buffer, Cdecl>("hooligans", 0x472970, "match::release_host_start_game_buffer"),
     port::bind<&init_local>("hooligans", 0x472990, "LocalExchange::init"),
     port::bind<&begin>("hooligans", 0x4729b0, "LocalExchange::start"),
     port::bind<&Method<&LocalExchange::add>::call>("hooligans", 0x4729c0, "LocalExchange::add"),

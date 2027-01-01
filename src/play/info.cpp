@@ -385,7 +385,7 @@ void set_place(ScrollPart* p, int32_t place) {
 }
 void refresh_scroll(ScrollPart* p) {
     Thing* const house = base_of(p)->thing.get();
-    if (house) house->unknown_53 = p->place;
+    if (house) house->beer_cost_or_customer_index = p->place;
     if (!house || !p->men) {
         for (const auto& f : faces()) f->prevent_animation();
         control::disable(scroll_left().get());

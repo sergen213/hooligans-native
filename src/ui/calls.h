@@ -47,8 +47,4 @@ template <class T, T* (*Construct)(T*), class Whole = T> T* create() { // null w
 long double sine(double angle);
 long double cosine(double angle);
 double times(long double exact, double factor);
-
-// What a list is told after it was built up.
-void populate(XIIIList* list);
-void activate(XIIIList* list);
 } // namespace hgn::ui

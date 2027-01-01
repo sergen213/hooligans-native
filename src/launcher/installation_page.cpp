@@ -225,7 +225,7 @@ private:
     }
     void import_again(const std::filesystem::path& media) {
         run_job(media, tr("Import cancelled; the installation is unchanged"), [](const Services& s, const installer::Installation& i, const auto& from, const installer::ProgressFn& progress, const std::atomic<bool>& cancel) {
-            return s.installer.import_media(s.paths, {.media = from, .destination_root = i.game_dir.parent_path(), .supplements = {}, .replace = true}, progress, cancel);
+            return s.installer.import_media(s.paths, {.media = from, .destination_root = i.game_dir.parent_path(), .supplements = {}, .replace = true, .replace_target = i.game_dir}, progress, cancel);
         });
     }
 

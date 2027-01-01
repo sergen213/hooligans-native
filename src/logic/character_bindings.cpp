@@ -100,10 +100,10 @@ Move* move_of_car(void*, int32_t n) {
     return static_cast<Move*>((*move_table(n < kFirstOfCars ? MoveTable::Things : MoveTable::Cars))[n]);
 }
 template <class... A> void nothing_with(void*, A...) {}
-int32_t nothing(void*) { return 0; }
+int32_t return_zero(void*) { return 0; }
 template <bool kAnswer, class... A> bool says(void*, A...) { return kAnswer; }
-void add_reserved(Brain* b, float v, uint32_t) { b->reserved_3d = float(double(b->reserved_3d) + v); }
-void delete_through_table(Brain* b, float v, uint32_t unused) { port::virtual_call<void>(b, 3, v, unused); }
+void add_to_accumulator(Brain* b, float v, uint32_t) { b->accumulator = float(double(b->accumulator) + v); }
+void dispatch_add_to_accumulator(Brain* b, float v, uint32_t unused) { port::virtual_call<void>(b, 3, v, unused); }
 
 // ---- the map --------------------------------------------------------------------------------------------
 void enter_sector(Sector* s, int32_t number) { s->add_thing(number); }
@@ -206,12 +206,6 @@ template <auto End> uint8_t* delete_in_car(uint8_t* thing, uint32_t give_back) {
     if (give_back & 1) guest::free(guest::to_guest(block));
     return block;
 }
-WayPoint* delete_point(WayPoint* p, uint32_t give_back) {
-    destruct(kLogicWays, p);
-    if (give_back & 1) guest::free(guest::to_guest(p));
-    return p;
-}
-
 GameObject* delete_move(Move* m, uint32_t give_back) {
     end_move(m);
     if (give_back & 1) guest::free(guest::to_guest(m));
@@ -236,7 +230,6 @@ base::Array* construct_array(base::Array* a, addr compare, int32_t count, int32_
 base::Array* construct_numbers(base::Array* a, int32_t count, int32_t step) { return construct_array(a, compare_numbers(), count, step, 4); }
 base::Array* construct_no_numbers(base::Array* a) { return construct_numbers(a, 0, 0); }
 base::Array* construct_names(base::Array* a, int32_t count, int32_t step) { return construct_array(a, port::place("logix", 0x1004b860), count, step, 12); }
-int32_t distance_along(int32_t ax, int32_t ay, int32_t bx, int32_t by) { return distance(ax, ay, bx, by); }
 void list_things_within(const ThingSector* s, int32_t x, int32_t y, int32_t range, int32_t kind, Numbers* found) { things_within(s, x, y, range, kind, found); }
 void list_things_around(const ThingSector* s, Thing* t, int32_t range, int32_t kind, Numbers* found) { things_around(s, t, range, kind, found); }
 void begin_match(int32_t type, int32_t players, const Numbers* values, const Numbers* places) {
@@ -314,7 +307,7 @@ constexpr port::Binding kMatches[] = {
     at<&end_object>(0x1002bf30, "Player::~Player"), at<&delete_base_object>(0x1005e210, "Object::delete"), at<&construct_numbers>(0x1001a560, "Numbers::Numbers"), at<&construct_no_numbers>(0x1005d650, "Numbers::Numbers(0)"),
     at<&construct_names>(0x1004d530, "Names::Names"), at<&load_route>(0x100656c0, "SectorPath::load"), at<&save_route>(0x10065750, "SectorPath::save"),
     at<&compare_numbers_of, Cdecl>(0x100045b0, "compare_numbers"), at<&begin_match, Cdecl>(0x1005a400, "LogicSetupMultiPlayerGame"), at<&set_param_by_cheat, Cdecl>(0x1005dc70, "CheetPlayerParam"), at<&variable<0x100c418c>, Cdecl>(0x1005d9a0, "GetFrameSpeed"),
-    at<&variable<0x100b9e6c>, Cdecl>(0x1005dd10, "GetTechLevel"), at<&distance_along, Cdecl>(0x10067190, "way_distance"), at<&set_radians<0x100c4310>, Cdecl>(0x100643b0, "set_radians"), at<&set_radians<0x100c4548>, Cdecl>(0x10066680, "set_radians"),
+    at<&variable<0x100b9e6c>, Cdecl>(0x1005dd10, "GetTechLevel"), at<&distance, Cdecl>(0x10067190, "way_distance"), at<&set_radians<0x100c4310>, Cdecl>(0x100643b0, "set_radians"), at<&set_radians<0x100c4548>, Cdecl>(0x10066680, "set_radians"),
     at<&set_radians<0x100c4550>, Cdecl>(0x100671c0, "set_radians"), at<&set_radians<0x100c4558>, Cdecl>(0x100690f0, "set_radians"),
 };
 constexpr port::Binding kDescriptions[] = {
@@ -327,20 +320,20 @@ constexpr port::Binding kParts[] = { // fault of the original: the plan that a p
     at<static_cast<void (*)(ContainerThing*)>(&release)>(0x1001eb80, "Building::release"), at<static_cast<void (*)(ContainerThing*)>(&release)>(0x100069b0, "Pub::release"), at<static_cast<bool (*)(Building*)>(&step)>(0x100056a0, "DopeHouse::step"), at<static_cast<void (*)(ContainerThing*)>(&after_loading)>(0x10005da0, "PoliceStation::after_loading"),
     at<static_cast<void (*)(ContainerThing*, Unit*)>(&let_out)>(0x100064b0, "Pub::let_out"), at<&after_loading_car>(0x1001fcb0, "PoliceBus::after_loading"), at<&owner_of>(0x1001eb90, "Thing::owner"), at<&nothing_with<>>(0x100042f0, "does_nothing(0)"),
     at<&nothing_with<>>(0x10063b20, "Brain::does_nothing"), at<&nothing_with<uint32_t>>(0x10063420, "Brain::does_nothing(1)"), at<&nothing_with<uint32_t>>(0x10004130, "Thing::set_plan"), at<&nothing_with<uint32_t>>(0x10004140, "Thing::add_plan"),
-    at<&says<true, uint32_t>>(0x10004740, "answers_yes(1)"), at<&says<false, uint32_t>>(0x1005f9b0, "answers_no(1)"), at<&says<false, uint32_t, uint32_t>>(0x10061180, "answers_no(2)"), at<&nothing>(0x10078f30, "Driver::nothing"), at<&add_reserved>(0x100640a0, "Brain::add_reserved"),
-    at<&delete_through_table>(0x10063b30, "Brain::add_reserved(call)"), at<&move_of_car>(0x1001dcf0, "Car::move_at"), at<&whole<Car, offsetof(Car, pushable), offsetof(Car, thing)>>(0x1001ce10, "Car::pushable.thing"), at<&whole<PoliceBus, offsetof(PoliceBus, jail), offsetof(Car, thing)>>(0x1001cf30, "PoliceBus::jail.thing"),
+    at<&says<true, uint32_t>>(0x10004740, "answers_yes(1)"), at<&says<false, uint32_t>>(0x1005f9b0, "answers_no(1)"), at<&says<false, uint32_t, uint32_t>>(0x10061180, "answers_no(2)"), at<&return_zero>(0x10078f30, "return_zero"), at<&add_to_accumulator>(0x100640a0, "Brain::add_to_accumulator"),
+    at<&dispatch_add_to_accumulator>(0x10063b30, "Brain::dispatch_add_to_accumulator"), at<&move_of_car>(0x1001dcf0, "Car::move_at"), at<&whole<Car, offsetof(Car, pushable), offsetof(Car, thing)>>(0x1001ce10, "Car::pushable.thing"), at<&whole<PoliceBus, offsetof(PoliceBus, jail), offsetof(Car, thing)>>(0x1001cf30, "PoliceBus::jail.thing"),
     at<&whole<PoliceStation, offsetof(PoliceStation, jail), 0>>(0x10005d90, "PoliceStation::jail.thing"), at<&whole<PushableThing, offsetof(PushableThing, pushable), 0>>(0x10025d70, "PushableThing::pushable.thing"), at<&whole<TrainConductor, offsetof(TrainConductor, unit), 0>>(0x1001fb20, "TrainConductor::driver"), at<&step_pushable<static_cast<bool (*)(ContainerThing*)>(&step)>>(0x1001fd40, "Car::pushable.step"),
     at<&step_pushable<&step_train>>(0x1001fd30, "Train::pushable.step"), at<&step_part>(0x10027df0, "PushableThing::pushable.step"), at<&set_part<&ThingInfo::x>>(0x1001cd10, "BusDriver::thing.set_x"), at<&set_part<&ThingInfo::y>>(0x1001cd20, "BusDriver::thing.set_y"),
     at<&set_part<&ThingInfo::z>>(0x1001cd30, "BusDriver::thing.set_z"), at<&direct>(0x1001cd40, "BusDriver::thing.set_direction"), at<&set_part<&ThingInfo::x>>(0x1001fd50, "TrainConductor::unit.set_x"), at<&set_part<&ThingInfo::y>>(0x1001fd60, "TrainConductor::unit.set_y"),
     at<&set_part<&ThingInfo::z>>(0x1001fd70, "TrainConductor::unit.set_z"), at<&direct>(0x1001fd80, "TrainConductor::unit.set_direction"), at<&enter_sector>(0x100657d0, "Sector::add_thing"), at<&leave_sector>(0x10065850, "Sector::remove_thing"),
     at<&copy_things>(0x100658a0, "Sector::copy_things"), at<&set_vertex<&SectorBorder::a>>(0x10064480, "SectorBorder::set_a"), at<&set_vertex<&SectorBorder::b>>(0x10064520, "SectorBorder::set_b"), at<&release_sector_borders>(0x10064d40, "Sector::release"),
-    at<&release_sectors>(0x100652f0, "Sectors::release"), at<&release_cells>(0x10065d80, "KnowledgeMap::release"), at<&end_numbers>(0x10004300, "Numbers::~Numbers"), at<&end_numbers>(0x10067f80, "PointList::~PointList"),
+    at<&release_sectors>(0x100652f0, "Sectors::release"), at<&release_cells>(0x10065d80, "KnowledgeMap::release"), at<&end_numbers>(0x10004300, "Numbers::~Numbers"), method<&PointList::release_storage>(0x10067f80, "PointList::~PointList"),
     at<&end_container_thing>(0x10004350, "Bank::~ContainerThing"), at<&end_container_thing>(0x100057c0, "Warehouse::~Warehouse"), at<&end_container_thing>(0x1001cf70, "Car::~Car"), at<&end_container_thing>(0x1001cfe0, "PoliceBus::~PoliceBus"),
     at<&end_with_list<&Lane::cars>::call>(0x1001a800, "Lane::~Lane"), at<&end_with_list<&Traffic::waiting>::call>(0x1001ac00, "Traffic::~Traffic"), at<&end_with_list<&Sector::things>::call>(0x10064d70, "Sector::~Sector"), at<&end_ground>(0x1005d660, "GroundMap::~GroundMap"),
     at<&end_train>(0x1001f460, "Train::~Train"), at<&end_unit>(0x1001faa0, "TrainConductor::~TrainConductor"), at<&end_object>(0x1001c970, "BusDriver::~BusDriver"), at<&end_object>(0x1004bc30, "Event::~Event"),
     at<&end_map>(0x10028230, "Map::~Map"), at<&end_logic>(0x1004d5d0, "Logic::~Logic"), at<&delete_in_car<&end_container_thing>>(0x1001dc60, "Car::delete"), at<&delete_in_car<&end_container_thing>>(0x1001cf40, "PoliceBus::delete"),
     at<&delete_in_car<&end_train>>(0x1001f430, "Train::delete"), at<&delete_in_car<&end_object>>(0x1001c940, "BusDriver::delete"), at<&delete_in_car<&end_unit>>(0x1001fa70, "TrainConductor::delete"), at<&end_police>(0x10007c30, "RiotOfficer::~RiotOfficer"),
-    at<&end_police>(0x10007cc0, "Police::~Police"), at<&end_shop_owner>(0x100166b0, "ShopOwner::~ShopOwner"), at<&delete_point>(0x100687f0, "WayPoint::delete"), at<&insert_places>(0x1002d2c0, "Numbers::insert"),
+    at<&end_police>(0x10007cc0, "Police::~Police"), at<&end_shop_owner>(0x100166b0, "ShopOwner::~ShopOwner"), at<&insert_places>(0x1002d2c0, "Numbers::insert"),
     at<&insert_value>(0x1002d660, "Numbers::insert_value"), at<&append_value>(0x1005d5f0, "Numbers::append_value"),
     at<&delete_unit_of_brain>(0x10008fe0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x1000acf0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10011200, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10012630, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10012f30, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10013660, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10014530, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10014d00, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x100150b0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10015a70, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10015d10, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x100161e0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x10016e40, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x100177b0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x1001a0f0, "Unit::delete(brain)"), at<&delete_unit_of_brain>(0x1001fd90, "Unit::delete(brain)"),
 };

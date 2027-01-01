@@ -26,6 +26,7 @@ template <auto Function, port::Convention C = port::Convention::Thiscall> conste
 
 constexpr port::Binding kTable[] = {
     // lines of the lists
+    at<&file_list::chosen_file>(0x41afb0, "HGFileListPage::chosen_file"),
     at<&file_list::chosen_title>(0x41b000, "HGFileListPage::chosen_title"),
     at<&file_list::chosen_index>(0x41b050, "HGFileListPage::chosen_index"),
     at<&file_list::chosen_text>(0x41b0a0, "HGFileListPage::chosen_text"),
@@ -114,7 +115,7 @@ constexpr port::Binding kTable[] = {
     at<&option_box::set>(0x41d1b0, "HGOptionsCB::set"),
     at<&menu_edit::construct>(0x41d200, "HGMenuEdit::HGMenuEdit"),
     at<&menu_edit::on_populate>(0x41d240, "HGMenuEdit::on_populate"),
-    at<&menu_edit::set_unknown>(0x41d370, "HGMenuEdit::set_unknown"),
+    at<&menu_edit::set_panel>(0x41d370, "HGMenuEdit::set_panel"),
     at<&menu_edit::on_force>(0x41d390, "HGMenuEdit::on_force"),
     at<&menu_edit::insert_digit>(0x41d450, "HGMenuEdit::insert"),
     at<&menu_edit::on_update>(0x41d4e0, "HGMenuEdit::on_update"),

@@ -19,12 +19,12 @@ void do_abort_reference_to(Bevel* b, XIIIObject* object) {
     forget(b->framed, object) || forget(b->left_side, object) || forget(b->top_side, object) || forget(b->right_side, object) || forget(b->bottom_side, object);
 }
 void set_up(Bevel* b, XIIIObject* framed, uint32_t style, uint32_t sides) {
-    b->clear();
+    ListPopulation population(b);
+    population.begin();
     call(b, Bevel::kSetFramed, framed);
     call(b, Bevel::kSetStyle, style);
     call(b, Bevel::kSetSides, sides);
-    populate(b);
-    activate(b);
+    population.finish();
 }
 XIIIObject* set_framed(Bevel* b, XIIIObject* framed) {
     change_reference(b, b->framed, framed);

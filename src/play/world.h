@@ -54,10 +54,11 @@ struct MissionFiles : XIIILevel {                 // HGLevel: also the screen th
     uint32_t water_color;
     bool has_mastermind;
     int32_t unknown_225;
-    int32_t start_x[kPlayers], start_y[kPlayers], unknown_269[kPlayers];
+    int32_t start_x[kPlayers], start_y[kPlayers];
+    int32_t start_parameter[kPlayers];            // third number on each player's start line in "level"; its meaning is not established
 };
 static_assert(offsetof(MissionFiles, map) == 0x9c && offsetof(MissionFiles, logic_size) == 0xd8 && offsetof(MissionFiles, all_graphics) == 0x100 && offsetof(MissionFiles, water_color) == 0x220);
-static_assert(offsetof(MissionFiles, start_x) == 0x229 && offsetof(MissionFiles, start_y) == 0x249);
+static_assert(offsetof(MissionFiles, start_x) == 0x229 && offsetof(MissionFiles, start_y) == 0x249 && offsetof(MissionFiles, start_parameter) == 0x269);
 
 // ---- layers ----------------------------------------------------------------------------------------------
 struct Layer : XIIICell { Point corner, extent; }; // HGLayer: its place on the screen
@@ -115,7 +116,8 @@ struct Thing : ViewThing {                        // HGThing
     Ptr<Thing> container;
     bool covered;                                 // a building with something behind it is drawn half transparent
     Ptr<XIIINode> selection;                      // in the list of the selected
-    int32_t action, unknown_53;                   // action: number of the last move
+    int32_t action;                               // number of the last move
+    int32_t beer_cost_or_customer_index;          // price of a round in a pub; other shops store the face position before clamping it
     int32_t layer;
     int32_t leader_place;                         // of the own leaders, from 1
 
@@ -130,13 +132,13 @@ struct Thing : ViewThing {                        // HGThing
     int32_t weapon() const { return is_unit() ? int32_t(unit().weapon) : 0; }
     int32_t ammo() const { return is_unit() ? int32_t(unit().ammo) : 0; }
 };
-static_assert(sizeof(Thing) == 0x5f && offsetof(Thing, info) == 0x36);
+static_assert(sizeof(Thing) == 0x5f && offsetof(Thing, info) == 0x36 && offsetof(Thing, beer_cost_or_customer_index) == 0x53);
 
 struct Appearance : XIIISprite {                  // HGAppearance
     static constexpr std::string_view kType = ".?AVHGAppearance@@";
     Ptr<Thing> thing;
     Ptr<ThingResource> resource;
-    uint32_t unknown_c4;
+    uint32_t unknown_c4;                          // cleared with the mark, shadow and sound when the sprite is created
     Ptr<XIIISprite> mark, shadow;                 // mark: the circle of a selected unit
     float step_x, step_y, exact_x, exact_y;
     bool hovered, mouse_inside;

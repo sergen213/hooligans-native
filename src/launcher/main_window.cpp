@@ -61,16 +61,24 @@ MainWindow::MainWindow(Services services) : context_(std::move(services)), game_
     connect(&context_, &Context::play_requested, this, &MainWindow::play);
     connect(&context_, &Context::wizard_requested, this, [this](const QString& file) { open_wizard(file); });
     connect(&context_, &Context::page_requested, this, [this](int page) { open_page(PageId(page)); });
-    // Not from inside the menu that changed the setting: rebuild() deletes it.
-    connect(&context_.settings, &SettingsStore::changed, this, [this] {
+    // Leave the menu callback first. Likewise, end_job() signals idle just before delivering the result.
+    const auto schedule_rebuild = [this] {
+        rebuild_pending_ = true;
+        if (!context_.busy()) QMetaObject::invokeMethod(this, &MainWindow::rebuild, Qt::QueuedConnection);
+    };
+    connect(&context_.settings, &SettingsStore::changed, this, [this, schedule_rebuild] {
         const auto& s = context_.settings.get();
-        if (s.launcher_language != language_ || s.launcher_theme != theme_) QMetaObject::invokeMethod(this, &MainWindow::rebuild, Qt::QueuedConnection);
+        if (s.launcher_language != language_ || s.launcher_theme != theme_) schedule_rebuild();
     }, Qt::DirectConnection);
     connect(&context_.settings, &SettingsStore::save_failed, this, [this](const QString& path) { if (banner_) banner_->show_message(Tone::Bad, tr("The settings could not be saved"), path); });
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
-        if (context_.settings.get().launcher_theme.empty() && !context_.busy()) rebuild();
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this, schedule_rebuild] {
+        if (context_.settings.get().launcher_theme.empty()) schedule_rebuild();
     });
-    connect(&context_, &Context::busy_changed, this, [this](bool busy) { if (!busy && closing_) close(); });
+    connect(&context_, &Context::busy_changed, this, [this, schedule_rebuild](bool busy) {
+        if (busy) return;
+        if (closing_) close();
+        else if (rebuild_pending_) schedule_rebuild();
+    });
 
     connect(&game_, &GameRunner::started, this, &QWidget::hide);
     const auto back = [this] {
@@ -103,12 +111,19 @@ void MainWindow::apply_look() {
 }
 
 void MainWindow::rebuild() {
+    if (!rebuild_pending_ || context_.busy() || closing_) return;
+    rebuild_pending_ = false;
     apply_look();
-    if (wizard_) open_wizard();
+    if (wizard_) show_wizard(wizard_);
     else leave_wizard();
 }
 
 void MainWindow::open_wizard(const QString& media) {
+    show_wizard(nullptr);
+    if (!media.isEmpty()) wizard_->open_media(fp(media));
+}
+
+void MainWindow::show_wizard(ImportWizard* previous) {
     sidebar_ = nullptr;
     banner_ = nullptr;
     nav_.clear();
@@ -119,6 +134,7 @@ void MainWindow::open_wizard(const QString& media) {
     layout->addWidget(new Scarf);
     wizard_ = new ImportWizard(context_);
     layout->addWidget(wizard_, 1);
+    if (previous) wizard_->restore_from(*previous);
     auto* foot = new QHBoxLayout;
     foot->setContentsMargins(16, 0, 16, 10);
     foot->addWidget(preferences_button());
@@ -128,7 +144,6 @@ void MainWindow::open_wizard(const QString& media) {
     connect(wizard_, &ImportWizard::play, this, [this] { page_ = PlayPage; leave_wizard(); play(); });
     connect(wizard_, &ImportWizard::quit, this, &QWidget::close);
     setCentralWidget(root); // deletes the previous one later
-    if (!media.isEmpty()) wizard_->open_media(fp(media));
 }
 
 void MainWindow::leave_wizard() {

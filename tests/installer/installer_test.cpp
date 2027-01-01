@@ -580,6 +580,73 @@ TEST_F(Installer, RicherMediumIsNoDuplicate) {
     EXPECT_TRUE(r.installation->missing.empty());
 }
 
+TEST_F(Installer, ImportAgainReplacesOnlyTheSelectedCopy) {
+    put(dir / "usa.iso", iso(Kind::Usa));
+    const auto first = import(dir / "usa.iso");
+    ASSERT_TRUE(first) << first.message;
+    const fs::path cue = write_disc(dir / "dump");
+    const auto second = import(cue);
+    ASSERT_TRUE(second) << second.message;
+    const auto& selected = second.installation->game_dir;
+    ASSERT_EQ(selected.filename(), "usa-2");
+    put(selected / "resource.x13", "damaged");
+    const auto again = [&](const fs::path& media) {
+        return import_media(paths, {media, paths.installs(), {}, true, selected}, {}, cancel);
+    };
+    EXPECT_EQ(again(write_disc(dir / "eu", Kind::Eu)).error, Error::Incompatible);
+    EXPECT_EQ(get(selected / "resource.x13"), "damaged");
+    const auto result = again(cue);
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_EQ(result.installation->game_dir, selected);
+    EXPECT_TRUE(validate(selected, true).complete);
+    EXPECT_EQ(content(first.installation->game_dir), imported(Kind::Usa));
+    EXPECT_EQ(count(paths.installs()), 2u);
+
+    fs::rename(selected, paths.installs() / "moved");
+    EXPECT_FALSE(again(cue));
+    EXPECT_FALSE(fs::exists(selected));
+    EXPECT_EQ(content(first.installation->game_dir), imported(Kind::Usa));
+    EXPECT_EQ(count(paths.installs()), 2u);
+}
+
+TEST_F(Installer, ImportedCustomLevelsBelongToThePlayer) {
+    auto source = game(Kind::Usa);
+    source["level/my own.x13"] = "original";
+    source["MPlevel/Mine.X13"] = "original";
+    write_folder(dir / "folder", source);
+    const auto first = import(dir / "folder");
+    ASSERT_TRUE(first) << first.message;
+    const auto& at = first.installation->game_dir;
+    put(at / "level/my own.x13", "my edits");
+    put(at / "MPlevel/Mine.X13", "my longer revision");
+    EXPECT_TRUE(validate(at, false).ok);
+    EXPECT_TRUE(validate(at, true).ok);
+
+    put(at / "level/level1.x13", "damaged");
+    const auto repaired = repair(paths, *first.installation, dir / "folder", {}, cancel);
+    ASSERT_TRUE(repaired) << repaired.message;
+    EXPECT_EQ(get(at / "level/level1.x13"), source.at("level/level1.x13"));
+    EXPECT_EQ(get(at / "level/my own.x13"), "my edits");
+    EXPECT_EQ(get(at / "MPlevel/Mine.X13"), "my longer revision");
+
+    fs::remove(dir / "folder/level/my own.x13");
+    put(at / "level/Added.X13", "mine");
+    put(dir / "folder/level/added.x13", "theirs");
+    const auto replaced = import(dir / "folder", {}, true);
+    ASSERT_TRUE(replaced) << replaced.message;
+    EXPECT_EQ(get(at / "level/my own.x13"), "my edits");
+    EXPECT_EQ(get(at / "MPlevel/Mine.X13"), "my longer revision");
+    EXPECT_EQ(get(at / "level/Added.X13"), "mine");
+    EXPECT_FALSE(fs::exists(at / "level/added.x13"));
+    EXPECT_TRUE(validate(at, true).ok);
+
+    put(at / "manifest.json", "{ torn");
+    const auto rebuilt = repair(paths, *first.installation, dir / "folder", {}, cancel);
+    ASSERT_TRUE(rebuilt) << rebuilt.message;
+    EXPECT_EQ(get(at / "MPlevel/Mine.X13"), "my longer revision");
+    EXPECT_TRUE(validate(at, true).ok);
+}
+
 TEST_F(Installer, ReimportKeepsWhatIsThePlayers) {
     put(dir / "usa.iso", iso(Kind::Usa));
     const Result first = import(dir / "usa.iso", {write_disc(dir / "eu", Kind::Eu)});

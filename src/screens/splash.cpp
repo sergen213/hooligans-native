@@ -1,5 +1,6 @@
 #include "screens/splash.h"
 #include "screens/tables.h"
+#include "ui/media.h"
 #include "ui/sprite.h"
 
 namespace hgn::screens {
@@ -71,12 +72,12 @@ FilmSprite* construct(FilmSprite* s) {
     sprite::construct(s);
     use_table(s, tables::kFilmSprite);
     sprite::set_uses_input(s, true);
+    s->purpose = FilmSprite::kNone;
     return s;
 }
-void on_stop_movie(FilmSprite* s, XIIIMediaNode*) {
-    the_engine()->retire(s->movie.get());
-    s->prevent_animation();
-    switch (s->purpose) {
+namespace {
+void finish(int32_t purpose) {
+    switch (purpose) {
     case FilmSprite::kIntroduction: menu::go_to_page(HGMenuLevel::kAfterIntroduction); break;
     case FilmSprite::kBriefing: menu::start_level(1); break;
     case FilmSprite::kMission: menu::start_level(3); break;
@@ -85,12 +86,46 @@ void on_stop_movie(FilmSprite* s, XIIIMediaNode*) {
     default: break;
     }
 }
+} // namespace
+bool play_scene(HGMenuLevel* m, FilmSprite::Purpose purpose, const char* film, const char* subtitles) {
+    const auto start = [&](const char* file, XIIIMediaNode* clock) -> XIIIMediaNode* {
+        FilmSprite* const s = clock ? m->subtitles.get() : m->film_sprite.get();
+        const bool intro = purpose == FilmSprite::kIntroduction;
+        if (!intro && purpose != FilmSprite::kBriefing) s->set_location(0, clock ? 440 : 40);
+        const port::Temporary<Color> black;
+        XIIIMediaNode* const movie = sprite::open_movie(s, file, &*black, intro, false);
+        if (!movie) return nullptr;
+        s->start_animation();
+        if (!movie->play(s)) {
+            the_engine()->retire(movie);
+            s->prevent_animation();
+            return nullptr;
+        }
+        s->purpose = purpose;
+        if (!intro) movie->set_position(0);
+        if (clock) call(movie, MovieNode::kSetClock, clock);
+        return movie;
+    };
+    return start_scene(purpose, film, subtitles, start, finish);
+}
+void on_stop_movie(FilmSprite* s, XIIIMediaNode* movie) {
+    if (!movie || movie != s->film()) return;
+    const int32_t purpose = s->purpose;
+    s->purpose = FilmSprite::kNone;
+    the_engine()->retire(movie);
+    s->prevent_animation();
+    finish(purpose);
+}
+void skip(FilmSprite* s) {
+    // At EOF stop() can clear started before the media list gets to send its notification.
+    if (XIIIMediaNode* const movie = s->film(); movie && !movie->stop()) on_stop_movie(s, movie);
+}
 bool on_key_down(FilmSprite* s, Input*) {         // only the button ends the film about a mission
-    if (s->purpose != FilmSprite::kBriefing) s->film()->stop();
+    if (s->purpose != FilmSprite::kBriefing) skip(s);
     return true;
 }
 bool on_mouse_down(FilmSprite* s, Input*) {
-    s->film()->stop();
+    skip(s);
     return true;
 }
 } // namespace film_sprite

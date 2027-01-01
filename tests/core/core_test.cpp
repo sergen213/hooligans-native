@@ -4,9 +4,11 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <iterator>
+#include <stdexcept>
 #include <tuple>
 #include "core/atomic_file.h"
 #include "core/config.h"
+#include "core/log.h"
 #include "core/paths.h"
 
 namespace fs = std::filesystem;
@@ -26,6 +28,22 @@ protected:
     fs::path dir;
 };
 } // namespace
+
+TEST(Unwind, OnlyTheOperationLeftByAnExceptionIsLogged) {
+    testing::internal::CaptureStderr();
+    {
+        const LogOnUnwind outer("running the session");
+        try {
+            const LogOnUnwind inner("reading the save", "season.x13");
+            throw std::runtime_error("read failed");
+        } catch (const std::runtime_error& error) {
+            EXPECT_STREQ(error.what(), "read failed");
+        }
+    }
+    const auto text = testing::internal::GetCapturedStderr();
+    EXPECT_NE(text.find("reading the save: season.x13"), std::string::npos);
+    EXPECT_EQ(text.find("running the session"), std::string::npos);
+}
 
 TEST_F(Core, ResolveIgnoresAsciiCaseAndSlashStyle) {
     put(dir / "Levels/Level1.x13", "x");

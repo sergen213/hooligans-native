@@ -21,6 +21,11 @@ struct Slot { uint32_t slot; addr function; };
 struct Table { addr at; const char* type; uint32_t offset, slots; addr like; std::initializer_list<Slot> own; }; // like: 0, or a table before this one
 struct ShortTable { addr at; std::initializer_list<addr> functions; };   // without type information
 struct Variable { addr at; uint32_t bytes; const char* name; uint32_t start = 0; };
+struct DoubleInitializer {
+    addr entry, at;
+    double value;
+    void run(addr relocation) const { guest::ref<double>(at + relocation) = value; }
+};
 struct Import { addr at; const char *module, *name; };
 struct Export { const char* name; addr at; };
 struct Name { addr at; const char* text; };
@@ -38,8 +43,10 @@ struct Description {
     std::span<const Name> names{};
     std::span<const Row> rows{};
     std::span<const PlayerTexts> player_texts{};
+    std::span<const DoubleInitializer> double_initializers{};
     bool is_program = false;                       // has to be at its address
 };
+extern const DoubleInitializer kRadians[11];
 extern const Description kLogix, kHooligans;
 
 // Before the modules that import from it. `start` replaces the start code; it runs on the first thread of the game.

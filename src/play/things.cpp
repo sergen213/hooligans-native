@@ -30,7 +30,7 @@ Thing* construct(Thing* t, ThingInfo* info, ThingResource* resource) {
     }
     t->covered = false;
     t->container.value = t->selection.value = 0;
-    t->unknown_53 = call<bool>(info, 32) ? 50 : 0;
+    t->beer_cost_or_customer_index = call<bool>(info, 32) ? 50 : 0;
     t->layer = info->z;
     t->leader_place = 0;
     if (t->is_leader() && info->owner == files()->player) t->leader_place = ++guest::ref<int32_t>(kProgram.at(0x546138));

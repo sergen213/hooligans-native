@@ -58,7 +58,7 @@ constexpr Binding kBindings[] = {
     method<&AdvanceTask::set_property>(0x48c2f0, "AdvanceTask::set_property"),
     method<&AdvanceTask::stop>(0x48c370, "AdvanceTask::stop"),
     method<&AdvanceTask::start>(0x48c3b0, "AdvanceTask::start"),
-    method<&AdvanceTask::step>(0x48c5c0, "AdvanceTask::step"),
+    method<&AdvanceTask::step>(0x48c5c0, "AdvanceTask::step").with_unwind(0x48c700),
     method<&AdvanceTask::is_done>(0x48c730, "AdvanceTask::is_done"),
     constant<TaskKind::Advance>(0x48c760, "AdvanceTask::kind"),
     factory<CordonBorderTask>(0x48c770, "new CordonBorderTask"),

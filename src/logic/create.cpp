@@ -178,7 +178,7 @@ template <> Brain* construct_thing(Brain* b) {
     constexpr uint32_t kNotices = 3;
     initialize(b->in_sight);
     initialize(b->unused);
-    b->reserved_3d = 0;
+    b->accumulator = 0;
     b->notices = {base::allocate(kNotices * sizeof(Notice))};
     b->wait = b->notice_count = 0;
     return finish(b, Table::Brain);

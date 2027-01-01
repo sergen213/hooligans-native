@@ -1,5 +1,6 @@
 #include "play/running.h"
 #include "base/random.h"
+#include "core/log.h"
 #include "play/effects.h"
 #include "match/session.h"
 #include "play/cheats.h"
@@ -105,6 +106,7 @@ void on_populate(RunningMission* m) {
     m->waits_for_others = m->starts_music = true;
     window_corner() = {0, 0};
     window_size() = {engine()->screen_width, engine()->screen_height};
+    const LogOnUnwind failure("populating the mission");
     mission::on_populate(m);
     view().value = guest::to_guest(make<View>([](View* v) {
         const Point size{loading::width(files()) * kTileSize, loading::height(files()) * kTileSize};
@@ -201,7 +203,7 @@ void on_populate(RunningMission* m) {
     const int32_t width = engine()->screen_width;
     cheat->create(width - 200, 10, 200, 50, &*purple, font::add(engine()->fonts.get(), program_text(0x529c18), 9, 3, 1, -1), true);
     call(cheat->paper.get(), XIIIGraphicNode::kSetDefaultSourceKey);
-    m->unknown_e2.value = guest::to_guest(make_list());
+    m->spare_list.value = guest::to_guest(make_list());
     auto* const counters = make<TeamCounters>([&](TeamCounters* t) { return panels::construct_counters(t, m->interface_cell.get()); });
     variable<TeamCounters>(0x5451dc).value = guest::to_guest(counters);
     panels::create_counters(counters);
@@ -222,7 +224,7 @@ void on_free(RunningMission* m) {
     destroy(m->all_hovered);
     destroy(variable<XIIIList>(0x5451e4));
     destroy(view());
-    destroy(m->unknown_e2);
+    destroy(m->spare_list);
     engine()->hide_cursor();
     for (const addr place : {0x5451c4u, 0x5451c8u, 0x5451ccu, 0x5451d0u, 0x5451d4u, 0x5451d8u, 0x5451e0u, 0x5451e8u}) variable<XIIIObject>(place).value = 0;
     m->steps_waited = 0;
@@ -278,9 +280,12 @@ void do_select_frame(RunningMission* m) {
         if (m->waits_for_others) panels::begin_waiting(window);
         m->waits_for_others = false;
     } else {
-        if (window->is_waiting) panels::end_waiting(window);
-        m->steps_waited = 0;
-        m->menu_is_open = popup::menu() && !popup::menu()->hidden;
+        {
+            const LogOnUnwind failure("closing the wait window and checking the popup menu");
+            if (window->is_waiting) panels::end_waiting(window);
+            m->steps_waited = 0;
+            m->menu_is_open = popup::menu() && !popup::menu()->hidden;
+        }
         if (tell_frame(panels::tutorial(), m->step)) {
             if (alone) mission::run_opponents();
             mission::do_select_frame(m);

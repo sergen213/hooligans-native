@@ -121,7 +121,7 @@ void check_space(const fs::path& at, uint64_t need, const Context& context) {
 }
 
 // ---- file lists ----------------------------------------------------------------------------------------------
-auto entry_of(std::vector<FileEntry>& files, std::string_view path) {
+auto entry_of(auto& files, std::string_view path) {
     return std::ranges::find(files, ascii_lower(path), [](const FileEntry& f) { return ascii_lower(f.path); });
 }
 bool is_settings(std::string_view path) { return ascii_lower(path) == ascii_lower(kSettingsFile); }
@@ -281,8 +281,7 @@ bool adds_nothing(const MediaInfo& medium, const Installation& have) {
 
 // ---- replacing an import ---------------------------------------------------------------------------------------
 // Takes over what the old directory has beyond the new import: saves, mods, settings, and parts added from elsewhere.
-void carry_over(const fs::path& old, const fs::path& content, std::vector<FileEntry>& files, const Context& context) {
-    auto manifest = load_manifest(old);
+void carry_over(const fs::path& old, const std::optional<Manifest>& manifest, const fs::path& content, std::vector<FileEntry>& files, const Context& context) {
     std::vector<fs::path> found;
     for (const auto& e : fs::recursive_directory_iterator(old))
         if (e.is_symlink() || e.is_regular_file()) found.push_back(e.path().lexically_relative(old));
@@ -292,17 +291,27 @@ void carry_over(const fs::path& old, const fs::path& content, std::vector<FileEn
         if (path == kManifestName) continue;
         if (is_program_file(path)) { context.line(std::format("not carried over, not needed: {}", path)); continue; }
         const auto fresh = entry_of(files, path);
-        const bool settings = is_settings(path);
-        if (fresh != files.end() && !settings) continue;
-        if (manifest && !settings)
-            if (const auto was = entry_of(manifest->files, path); was != manifest->files.end()) {
-                const auto hash = hash_file(old / rel, context.cancel);
-                context.check();
-                if (!hash || hash->digest != was->digest) { context.line(std::format("not carried over, damaged: {}", path)); continue; }
-                files.push_back({path, hash->size, hash->digest});
-            }
         fs::path to = content / rel;
-        if (settings && fresh != files.end()) { to = content / fresh->path; fs::remove(to); }
+        if (is_custom_level(path)) {
+            // Keep the player's spelling and content, not the incoming file or its digest.
+            if (fresh != files.end()) {
+                fs::remove(content / fresh->path);
+                files.erase(fresh);
+            }
+        } else if (is_settings(path)) {
+            if (fresh != files.end()) { to = content / fresh->path; fs::remove(to); }
+        } else {
+            if (fresh != files.end()) continue;
+            if (manifest) {
+                const auto was = entry_of(manifest->files, path);
+                if (was != manifest->files.end()) {
+                    const auto hash = hash_file(old / rel, context.cancel);
+                    context.check();
+                    if (!hash || hash->digest != was->digest) { context.line(std::format("not carried over, damaged: {}", path)); continue; }
+                    files.push_back({path, hash->size, hash->digest});
+                }
+            }
+        }
         fs::create_directories(to.parent_path());
         if (fs::is_symlink(old / rel)) fs::copy_symlink(old / rel, to);
         else if (::link((old / rel).c_str(), to.c_str()) != 0) fs::copy_file(old / rel, to);
@@ -338,11 +347,19 @@ GameVersion version_of(const fs::path& content, const MediaInfo& medium) {
 }
 
 // target: the import to replace; empty for a new one.
-Result import_into(const Paths& paths, Medium seen, std::vector<Medium> supplements, const fs::path& root, const fs::path& target_or_none, const Context& context) {
+Result import_into(const Paths& paths, Medium seen, std::vector<Medium> supplements, const fs::path& root, const fs::path& target_or_none, const Context& context, std::optional<Manifest> selected = {}) {
     const Staging staging(root);
     std::vector<std::string> notes;
     const Medium medium = ready(std::move(seen), staging.scratch("medium"), context);
     need_game(medium.info);
+    // An archive's edition may only be known after unpacking.
+    if (selected) {
+        const auto& expected = selected->version;
+        const bool same = medium.info.edition.empty()
+            ? expected.id == "unknown" && !expected.exe_sha256.empty() && expected.exe_sha256 == medium.info.exe_sha256
+            : expected.id == medium.info.edition;
+        if (!same) throw Failure(Error::Incompatible, "The medium does not match the edition of the selected installation.");
+    }
     auto files = write_items(medium, items_of(medium), staging.content(), notes, context);
     if (entry_of(files, kMainArchive) == files.end()) throw Failure(Error::InvalidData, "The medium does not have the game's data.");
     std::vector<SourceRecord> sources{record_of(medium.info)};
@@ -369,7 +386,8 @@ Result import_into(const Paths& paths, Medium seen, std::vector<Medium> suppleme
     std::error_code ec;
     fs::path target = target_or_none;
     if (!target.empty()) {
-        carry_over(target, staging.content(), files, context);
+        if (!selected) selected = load_manifest(target);
+        carry_over(target, selected, staging.content(), files, context);
         id = target.filename().string();
     } else {
         const std::string first = id;
@@ -410,6 +428,15 @@ Result import_impl(const Paths& paths, const ImportRequest& request, const Conte
     fs::path root = fs::absolute(custom ? request.destination_root : paths.installs(), ec);
     if (!root.has_filename()) root = root.parent_path();
     check_space(root, required, context);
+    if (!request.replace_target.empty()) {
+        const auto& target = request.replace_target;
+        if (!request.replace || fs::canonical(root, ec) != target.parent_path() || fs::canonical(target, ec) != target)
+            throw Failure(Error::InvalidData, "The selected installation is no longer at this destination.");
+        auto record = load_manifest(target);
+        if (!record) throw Failure(Error::InvalidData, "The selected installation has no readable import record. Repair it first.");
+        remove_stale_staging(paths);
+        return import_into(paths, std::move(medium), std::move(supplements), target.parent_path(), target, context, std::move(record));
+    }
     fs::path existing = root;
     while (!fs::exists(existing, ec) && existing.has_relative_path()) existing = existing.parent_path();
     existing = fs::weakly_canonical(existing, ec);

@@ -23,6 +23,20 @@ struct Binding {
     Result result;
     uint8_t slots;                                 // 4-byte arguments on the stack
     bool library = false;                          // replaces part of the C library: always used and never compared
+    addr unwind_entry = 0;                         // part of this function's frame, never a separate callable target
+    bool native_callers_only = false;              // the original throws across this call; C++ returns an error instead
+
+    constexpr Binding for_native_callers() const {
+        Binding copy = *this;
+        copy.native_callers_only = true;
+        return copy;
+    }
+
+    constexpr Binding with_unwind(addr entry) const {
+        Binding owner = *this;
+        owner.unwind_entry = entry;
+        return owner;
+    }
 };
 
 namespace detail {

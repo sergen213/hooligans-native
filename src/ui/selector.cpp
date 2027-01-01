@@ -78,12 +78,12 @@ void create_frame(XIIISelector* s, int32_t left, int32_t top, int32_t width, int
     if (s->list->first) call(s, XIIINode::kMoveBefore, s->list->first.get());
 }
 void set_up(XIIISelector* s, int32_t left, int32_t top, int32_t width, int32_t height, const Color* color) {
-    s->clear();
+    ListPopulation population(s);
+    population.begin();
     s->set_location(left, top);
     sequence::add_empty(sprite::add_sequence(s, 12, -1), width, height, 1);
     call(s, XIIISelector::kCreateFrame, left, top, width, height, color);
-    populate(s);
-    activate(s);
+    population.finish();
 }
 
 // ---- while the mouse is moved --------------------------------------------------------------------------

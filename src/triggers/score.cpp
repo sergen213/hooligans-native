@@ -87,7 +87,7 @@ void StadiumScore::execute(Logic* l) {
             if (!u) continue;
             if (!has(u, status::kCounted)) {      // from now on he belongs to the stadium and not to his player
                 u->info->status |= status::kCounted;
-                if (Player* const p = u->owner() ? l->player(u->owner()) : nullptr) port::virtual_call<void>(p, 58, 0, static_cast<Thing*>(u));
+                if (Player* const p = u->owner() ? l->player(u->owner()) : nullptr) p->count_unit(false, u);
             }
             if (u->info->picture == kSupporter) continue;
             const int32_t owner = u->owner();

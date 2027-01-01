@@ -153,6 +153,34 @@ TEST_F(Saves, ListsNewestFirstWithDamagedOnes) {
     EXPECT_TRUE(list_saves(dir / "nowhere").empty());
 }
 
+TEST_F(Saves, StartingWithWindowsSaveFoldersKeepsSavesVisibleAndBackedUp) {
+    for (const char* spelling : {"SAVE", "Save", "save"}) {
+        const fs::path root = dir / spelling;
+        put(root / "Profiles", profiles({profile("ONE", 1)}));
+        const auto original = put(root / spelling / "Save000000.x13", save("before startup"));
+        std::error_code ec;
+        EXPECT_EQ(ensure_save_folder(root, ec), original.parent_path());
+        ASSERT_FALSE(ec) << ec.message();
+        const auto saves = list_saves(root);
+        ASSERT_EQ(saves.size(), 1u);
+        EXPECT_EQ(saves.front().title, "before startup");
+        const auto backup = backup_saves(root, dir / "backups", spelling);
+        ASSERT_TRUE(backup.ok) << backup.detail;
+        EXPECT_EQ(read(backup.folder / "save" / original.filename()), read(original));
+    }
+}
+
+TEST_F(Saves, SaveFolderIsCreatedOnlyIfAbsent) {
+    std::error_code ec;
+    EXPECT_TRUE(fs::is_directory(ensure_save_folder(dir / "fresh", ec)));
+    ASSERT_FALSE(ec);
+    put("other/Save", "not a directory");
+    ensure_save_folder(dir / "other", ec);
+    EXPECT_TRUE(ec);
+    EXPECT_FALSE(fs::exists(dir / "other/save"));
+    EXPECT_EQ(read(dir / "other/Save"), "not a directory");
+}
+
 TEST_F(Saves, BackupCopiesTheSet) {
     EXPECT_TRUE(backup_saves(dir / "none", dir / "b").nothing);
     put("root/Profiles", profiles({profile("ONE", 1)}));

@@ -121,6 +121,7 @@ bool build(const Description& d, addr start, std::string& error) {
         put(b, i.at, target);
     }
     for (const Export& e : d.exports) guest::export_symbol(d.module, e.name, b.at(e.at));
+    for (const DoubleInitializer& initializer : d.double_initializers) initializer.run(b.base - d.preferred);
     guest::add_module({.name = d.module, .path = d.module, .base = b.base, .preferred = d.preferred, .size = size, .entry = start}, d.is_program);
     Built& kept = g_built.insert_or_assign(d.module, std::move(b)).first->second;
     log::info(log::Cat::Compat, "built {} at {:#x}: {} classes, {} tables, {} KiB of names", d.module, kept.base, d.types.size(), d.tables.size() + d.short_tables.size(), (kept.next - kept.at(d.free)) / 1024);

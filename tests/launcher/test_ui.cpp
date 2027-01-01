@@ -2,6 +2,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QSignalSpy>
 #include <QSlider>
@@ -306,7 +307,30 @@ TEST_F(Ui, ImportingTwiceOffersToReplace) {
     click("again");
     ASSERT_TRUE(on_step(ImportWizard::Finished));
     EXPECT_TRUE(world.installer.request.replace);
+    EXPECT_EQ(world.installer.request.replace_target, world.paths.installs() / "usa");
     EXPECT_FALSE(find("again")->isVisible());
+}
+TEST_F(Ui, ImportAgainRequestsOnlyTheSelectedInstallation) {
+    world.install();
+    const auto selected = world.install("usa-2");
+    const auto media = world.temp.path / "Game.cue";
+    put(media, "disc");
+    world.installer.known.back().media = media;
+    world.installer.import_error = Error::Incompatible;
+    edit_config([&](Settings& s) { s.game_dir = selected; });
+    open().open_page(InstallationPage);
+    click("again");
+    auto* menu = find("again")->findChild<QMenu*>();
+    ASSERT_NE(menu, nullptr);
+    ASSERT_FALSE(menu->actions().isEmpty());
+    auto* from_disc = menu->actions().front();
+    ASSERT_TRUE(from_disc->text().contains("Game.cue"));
+    QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(from_disc).center());
+    ASSERT_TRUE(QTest::qWaitFor([&] { return banners().contains(error_headline(Error::Incompatible)); }, 5000));
+    EXPECT_TRUE(world.installer.request.replace);
+    EXPECT_EQ(world.installer.request.replace_target, selected);
+    EXPECT_EQ(world.installer.request.media, media);
+    EXPECT_EQ(window->context().state.installation->game_dir, selected);
 }
 TEST_F(Ui, GameFolderCanBeUsedInPlace) {
     const fs::path dir = world.temp.path / "C/Hooligans";

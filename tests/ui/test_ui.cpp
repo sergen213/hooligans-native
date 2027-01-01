@@ -1192,6 +1192,22 @@ TEST_F(Ui, Media) {
 }
 
 // ---- effects --------------------------------------------------------------------------------------------
+TEST_F(Ui, EffectsDestructorContinuesPastDetachedHead) {
+    play([] {
+        auto* const manager = room<HGEffectManager>();
+        construct_list(kProgram, manager);
+        Node* const detached = manager->append(construct_node(kProgram, room<Node>()));
+        Node* const tail = manager->append(construct_node(kProgram, room<Node>()));
+        detached->list.value = 0;
+        run("HGEffects::~HGEffects", manager);
+        EXPECT_EQ(manager->table, kProgram.at(kProgram.object));
+        EXPECT_EQ(manager->count, 1);
+        EXPECT_EQ(manager->last.get(), detached);
+        EXPECT_FALSE(detached->next);
+        EXPECT_FALSE(tail->list);
+        EXPECT_FALSE(tail->previous);
+    });
+}
 TEST_F(Ui, Effects) {
     play([] {
         const Screen screen(1);

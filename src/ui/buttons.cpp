@@ -56,9 +56,7 @@ Sequence* add_picture(XIIIButton* b, const char* file) {
     return added;
 }
 void begin(XIIIButton* b, int32_t* step) {
-    *step = 1;
-    b->clear();
-    *step = 2;
+    b->begin_population(step);
 }
 void add_up(XIIIButton* b, const char* file) { add_state(b, XIIIButton::kSetUp, file); }
 void add_states(XIIIButton* b, const char* hilited, const char* dimmed, const char* down) {
@@ -74,39 +72,33 @@ void finish(XIIIButton* b, int32_t* step, int32_t left, int32_t top, bool enable
     b->set_location(left, top);
     call(b, XIIISprite::kSetInput, true);
     b->hilite_sound_played = b->click_sound_plays = false;
-    *step = 3;
-    call(b, XIIIList::kDoPopulate);
-    *step = 4;
-    call(b, XIIIList::kOnPopulate);
-    *step = 0;
+    b->populate_nodes(step);
+    *step = 0; // Buttons report the unknown step here, not the usual pre-activation step 5.
     if (enabled) control::enable(b);
     else {
         control::disable(b);
         show_state_now(b);
     }
-    *step = 6;
-    call(b, XIIIList::kOnActivate);
-    *step = 7;
-    call(b, XIIIList::kDoActivate);
+    b->activate_nodes(step);
 }
 void set_up(XIIIButton* b, int32_t left, int32_t top, bool enabled, const char* up, const char* hilited, const char* dimmed, const char* down, const char* click_sound, const char* hilite_sound) {
-    int32_t step;
-    begin(b, &step);
+    ListPopulation population(b);
+    begin(b, &population.step);
     add_up(b, up);
     add_states(b, hilited, dimmed, down);
     add_sounds(b, click_sound, hilite_sound);
-    finish(b, &step, left, top, enabled);
+    finish(b, &population.step, left, top, enabled);
 }
 void set_up_empty(XIIIButton* b, int32_t left, int32_t top, int32_t width, int32_t height, bool enabled, const char* hilited, const char* dimmed, const char* down, const char* click_sound, const char* hilite_sound) {
-    int32_t step;
-    begin(b, &step);
+    ListPopulation population(b);
+    begin(b, &population.step);
     b->width = width;
     b->height = height;
     if (width && height) sequence::add_empty(call<Sequence*>(b, XIIIButton::kSetUp, sprite::add_sequence(b, kFramesPerPulse, -1)), width, height, 1);
     else add_up(b, nullptr);
     add_states(b, hilited, dimmed, down);
     add_sounds(b, click_sound, hilite_sound);
-    finish(b, &step, left, top, enabled);
+    finish(b, &population.step, left, top, enabled);
 }
 
 // ---- what it looks like --------------------------------------------------------------------------------
@@ -295,8 +287,8 @@ void do_clear(CheckButton* b) {
 void set_up(CheckButton* b, int32_t left, int32_t top, bool checked, bool enabled, const char* up, const char* checked_up, const char* hilited, const char* checked_hilited, const char* dimmed, const char* checked_dimmed,
     const char* down, const char* checked_down, const char* click_sound, const char* hilite_sound) {
     const auto add = [b](Ptr<Sequence>* member, const char* file) { member->value = guest::to_guest(button::add_picture(b, file)); };
-    int32_t step;
-    button::begin(b, &step);
+    ListPopulation population(b);
+    button::begin(b, &population.step);
     button::add_up(b, up);
     add(&b->on.up, checked_up);
     button::add_states(b, hilited, dimmed, down);
@@ -309,7 +301,7 @@ void set_up(CheckButton* b, int32_t left, int32_t top, bool checked, bool enable
     b->off.hilited = b->hilited;
     b->off.down = b->down;
     call<bool>(b, CheckButton::kSetChecked, checked);
-    button::finish(b, &step, left, top, enabled);
+    button::finish(b, &population.step, left, top, enabled);
 }
 bool set_checked(CheckButton* b, bool checked) {
     b->checked = checked;

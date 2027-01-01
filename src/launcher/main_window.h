@@ -28,6 +28,7 @@ protected:
 private:
     void apply_look(); // language and theme from the settings
     void rebuild();    // new widgets in the current language and theme
+    void show_wizard(ImportWizard* previous);
     void leave_wizard();
     QWidget* build_shell();
     QToolButton* preferences_button();
@@ -37,7 +38,7 @@ private:
     GameRunner game_;
     ImportWizard* wizard_ = nullptr;
     PageId page_ = PlayPage;
-    bool closing_ = false, quit_after_game_ = false;
+    bool closing_ = false, quit_after_game_ = false, rebuild_pending_ = false;
     std::string language_, theme_;
     QWidget* sidebar_ = nullptr;
     QLabel* brand_ = nullptr;

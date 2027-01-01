@@ -52,9 +52,9 @@ bool Display::open(std::string& error) {
     if (settings_.controller && !SDL_InitSubSystem(SDL_INIT_GAMEPAD)) log::warn(log::Cat::Input, "no controller support: {}", SDL_GetError());
     wake_event_ = SDL_RegisterEvents(1);
     SDL_HideCursor(); // the game draws its pointer; update_cursor() shows a native one when that is chosen
-    return create_canvas(error);
+    return create_canvas(settings_.renderer, error);
 }
-bool Display::create_canvas(std::string& error) {
+bool Display::create_canvas(Backend backend, std::string& error) {
     WindowRequest r;
     r.title = "Hooligans: Storm Over Europe";
     r.mode = settings_.window_mode; r.display = settings_.display; r.vsync = settings_.vsync;
@@ -70,7 +70,7 @@ bool Display::create_canvas(std::string& error) {
         r.h = 600 * k;
         r.w = settings_.aspect == Aspect::Wide ? std::min(area.w - 40, r.h * 16 / 9) : 800 * k;
     }
-    WindowCanvas wc = create_window_and_canvas(r, settings_.renderer);
+    WindowCanvas wc = create_window_and_canvas(r, backend);
     if (!wc.canvas) { error = wc.error; return false; }
     if (!wc.error.empty()) log::warn(log::Cat::Renderer, "{}", wc.error);
     window_ = wc.window;
@@ -195,17 +195,13 @@ void Display::update_cursor() {
 }
 // A driver that has just been reset may refuse for a while. The game is paused meanwhile, so nothing of the mission is lost.
 bool Display::restart_canvas() {
-    const Backend chosen = settings_.renderer;
-    const auto end = clock::now() + std::chrono::seconds(60);
-    std::string error;
-    for (int attempt = 1; !guest::has_exited(); ++attempt) {
-        release_canvas();
-        const bool ok = create_canvas(error);
-        settings_.renderer = chosen;
-        if (ok) { log::info(log::Cat::Renderer, "graphics are back after {} attempt(s)", attempt); return true; }
-        log::warn(log::Cat::Renderer, "attempt {}: {}", attempt, error);
-        if (clock::now() > end) break;
-        if (attempt >= 3) settings_.renderer = Backend::Auto; // perhaps the other one still works
+    release_canvas();
+    std::string error = "The replacement renderer could not present a picture.";
+    while (!guest::has_exited()) {
+        const auto backend = presentation_.restart_backend(settings_.renderer, clock::now());
+        if (!backend) break;
+        if (create_canvas(*backend, error)) return true;
+        log::warn(log::Cat::Renderer, "attempt {}: {}", presentation_.attempts(), error);
         for (int i = 0; i < 20 && !guest::has_exited(); ++i) { SDL_PumpEvents(); SDL_Delay(100); }
     }
     if (guest::has_exited()) return false;
@@ -229,14 +225,18 @@ void Display::upload_cutouts() {
         canvas_->update_texture(t.id, {0, 0, c.drawn.width, c.drawn.height}, c.pixels.data(), size_t(c.drawn.width) * 4);
     }
 }
-void Display::draw() {
-    if (canvas_ && canvas_->lost()) {
-        log::warn(log::Cat::Renderer, "the graphics device was lost; starting it again");
+bool Display::draw() {
+    if (canvas_ && (canvas_->lost() || presentation_.needs_restart())) {
+        log::warn(log::Cat::Renderer, "the renderer cannot present; starting it again");
         game::set_paused(true);
         if (!restart_canvas()) guest::request_exit(1);
         game::set_paused(false);
     }
-    if (!canvas_ || win_w_ <= 0 || win_h_ <= 0) return;
+    if (!canvas_) return false;
+    if (win_w_ <= 0 || win_h_ <= 0) {
+        presentation_.finish(PresentResult::Unavailable, clock::now());
+        return false;
+    }
     const bool was_page = picture_.scene.page, was_enlarged = enlarged();
     const game::Scene seen = picture_.scene;
     const bool fresh = frames_.take(picture_);
@@ -287,7 +287,11 @@ void Display::draw() {
         overlay_.update(*canvas_, lines, iv);
         quads.push_back(overlay_.quad(std::max(1.0, std::round(win_h_ / 900.0))));
     }
-    canvas_->present(quads);
+    const auto result = canvas_->present(quads);
+    if (result == PresentResult::Presented && presentation_.attempts())
+        log::info(log::Cat::Renderer, "graphics are back after {} attempt(s)", presentation_.attempts());
+    presentation_.finish(result, clock::now());
+    return result == PresentResult::Presented;
 }
 
 // ---- input --------------------------------------------------------------------------------------------------------
@@ -315,6 +319,9 @@ void Display::step_city(double ms) {
     const Layout city = city_.layout(whole);
     game::zoom::show_part({int(city.view_x), int(city.view_y), int(city.view_w), int(city.view_h)});
 }
+bool Display::still_at_press() const {
+    return std::abs(pointer_px_ - pressed_px_) <= kStillness && std::abs(pointer_py_ - pressed_py_) <= kStillness;
+}
 void Display::place_menu() {
     const bool was_open = menu_;
     menu_ = nullptr;
@@ -326,9 +333,8 @@ void Display::place_menu() {
     const int reach = int(std::ceil(game::zoom::kMenuReach * city.scale));
     menu_x_ = game::zoom::push_inside(int(x - whole.x), reach, int(whole.right() - whole.x));
     menu_y_ = game::zoom::push_inside(int(y - whole.y), reach, int(whole.bottom() - whole.y));
-    const auto near = [](double a, double b, double limit) { return std::abs(a - b) <= limit; };
-    if (!was_open) on_menu_middle_ = near(pointer_px_, pressed_px_, kStillness) && near(pointer_py_, pressed_py_, kStillness) && !(near(pointer_px_, x + menu_x_, city.scale) && near(pointer_py_, y + menu_y_, city.scale));
-    else if (on_menu_middle_) on_menu_middle_ = near(pointer_px_, pressed_px_, kStillness) && near(pointer_py_, pressed_py_, kStillness);
+    if (!was_open) on_menu_middle_ = still_at_press() &&
+        (std::abs(pointer_px_ - (x + menu_x_)) > city.scale || std::abs(pointer_py_ - (y + menu_y_)) > city.scale);
 }
 bool Display::on_panel(double x, double y) const {
     for (const game::Cutout& c : picture_.layers.cutouts)
@@ -353,6 +359,8 @@ Display::Aim Display::aim() const {
     return {inside(city.guest_x(pointer_px_ - menu_x_), menu_ ? 0 : city.view_x, menu_ ? picture_.width : city.view_w), inside(city.guest_y(pointer_py_ - menu_y_), menu_ ? 0 : city.view_y, menu_ ? picture_.height : city.view_h), {part, view_x, view_y, picture_.scene.places}};
 }
 void Display::tell_pointer() {
+    // Motion and release can both arrive before another picture. Once moved, the pointer stays free.
+    if (on_menu_middle_ && !still_at_press()) on_menu_middle_ = false;
     const Aim a = aim();
     guest_x_ = a.x; guest_y_ = a.y;
     if (box_shown()) dirty_ = true;
@@ -424,11 +432,12 @@ void Display::pad_hold(uint32_t input, bool down) {
         const bool now = pad_held_ & t.inputs;
         if (now == bool(before & t.inputs)) continue;
         if (t.key == SDL_SCANCODE_UNKNOWN) button(t.button, now);
-        else if (const auto k = from_scancode(t.key)) platform::post_key(k->vk, k->scan, k->extended, now, false);
+        else if (const auto k = from_scancode(t.key)) platform::post_key(k->vk, k->scan, k->extended, now, false, platform::KeySource::Controller);
     }
 }
 void Display::pad_release() { for (uint32_t i = 1; i <= CrossDown; i <<= 1) pad_hold(i, false); }
 void Display::pad_button(int b, bool down) {
+    if (!focused_) return;
     switch (b) {
     case SDL_GAMEPAD_BUTTON_SOUTH: pad_hold(PadLeft, down); break;
     case SDL_GAMEPAD_BUTTON_EAST: pad_hold(PadRight, down); break;
@@ -467,7 +476,6 @@ void Display::pad_update(double dt) {
     SDL_WarpMouseInWindow(window_, float(pointer_px_ / density), float(pointer_py_ / density));
 }
 void Display::handle(const SDL_Event& e) {
-    const float density = SDL_GetWindowPixelDensity(window_);
     switch (e.type) {
     case SDL_EVENT_QUIT: case SDL_EVENT_WINDOW_CLOSE_REQUESTED: platform::post_close(); break;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: SDL_GetWindowSizeInPixels(window_, &win_w_, &win_h_); if (canvas_) canvas_->resize(); dirty_ = true; break;
@@ -483,15 +491,21 @@ void Display::handle(const SDL_Event& e) {
     case SDL_EVENT_WINDOW_FOCUS_GAINED: focused_ = true; platform::post_focus(true); dirty_ = true; break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         focused_ = false;
+        alt_waits_ = false;
+        shortcut_ = 0;
         pad_release();
-        leave_edges();                                // another window may cover this one without a leave event
         platform::post_focus(false);
+        leave_edges();                                // another window may cover this one without a leave event
         break;
     case SDL_EVENT_MOUSE_MOTION:
         // The desktop answers every warp with a motion event, late and rounded; the stick knows better.
-        if (clock::now() - pad_moved_ > std::chrono::milliseconds(150)) pointer(e.motion.x * density, e.motion.y * density);
+        if (clock::now() - pad_moved_ > std::chrono::milliseconds(150)) {
+            const float density = SDL_GetWindowPixelDensity(window_);
+            pointer(e.motion.x * density, e.motion.y * density);
+        }
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: {
+        const float density = SDL_GetWindowPixelDensity(window_);
         pointer(e.button.x * density, e.button.y * density);
         const bool down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
         if (e.button.button == SDL_BUTTON_LEFT) button(platform::Button::Left, down);
@@ -507,6 +521,7 @@ void Display::handle(const SDL_Event& e) {
         break;
     }
     case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: {
+        if (!focused_) break;
         const bool down = e.type == SDL_EVENT_KEY_DOWN;
         if (shortcut_ && int(e.key.scancode) == shortcut_) { if (!down) shortcut_ = 0; break; }
         if (e.key.scancode == SDL_SCANCODE_LALT && (down || alt_waits_)) { if (!e.key.repeat) alt_waits_ = down; break; }
@@ -560,11 +575,12 @@ void Display::run(const std::function<bool()>& keep_going, bool uncapped) {
         last_pad = now;
         const int limit = !focused_ ? settings_.background_fps : settings_.fps_limit;
         const auto due = limit > 0 && !uncapped ? last + std::chrono::nanoseconds(1'000'000'000 / limit) : last;
+        const auto next_draw = [&] { return canvas_ ? presentation_.next_draw(dirty_ || uncapped, due) : std::nullopt; };
         SDL_Event e;
         // Sleep until something happens: a new guest picture, input, or the frame limiter's slot for a pending picture.
         int timeout = pad_ ? 8 : overlay_on_ ? 100 : 250;
-        if (dirty_ && visible_) timeout = std::max(0, int(std::chrono::ceil<std::chrono::milliseconds>(due - now).count()));
-        if (uncapped) timeout = 0;
+        if (const auto at = next_draw(); at && (visible_ || uncapped))
+            timeout = std::clamp(int(std::chrono::ceil<std::chrono::milliseconds>(*at - now).count()), 0, timeout);
         if (SDL_WaitEventTimeout(&e, timeout)) {
             do {
                 if (e.type == wake_event_) { wake_pending_ = false; dirty_ = true; }
@@ -575,9 +591,10 @@ void Display::run(const std::function<bool()>& keep_going, bool uncapped) {
         { std::lock_guard l(tasks_mutex_); todo.swap(tasks_); }
         for (auto& f : todo) f();
         if (!visible_ && !uncapped) continue;
-        if ((!dirty_ || clock::now() < due) && !uncapped) continue;
+        const auto at = next_draw();
+        if (!at || clock::now() < *at) continue;
         dirty_ = false;
-        draw();
+        if (!draw()) continue;
         const auto done = clock::now();
         stats_.intervals.push_back(std::chrono::duration<float, std::milli>(done - last).count());
         if (stats_.intervals.size() > 1'000'000) stats_.intervals.erase(stats_.intervals.begin(), stats_.intervals.begin() + 500'000);

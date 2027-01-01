@@ -30,6 +30,7 @@ private:
     bool answer_requests();
     void connect_to(const Address& guest);
     void connected(Dial&);
+    void greet(Dial&);
     // On the game's thread:
     void forget(const Connection&);
 
@@ -37,7 +38,10 @@ private:
     const Handlers handlers_;
     Socket socket_;
     Loop::Watch watch_;
+    std::once_flag stop_accepting_, disconnect_guests_;
     mutable std::mutex mutex_;                    // guards everything below
+    std::condition_variable join_finished_;
+    std::thread::id joining_;                     // the loop runs only one callback at a time
     std::string name_ = "<noname>", info_;
     std::vector<std::shared_ptr<Dial>> dials_;    // connections being set up
     std::vector<std::shared_ptr<Connection>> guests_;

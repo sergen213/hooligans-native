@@ -3,28 +3,50 @@
 **The rewrite is complete: the game is C++, and nothing of the original program runs or is installed.** This page counts what was rewritten and
 says how it was compared. Why and how: [architecture-decisions.md](architecture-decisions.md), section 1.
 
-State of 2026-12-26, computed by `tools/port_inventory.py`:
+Coverage of the USA inventory, computed by `tools/port_inventory.py`:
 
-| Module | Functions to rewrite | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | No C++ version |
+| Module | Groups | KB | Rewritten | KB rewritten | Share of the code | Compared, no difference | Unmapped |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `Hooligans.exe` | 3918 | 561 | 3884 | 560 | 99.7 % | 2870 | 34 |
-| `Logix.dll` | 2319 | 337 | 2319 | 337 | 100.0 % | 1957 | 0 |
+| `Hooligans.exe` | 3918 | 561 | 3918 | 561 | 100.0 % | 2992 | 0 |
+| `Logix.dll` | 2319 | 337 | 2319 | 337 | 100.0 % | 2011 | 0 |
 | `XIIIGame.dll` | 443 | 117 | 443 | 117 | 100.0 % | 27 | 0 |
 | `XIIIConnection.dll` | 61 | 8 | 61 | 8 | 100.0 % | 0 | 0 |
-| **Together** | **6741** | **1023** | **6707** | **1022** | **99.8 %** | **4854** | **34** |
+| **Together** | **6741** | **1023** | **6741** | **1023** | **100.0 %** | **5030** | **0** |
+
+Exception entries implemented inside their parent functions: 5.
 
 C library in the four files: 1299 functions, 245 KB; 548 replaced, or gone with a file that is no longer needed.
 
-* **No C++ version**: 34 small functions, 1.7 KB together, that nothing needs. The C++ functions that would call them do the same themselves, or
-  nothing calls them. Two of the 34 only work out a number at the start that C++ has as a constant; they stand for 11 addresses, because ten copies of
-  one of them have no C++ version. No table and no call of ours names one of the 34.
-* **Functions to rewrite**: functions of the game and its engine. Many exist several times; functions with the same code that
-  call the same functions count once, for the first module that has them. Not counted: the C library and small helpers of the compiler.
-* **Rewritten**: every copy in every module is connected to the C++ function.
-* **Compared, no difference**: original and C++ function ran from the same state at least once while a mission was played, and result and changed
-  memory were equal. It is strong evidence, not a proof for inputs that never came up.
+* **Groups**: the inventory counts copies with matching instructions and callees once, for the first module that has them.
+  It separates the main C runtime and compiler helper ranges. A few runtime routines mixed into game code remain in the count.
+* **Rewritten**: every copy has a native implementation, including the two platform libraries replaced as a whole (see below).
+  A separately listed exception path belongs to its enclosing function, not to a second callable function.
+* **Compared, no difference**: at least one copy ran beside the original with matching result and changed memory, and none differed.
+  A comparison of the parent does not count as a comparison of the exception path. Results depend on which reports are supplied.
+  The table combines the previous 32 reports, 52 reports from focused tests and 10 recorded mission openings.
 
 ## How to read the numbers
+
+The last 34 groups span 44 addresses. Of these, 39 are callable. Five use the stack frame of another function. They appear as
+`in_parent` in `--out`, with the name and address of the parent. The tool takes this information from the installed bindings in
+the report, not from a list of known addresses.
+
+The original save reader throws to the loader when an optional part is missing. Native code returns an error to the loader
+instead. When running the original loader, the comparison build leaves that call intact so the exception can reach its handler.
+The reader is tested through native loads, not counted as an independent match.
+
+| Entries | What the original does |
+|---:|---|
+| 18 | Jump to a base destructor without deleting the object. The caller handles deletion. |
+| 11 | Set radians per degree at startup, ten by multiplication and one by division. |
+| 5 | Handle exceptions or return from an enclosing function. `0x404c50` is part of loading a save, not a callable function. |
+| 4 | Read a save member, find the selected file, log a list error or release the network start buffer. |
+| 3 | Grow a property list, release a path search's point list or measure a waypoint segment. |
+| 3 | Uppercase a string or destroy array elements in reverse order, including cleanup after an exception. |
+
+Groups describe similar instructions, not necessarily the same class. For example the jump at `0x447220` goes to the `XIIIObject`
+destructor, not the `Event` destructor named for another copy. Reading these entries is not the same as running a comparison.
+The inventory is not a measure of how much of the original binaries a decompiler can recover.
 
 The share of the code says more than the number of functions. Many functions are tiny: 801 of the rewritten ones only register the names of
 classes and their properties, and about 260 more load, save or delete single members and objects.
@@ -56,8 +78,8 @@ original as host and as guest. The random number at steps 500 and 700 is equal o
 Three menu pages (title, main menu, season) are equal to the original pixel by pixel, also with other contents of unused memory. Comparing
 functions cannot show this kind of fault: until 2026-12-24 the menu buttons had the wrong colour although no function differed.
 
-Missions 1 to 9 and 11 were compared from beginning to end without a difference. In each about 2,500 of 8,141 connected functions (with all copies)
-run on their own; the others only run inside of these, in tests, or never.
+In the December 26 comparison runs, missions 1 to 9 and 11 were compared from beginning to end without a difference.
+About 2,500 connected functions per mission ran on their own; the others only ran inside of these, in tests, or never.
 
 Sanitizers on the whole game (missions 1, 2, 5 and 11, 2026-12-26) found two calculations that rely on numbers wrapping around, now written so
 that every compiler does the same, and one crash of the original: leaving the page of a victory or defeat within its first two pictures.

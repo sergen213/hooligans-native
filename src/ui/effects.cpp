@@ -329,11 +329,18 @@ HGEffectManager* construct(HGEffectManager* m, XIIICell* cell, uint32_t steps_pe
     load_pictures(m);
     return m;
 }
-void destroy(HGEffectManager* m) {
-    use_table(m, tables::kEffectManager);
-    while (Node* const n = m->first.get()) m->remove(n); // the effects stay in memory, as in the original
+void destroy(HGEffectManager* manager) {
+    use_table(manager, tables::kEffectManager);
+    // The base is destroyed on unwind too; the global is cleared only after all callbacks return.
+    struct FinishBase {
+        HGEffectManager* manager;
+        ~FinishBase() { destruct_object(kProgram, manager); }
+    } base{manager};
+    for (Node *node = manager->first.get(), *next; node; node = next) {
+        next = node->next.get(); // A leaving callback can change the links.
+        manager->remove(node);   // The effects stay in memory.
+    }
     the_manager().value = 0;
-    port::Original<void(List*)>{"hooligans", 0x447620, port::Convention::Thiscall}(m);
 }
 void load_pictures(HGEffectManager* m) {
     XIIIGraphicList* const graphics = the_engine()->level->graphics.get();

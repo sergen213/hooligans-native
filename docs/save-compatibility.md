@@ -66,7 +66,7 @@ The host must not change the first four. For the last one see section 4.
 
 | Need | Where |
 |---|---|
-| Complete files only: temporary file, check, rename, one older generation `.bak` | `src/win32/files.cpp`; check: `game::check_commit` |
+| Complete files only: temporary file, check, rename, one older generation `.bak` | `src/platform/drive.cpp`; check: `game::check_commit` |
 | What is checked | `src/game/saves.cpp`: container complete, no overlapping entries, the three parts present, heading readable to the last byte, both objects start correctly. Not checked: the content of `logix`; there is no checksum to test |
 | List without the game | `game::list_saves`, `game::read_profiles`; damaged files are listed with the reason |
 | Backup | `game::backup_saves`: `Profiles` and all saves in a new folder with date and time |
@@ -76,6 +76,9 @@ The host must not change the first four. For the last one see section 4.
 `Profiles` starts with an `XIIIList` of `HGProfileData` objects: name, club, shirt, badge, two unknown numbers, two menu colours,
 **highest open mission (0 to 10)**, two volumes, three speeds, two switches, network speed, list of network addresses; the
 index of the current player ends the file.
+
+Shortening a name or removing a player replaces the entire profile list. Starting the game reuses an existing `Save` or `SAVE`
+directory rather than creating a second `save` directory that would hide it from the game and backups.
 
 ## 5. Scenery missing after loading (fault of the original)
 

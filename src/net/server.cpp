@@ -14,18 +14,32 @@ std::shared_ptr<Server> Server::open(Loop& loop, uint16_t port, Handlers handler
         if (port || errno != EADDRINUSE || at == kLastPort) { report("no port for a game", errno); return nullptr; }
         ++at;
     }
-    server->watch_ = loop.watch(server->socket_.fd(), POLLIN, [s = server.get()] { return s->answer_requests(); });
+    server->watch_ = loop.watch(server->socket_.fd(), POLLIN, [owner = server->weak_from_this()] {
+        if (const auto s = owner.lock()) return s->answer_requests();
+        return false;
+    });
     return server;
 }
 void Server::close() {
-    watch_.stop();
-    std::vector<std::shared_ptr<Dial>> dials;
-    { std::lock_guard lock(mutex_); dials.swap(dials_); }
-    for (const auto& dial : dials) dial->watch.stop(); // afterwards nobody can join any more
-    std::vector<std::shared_ptr<Connection>> guests;
-    { std::lock_guard lock(mutex_); guests.swap(guests_); }
-    for (const auto& guest : guests) guest->hang_up();
-    socket_ = {};
+    std::call_once(stop_accepting_, [this] {
+        watch_.stop();
+        std::vector<std::shared_ptr<Dial>> dials;
+        { std::lock_guard lock(mutex_); dials.swap(dials_); }
+        for (const auto& dial : dials) dial->watch.stop();
+        socket_ = {};
+    });
+    // A dial already claimed by the loop can still publish a guest. Its joined handler
+    // can itself close the server, so neither the wait nor the handler may hold a once flag.
+    {
+        std::unique_lock lock(mutex_);
+        if (joining_ != std::this_thread::get_id())
+            join_finished_.wait(lock, [this] { return joining_ == std::thread::id{}; });
+    }
+    std::call_once(disconnect_guests_, [this] {
+        std::vector<std::shared_ptr<Connection>> guests;
+        { std::lock_guard lock(mutex_); guests.swap(guests_); }
+        for (const auto& guest : guests) guest->hang_up();
+    });
 }
 void Server::send_to_all(std::span<const char> message) {
     std::vector<std::shared_ptr<Connection>> guests;
@@ -59,17 +73,30 @@ void Server::connect_to(const Address& guest) {
     if (!dial->socket) return;
     if (!dial->socket.connect(guest)) { report("cannot connect to a guest", errno); return; }
     { std::lock_guard lock(mutex_); dials_.push_back(dial); }
-    dial->watch = loop_.watch(dial->socket.fd(), POLLOUT, [this, d = dial.get()] { connected(*d); return false; });
+    dial->watch = loop_.watch(dial->socket.fd(), POLLOUT, [owner = weak_from_this(), d = dial.get()] {
+        if (const auto s = owner.lock()) s->connected(*d);
+        return false;
+    });
 }
 void Server::connected(Dial& dial) {
-    std::shared_ptr<Dial> done;                   // keeps it until the end of this function
+    std::shared_ptr<Dial> active;
     {
         std::lock_guard lock(mutex_);
         const auto it = std::ranges::find(dials_, &dial, &std::shared_ptr<Dial>::get);
         if (it == dials_.end()) return;           // close() has it
-        done = std::move(*it);
+        active = std::move(*it);
         dials_.erase(it);
+        joining_ = std::this_thread::get_id();
     }
+    greet(*active);
+    active.reset();
+    {
+        std::lock_guard lock(mutex_);
+        joining_ = {};
+    }
+    join_finished_.notify_all();
+}
+void Server::greet(Dial& dial) {
     if (const int error = dial.socket.pending_error()) { report("cannot connect to a guest", error); return; }
     const auto guest = std::make_shared<Connection>(loop_, std::move(dial.socket), dial.guest);
     guest->write(greeting_packet());

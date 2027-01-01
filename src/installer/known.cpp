@@ -58,6 +58,14 @@ bool is_program_file(std::string_view path) {
     return std::ranges::any_of(catalogue().files, [&](const KnownFile& f) { return f.resource == Resource::Program && ascii_lower(f.path) == p; });
 }
 
+bool is_custom_level(std::string_view path) {
+    const std::string p = ascii_lower(path);
+    if (!(p.starts_with("level/") || p.starts_with("mplevel/")) || !p.ends_with(".x13")) return false;
+    return std::ranges::none_of(catalogue().files, [&](const KnownFile& f) {
+        return (f.resource == Resource::Levels || f.resource == Resource::MultiplayerLevels) && ascii_lower(f.path) == p;
+    });
+}
+
 bool is_required(Resource r) { return r == Resource::GameData || r == Resource::Levels; }
 
 Resource resource_of(std::string_view path) {

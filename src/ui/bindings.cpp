@@ -600,6 +600,7 @@ constexpr port::Binding kTable[] = {
     at<&water::drop>(0x474230, "HGWater::drop"),
     at<&effect_manager::construct>(0x4742d0, "HGEffectManager::HGEffectManager"),
     at<&effect_manager::destroy>(0x474390, "HGEffectManager::~HGEffectManager"),
+    at<&effect_manager::destroy>(0x436c10, "HGEffects::~HGEffects"),
     at<&effect_manager::add>(0x474400, "HGEffectManager::add"),
     at<&effect_manager::advance>(0x474680, "HGEffectManager::advance"),
     at<&effect_manager::load_pictures>(0x4746e0, "HGEffectManager::load_pictures"),

@@ -55,7 +55,7 @@ public:
     }
     void pause(bool on) {
         if (on || (paused_ && active_)) {
-            const auto lock = mixer()->lock();
+            const auto lock = mixer()->lock(voice_);
             voice_.playing = !on;
         }
         paused_ = on;
@@ -66,7 +66,7 @@ public:
     }
     void go_on() {                                // the disc runs from track to track by itself
         if (!active_ || paused_) return;
-        { const auto lock = mixer()->lock(); if (voice_.playing) return; }
+        { const auto lock = mixer()->lock(voice_); if (voice_.playing) return; }
         if (current_ < last_) { start(current_ + 1); return; }
         active_ = false;
         ++current_;

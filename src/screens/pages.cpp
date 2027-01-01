@@ -12,58 +12,60 @@
 
 namespace hgn::screens {
 namespace file_list {
-FileListPage* construct(FileListPage* p, const char* title, const char* file, uint32_t index, const char* text) {
-    construct_page(kProgram, p);
-    use_table(p, tables::kFileListPage);
-    sprite::set_uses_input(p, true);
-    // The original makes a page and destroys it at once. Its body stays behind on the heap and still names the page as its owner, therefore
-    // the page lies at the same place of the stack.
-    struct Locals { uint8_t others[8]; XIIIPage page; };
-    port::Temporary<Locals> locals;
-    construct_page(kProgram, &locals->page);
-    port::Original<void(XIIIPage*)>{"hooligans", 0x45c3c0, port::Convention::Thiscall}(&locals->page);
-    std::strcpy(p->file, file);
-    std::strcpy(p->title, title);
-    p->index = index;
-    std::strcpy(p->text, text);
-    p->chosen = p->hovered = false;
-    p->press_sound = 0;
-    return p;
+FileListPage* construct(FileListPage* line, const char* title, const char* file, uint32_t index, const char* text) {
+    construct_line(line, tables::kFileListPage);
+    std::strcpy(line->file, file);
+    std::strcpy(line->title, title);
+    line->index = index;
+    std::strcpy(line->text, text);
+    line->chosen = 0;
+    line->hovered = false;
+    line->press_sound = 0;
+    return line;
 }
-FileListPage* chosen(XIIICell* list) {
-    for (XIIINode* n = list->first.get(); n; n = n->next.get()) if (auto* const p = object_cast<FileListPage>(n); p && p->chosen) return p;
-    return nullptr;
+FileListPage* chosen(XIIICell* list) { return chosen_line<FileListPage>(list); }
+char* chosen_file(XIIICell* list) {
+    FileListPage* const line = chosen(list);
+    return line ? line->file : nullptr;
 }
-char* chosen_file(XIIICell* list) { FileListPage* const p = chosen(list); return p ? p->file : nullptr; }
-char* chosen_title(XIIICell* list) { FileListPage* const p = chosen(list); return p ? p->title : nullptr; }
-char* chosen_text(XIIICell* list) { FileListPage* const p = chosen(list); return p ? p->text : nullptr; }
-uint32_t chosen_index(XIIICell* list) { const FileListPage* const p = chosen(list); return p ? p->index : 0; }
-void release(FileListPage* p) {
-    p->chosen = false;
-    highlight(p, p->paper.get(), false);
+char* chosen_title(XIIICell* list) {
+    FileListPage* const line = chosen(list);
+    return line ? line->title : nullptr;
 }
-bool on_mouse_leave(FileListPage* p, Input*) {
-    if (!p->chosen && p->hovered) {
-        p->hovered = false;
-        highlight(p, p->paper.get(), false);
+char* chosen_text(XIIICell* list) {
+    FileListPage* const line = chosen(list);
+    return line ? line->text : nullptr;
+}
+uint32_t chosen_index(XIIICell* list) {
+    const FileListPage* const line = chosen(list);
+    return line ? line->index : 0;
+}
+void release(FileListPage* line) {
+    line->chosen = 0;
+    highlight(line, line->paper.get(), false);
+}
+bool on_mouse_leave(FileListPage* line, Input*) {
+    if (!line->chosen && line->hovered) {
+        line->hovered = false;
+        highlight(line, line->paper.get(), false);
     }
     return true;
 }
-bool on_mouse_click(FileListPage* p, Input*) {
-    if (!p->mouse_inside) return false;
-    for (XIIINode* n = p->list->first.get(); n; n = n->next.get()) if (auto* const other = object_cast<FileListPage>(n)) release(other);
-    highlight(p, p->paper.get(), true);
-    p->chosen = true;
+bool on_mouse_click(FileListPage* line, Input*) {
+    if (!line->mouse_inside) return false;
+    for_each_line<FileListPage>(line->list.get(), release);
+    highlight(line, line->paper.get(), true);
+    line->chosen = 1;
     if (the_menu()->page == HGMenuLevel::kCreate) menu::go_to_page(HGMenuLevel::kCreateReady);
     return false;
 }
-bool on_mouse_double_click(FileListPage* p, Input* input) { return call<bool>(p, XIIISprite::kOnMouseClick, input); }
-bool do_mouse_down(FileListPage* p, Input* input) {
-    if (!p->focused) {
-        play(p->press_sound);
+bool on_mouse_double_click(FileListPage* line, Input* input) { return call<bool>(line, XIIISprite::kOnMouseClick, input); }
+bool do_mouse_down(FileListPage* line, Input* input) {
+    if (!line->focused) {
+        play(line->press_sound);
         the_engine()->timer();
     }
-    return control::do_mouse_down(p, input);
+    return control::do_mouse_down(line, input);
 }
 } // namespace file_list
 
@@ -280,9 +282,9 @@ void on_populate(MenuEdit* e) {
     e->drawn_color = the_menu()->color1;
     e->widest = e->paper->width;
 }
-void set_unknown(MenuEdit* e, int32_t a, int32_t b) {
-    e->unknown_918a = a;
-    e->unknown_918e = b;
+void set_panel(MenuEdit* edit, XIIIGraphicNode* panel, int32_t argument) {
+    edit->panel.value = guest::to_guest(panel);
+    edit->panel_argument = argument;
 }
 void on_force(MenuEdit* e) {
     if (!e->prepared_paper) {

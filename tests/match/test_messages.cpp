@@ -227,6 +227,26 @@ TEST_F(Messages, HostLeavesOutBadOrders) {
         EXPECT_EQ(guest.receive(expected.size()), expected);
     });
 }
+TEST_F(Messages, HostOrderIsInitializedBeforeReadingAndReleasedOnlyAtExit) {
+    Session& state = session();
+    state.host_receiver_flags = 0x80;
+    OrderPackage& order = state.host_start_order;
+    order.size = 12;
+    receive_from_host(0);                         // even if the connection has already gone
+    EXPECT_EQ(int32_t(order.size), 0);
+    EXPECT_EQ(state.host_receiver_flags, 0x81);
+    const addr buffer = guest::alloc(12);
+    order = {logic::OrderKind::Data, {buffer}, 12};
+    receive_from_host(0);
+    make_guest_exchange(0);
+    end_exchange();
+    EXPECT_FALSE(guest::is_released(buffer));
+    finish_host_receiver();
+    EXPECT_TRUE(guest::is_released(buffer));
+    EXPECT_EQ(addr(order.data.value), buffer);
+    EXPECT_EQ(int32_t(order.size), 12);
+    EXPECT_EQ(state.host_receiver_flags, 0x81);
+}
 TEST_F(Messages, GuestEndsATextWithAnImpossibleLength) {
     as_guest([](const Peer& host) {
         host.send("\3"s + bytes(0x7fffffff));

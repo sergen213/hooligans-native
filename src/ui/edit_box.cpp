@@ -54,12 +54,12 @@ void do_populate(EditBox* e) {
     control::enable(e);
 }
 void set_up(EditBox* e, int32_t left, int32_t top, int32_t width, int32_t height, int32_t blink_period, const Color* cursor_color, const Color* paper, XIIIFontNode* font, bool proportional) {
-    int32_t step;
-    e->begin(&step, left, top, font, proportional, 6);
+    ListPopulation population(e);
+    e->begin(&population.step, left, top, font, proportional, 6);
     call(e, EditBox::kSetCursorColor, cursor_color);
     call(e, EditBox::kSetBlinkPeriod, blink_period);
     e->set_new_paper(width, height, paper);
-    e->finish(&step);
+    e->finish(&population.step);
 }
 uint32_t set_maximum_length(EditBox* e, uint32_t length) {
     e->maximum_length = length <= EditBox::kSize ? int32_t(length) : 0;

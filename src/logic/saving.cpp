@@ -51,7 +51,7 @@ bool save_part(Stream* s, GameObject* o) { return base::save_object(base::kLogic
 
 // ---- units ----------------------------------------------------------------------------------------------
 bool load_brain(Brain* b, Stream* s) {
-    if (!load_byte(s, &b->wait) || !load_numbers(b->unused, s) || !load_numbers(b->in_sight, s) || !load_single(s, &b->reserved_3d) || !load_byte(s, &b->notice_count)) return false;
+    if (!load_byte(s, &b->wait) || !load_numbers(b->unused, s) || !load_numbers(b->in_sight, s) || !load_single(s, &b->accumulator) || !load_byte(s, &b->notice_count)) return false;
     for (int32_t i = 0; i < b->notice_count; ++i) {
         Notice& n = b->notices.get()[i];
         if (!load_single(s, &n.strength) || !load_number(s, &n.what) || !load_number(s, &n.thing)) return false;
@@ -59,7 +59,7 @@ bool load_brain(Brain* b, Stream* s) {
     return true;
 }
 bool save_brain(const Brain* b, Stream* s) {
-    if (!s->write_byte(b->wait) || !save_numbers(b->unused, s) || !save_numbers(b->in_sight, s) || !save_single(s, b->reserved_3d) || !s->write_byte(b->notice_count)) return false;
+    if (!s->write_byte(b->wait) || !save_numbers(b->unused, s) || !save_numbers(b->in_sight, s) || !save_single(s, b->accumulator) || !s->write_byte(b->notice_count)) return false;
     for (int32_t i = 0; i < b->notice_count; ++i) {
         const Notice& n = b->notices.get()[i];
         if (!save_single(s, n.strength) || !s->write_integer(uint32_t(n.what)) || !s->write_integer(uint32_t(n.thing))) return false;

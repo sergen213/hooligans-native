@@ -15,7 +15,7 @@ constexpr addr kEventFunctions[] = {0x450f30, 0x450f50, 0x450f70, 0x450f90, 0x45
 constexpr addr kTimerFunction = 0x4510d0, kCanTerminateFunction = 0x451100, kStoreFunction = 0x451110, kRestoreFunction = 0x451130;
 struct ApplicationData { addr title, can_terminate, build, store_memory, restore_memory; };
 
-// Classes that are not rewritten yet.
+// UI callbacks registered by the module above the engine.
 constexpr port::Original<XIIINode*(XIIIList* fonts, const char*, int32_t height, int32_t width, int32_t gap, int32_t characters_in_row)> kAddFont{"hooligans", 0x465ed0, kThiscall};
 constexpr port::Original<void(XIIINode* font, int32_t width, int32_t character, int32_t)> kSetWidth{"hooligans", 0x465af0, kThiscall};
 constexpr port::Original<void(XIIIList* joysticks)> kFindJoysticks{"hooligans", 0x46e5a0, kThiscall};
@@ -372,9 +372,9 @@ XIIIEngine* construct_engine(const Library& library, XIIIEngine* engine) {
     engine->bits_per_pixel = platform::bits_per_pixel();
     engine->frames_per_pulse = 12;
     engine->pulse_duration = 1000;
-    engine->unknown1 = 24;
-    engine->unknown2 = 16;
-    engine->unknown3 = engine->label_distance = 4;
+    engine->legacy_defaults[0] = 24;
+    engine->legacy_defaults[1] = 16;
+    engine->nonnegative_option = engine->label_distance = 4;
     engine->bevel_width = 2;
     engine->bevel_style = 33;
     const auto gray = [](uint8_t v) { return platform::Color{v, v, v}; };

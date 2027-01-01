@@ -1,4 +1,5 @@
 #include "opponents/cordon.h"
+#include "core/log.h"
 #include <cmath>
 
 namespace hgn::opponents {
@@ -245,24 +246,25 @@ bool AdvanceTask::start() {
     return true;
 }
 bool AdvanceTask::step() {
+    const LogOnUnwind failure("advancing the computer player's cordon");
     if (!path || !cordon || path->count <= position) return true; // the original crashes without path or cordon
-    Cordon* const c = cordon.get();
-    if (c->state == Cordon::State::Ready) {
-        if (c->advance(bot.get(), this)) c->state = Cordon::State::Moving;
+    Cordon* const formation = cordon.get();
+    if (formation->state == Cordon::State::Ready) {
+        if (formation->advance(bot.get(), this)) formation->state = Cordon::State::Moving;
         return true;
     }
-    if (c->state != Cordon::State::Moving) return true;
-    const double ready = c->readiness();
+    if (formation->state != Cordon::State::Moving) return true;
+    const double ready = formation->readiness();
     if (!(ready > 0)) return true;
     if (!(ready > kPatience / patience)) {
         ++patience;
         return true;
     }
     patience = 0;
-    c->state = Cordon::State::Ready;
-    if (!c->has_arrived()) return true;
-    if (c->from) ++position;
-    if (auto* const next = static_cast<CordonLine*>(c->to->next.get())) c->lead(c->to.get(), next);
+    formation->state = Cordon::State::Ready;
+    if (!formation->has_arrived()) return true;
+    if (formation->from) ++position;
+    if (auto* const next = static_cast<CordonLine*>(formation->to->next.get())) formation->lead(formation->to.get(), next);
     return true;
 }
 

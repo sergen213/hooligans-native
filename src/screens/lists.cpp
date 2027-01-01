@@ -1,6 +1,7 @@
 #include "screens/lists.h"
 #include "base/stream.h"
 #include "base/text.h"
+#include "platform/files.h"
 #include "screens/pages.h"
 #include "screens/tables.h"
 #include "ui/control.h"
@@ -27,6 +28,17 @@ XIIIPage* add_picture(XIIIList* to, int32_t left, int32_t top, const char* pictu
     return p;
 }
 } // namespace
+
+void construct_line(XIIIPage* line, addr table) {
+    construct_page(kProgram, line);
+    use_table(line, table);
+    sprite::set_uses_input(line, true);
+    // The temporary page's body keeps its owner's stack address after destruction.
+    struct Locals { uint8_t padding[8]; XIIIPage page; };
+    port::Temporary<Locals> locals;
+    construct_page(kProgram, &locals->page);
+    destruct_object(kProgram, &locals->page);
+}
 
 int32_t read_line(XIIIStream* stream, files::Path& to) { // a file from somebody else can hold any length
     port::Temporary<char> c;
@@ -78,11 +90,7 @@ ProfilePage* construct_page_of_list(ProfilePage* p) {
     p->press_sound.value = 0;
     return p;
 }
-XIIIFileStream* open_profiles() {
-    XIIIFileStream* const stream = create<XIIIFileStream, construct_file_stream>();
-    return stream;
-}
-bool open(XIIIFileStream* stream) { return stream->open_for_reading(GuestText("Profiles"), 1, 0); }
+constexpr char kProfiles[] = "Profiles";
 XIIIList* construct_nodes(XIIIList* l) { return construct_xiii_list(kProgram, l); }
 } // namespace
 ProfileData* create_profile(void*) { return create<ProfileData, construct_profile>(); }
@@ -129,9 +137,9 @@ void on_force(ProfileList* l) {
         }
 }
 void load(ProfileList* l) {
-    XIIIFileStream* const stream = open_profiles();
+    XIIIFileStream* const stream = create<XIIIFileStream, construct_file_stream>();
     port::Temporary<int32_t> number;
-    if (open(stream)) {
+    if (stream->open_for_reading(GuestText(kProfiles), 1, 0)) {
         l->profiles.value = guest::to_guest(load_object(kProgram, stream, nullptr));
         if (!stream->read_integer(&*number)) *number = 0;
         stream->close();
@@ -152,11 +160,12 @@ void load(ProfileList* l) {
 }
 void save(ProfileList* l) {
     l->current->address_count = menu::copy_addresses(reinterpret_cast<Ptr<Address>*>(&l->current->addresses));
-    XIIIFileStream* const stream = open_profiles();
-    open(stream);
-    save_object(kProgram, l->profiles.get(), stream, 0);
-    stream->write_integer(uint32_t(index(l)));
-    stream->close();
+    XIIIFileStream* const stream = create<XIIIFileStream, construct_file_stream>();
+    // The index ends the file. Start with an empty staging file even when the previous list was longer.
+    if (stream->open(GuestText(kProfiles), hgn::platform::kWrite, hgn::platform::kCreate, 0, 1, 0)) {
+        if (save_object(kProgram, l->profiles.get(), stream, 0)) stream->write_integer(uint32_t(index(l)));
+        stream->close();
+    }
     destroy_object(stream);
 }
 void add_new(ProfileList* l) {

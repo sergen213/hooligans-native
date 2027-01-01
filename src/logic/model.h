@@ -164,7 +164,7 @@ struct Brain {                                    // XIIIBrain
     uint8_t wait;                                 // steps until the unit thinks again
     Numbers in_sight;                             // numbers of things
     Numbers unused;
-    float reserved_3d;
+    float accumulator;
     Ptr<Notice> notices;
     uint8_t notice_count;
 
@@ -304,6 +304,7 @@ struct Player : Node {                            // CPlayer
     int32_t money() const;
     int32_t leader_places() const;
     int32_t leader_number(int32_t place) const;   // number of the leader's thing
+    void count_unit(bool joins, Unit* unit) { port::virtual_call<void>(this, 58, uint32_t(joins), unit); }
     Unit* selected(int32_t i) const;
     void clear_selection();
     void select(int32_t unit);                    // adds the unit when the player may command it

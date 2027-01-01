@@ -37,12 +37,12 @@ struct Playback {
     }
     void play(int32_t loops) {
         if (!loops) return;
-        const auto lock = g_mixer->lock();
+        const auto lock = g_mixer->lock(voice);
         voice.looping = loops < 0;
         if (!voice.playing) g_mixer->start(voice);
     }
     void halt(bool rewind) {
-        const auto lock = g_mixer->lock();
+        const auto lock = g_mixer->lock(voice);
         voice.playing = false;
         if (rewind) voice.position = 0;
     }
@@ -185,22 +185,22 @@ bool resume_sound(Sound* s) {
     return p != nullptr;
 }
 bool playing_sound(const Sound* s) {
-    const Playback* const p = playback(s);
+    Playback* const p = playback(s);
     if (!p) return false;
-    const auto lock = g_mixer->lock();
+    const auto lock = g_mixer->lock(p->voice);
     return p->voice.playing;
 }
 uint32_t get_sound_size(const Sound* s) { return s ? s->bytes : 0; }
 int32_t get_sound_position(const Sound* s) {
-    const Playback* const p = playback(s);
+    Playback* const p = playback(s);
     if (!p) return -1;
-    const auto lock = g_mixer->lock();
+    const auto lock = g_mixer->lock(p->voice);
     return p->voice.bytes ? int32_t(uint32_t(p->voice.position) * p->frame_bytes() % p->voice.bytes) : 0;
 }
 int32_t set_sound_position(Sound* s, int32_t byte) {
     Playback* const p = playback(s);
     if (!p) return -1;
-    const auto lock = g_mixer->lock();
+    const auto lock = g_mixer->lock(p->voice);
     if (p->voice.bytes) p->voice.position = uint32_t(byte) % p->voice.bytes / p->frame_bytes();
     return byte;
 }

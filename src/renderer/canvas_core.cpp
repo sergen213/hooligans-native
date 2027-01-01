@@ -308,8 +308,8 @@ void CanvasCore::window_quads(std::span<const PresentQuad> quads) {
     }
 }
 
-void CanvasCore::present(std::span<const PresentQuad> quads) {
-    if (lost_) return;
+PresentResult CanvasCore::present(std::span<const PresentQuad> quads) {
+    if (lost_) return PresentResult::Lost;
     for (const PresentQuad& q : quads) {
         if (Image* layer = layers_.find(q.layer); layer && !layer->defined) begin(*layer);
         else if (Image* texture = q.layer ? nullptr : textures_.find(q.texture)) prepare_source(*texture);
@@ -317,21 +317,25 @@ void CanvasCore::present(std::span<const PresentQuad> quads) {
     flush();
     last_present_.assign(quads.begin(), quads.end());
     int w = 0, h = 0;
-    if (begin_present(w, h)) {
+    const Acquire acquired = begin_present(w, h);
+    PresentResult result = PresentResult::Retry;
+    if (acquired == Acquire::Ready) {
         window_w_ = pass_.w = w;
         window_h_ = pass_.h = h;
         pass_.clear = true;
         window_quads(quads);
-        end_present(pass_);
+        if (end_present(pass_)) result = PresentResult::Presented;
         frame_.draws += uint32_t(pass_.batches.size());
         pass_.instances.clear();
         pass_.batches.clear();
         ++pass_serial_;
     } else {
+        if (acquired == Acquire::Unavailable) result = PresentResult::Unavailable;
         window_size(window_w_, window_h_);
         if (!lost_) submit();
     }
     end_frame();
+    return lost_ ? PresentResult::Lost : result;
 }
 
 void CanvasCore::end_frame() {

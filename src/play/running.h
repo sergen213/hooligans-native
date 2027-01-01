@@ -24,7 +24,7 @@ struct RunningMission : MissionLevel {
     int32_t panels_hovered;
     Ptr<XIIICell> interface_cell;                 // over the whole screen
     Ptr<XIIIFontNode> digits;
-    Ptr<XIIIList> unknown_e2;
+    Ptr<XIIIList> spare_list;
     bool minimap_was_open, info_was_open, extension_was_open; // before the space key closed them
     int32_t next_track;
     uint32_t tracks[kTracks];

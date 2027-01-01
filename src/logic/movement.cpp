@@ -168,7 +168,7 @@ int32_t get_out(Unit* u, float motivation, bool fast) {
     if (!u->inside) return kNoMove;               // in a vehicle the original crashes here
     if (s != Situation::InVehicle) return u->walk_out(motivation, u->inside->info->number, false);
     if (const Car* const car = as<Car>(u->inside.get()); car && car->driver) {
-        const int32_t number = port::virtual_call<int32_t>(car->driver.get(), 3);
+        const int32_t number = car->driver->number();
         if (Unit* const driver = as<Unit>(things_world()->thing(number)); driver && same_task(&driver->plan.current(), &u->plan.current())) return kNoMove;
     }
     return u->walk_out(motivation, u->inside->info->number, fast);

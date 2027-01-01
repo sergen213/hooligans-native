@@ -6,6 +6,7 @@
 #include <chrono>
 #include <deque>
 #include <gtest/gtest.h>
+#include <latch>
 using namespace hgn::net;
 using namespace hgn::net::test;
 
@@ -151,6 +152,42 @@ TEST_F(Network, ClosedServerTakesNobodyAndSaysGoodbye) {
     char b[1];
     EXPECT_FALSE(joined_->read(b));
     EXPECT_FALSE(joined_->write(b));
+}
+TEST_F(Network, CloseWaitsForTheGuestBeingGreeted) {
+    std::latch resume{1};
+    Server::Handlers handlers{[&](Connection& c) {
+        joined_ = c.shared_from_this();
+        greeted_ = true;
+        resume.wait();
+        return c.write(std::string_view("welcome"));
+    }, {[](Connection&) {}, [](Connection&) {}}};
+    auto server = Server::open(loop_, kFirstPort, std::move(handlers));
+    ASSERT_TRUE(server);
+    const Peer guest = guest_of(kFirstPort);
+    std::atomic<bool> closed{false};
+    std::jthread closer([&] { server->close(); closed = true; });
+    const Peer next(SOCK_DGRAM);
+    EXPECT_TRUE(run([&] { return next.bind(kFirstPort); })); // close has stopped accepting requests
+    EXPECT_FALSE(closed.load());
+    resume.count_down();
+    closer.join();
+    server.reset();
+    EXPECT_EQ(guest.receive(8), "welcome+end");
+}
+TEST_F(Network, JoinedCanCloseItsOwnServer) {
+    std::shared_ptr<Server> server;
+    Server::Handlers handlers{[&](Connection& c) {
+        joined_ = c.shared_from_this();
+        server->close();
+        greeted_ = true;
+        return true;
+    }, {[](Connection&) {}, [](Connection&) {}}};
+    server = Server::open(loop_, kFirstPort, std::move(handlers));
+    ASSERT_TRUE(server);
+    const Peer guest = guest_of(kFirstPort);
+    server->close();
+    EXPECT_EQ(guest.receive(1), "+end");
+    EXPECT_TRUE(Peer(SOCK_DGRAM).bind(kFirstPort));
 }
 TEST_F(Network, WaitingForAHostStopsWhenTheGameEnds) {
     std::jthread quit([&] { std::this_thread::sleep_for(std::chrono::milliseconds(300)); ended_ = true; });

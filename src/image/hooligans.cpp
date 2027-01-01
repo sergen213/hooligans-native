@@ -39,10 +39,10 @@ constexpr Variable kVariables[] = {
     {0x5451fc, 4, "steps of the mission"},
     {0x545210, 4, "the engine"},
     {0x545240, 4, "small map"},
-    {0x545278, 260, "message that is put into lines"},
-    {0x545380, 780, "its lines"},
+    {0x545278, 260, "chat message tokenization buffer"},
+    {0x545380, 780, "wrapped chat message lines"},
     {0x545690, 260, "line of the chat"},
-    {0x545798, 260, "line before the last word"},
+    {0x545798, 260, "chat line before appending the next word"},
     {0x5458a8, 32, "file of a speech"},
     {0x5459d0, 64, "best values of the counters"},
     {0x545a10, 64, "icons of the selected men"},
@@ -107,6 +107,6 @@ constexpr Variable kVariables[] = {
 const Description kHooligans{
     .module = "hooligans", .preferred = 0x400000, .code_end = 0x4bd000, .free = 0x54f000, .end = 0x580000,
     .types = kTypes, .tables = kTables, .short_tables = kShortTables, .variables = kVariables, .imports = {}, .exports = {},
-    .names = kNames, .rows = kRows, .player_texts = kPlayerTexts, .is_program = true,
+    .names = kNames, .rows = kRows, .player_texts = kPlayerTexts, .double_initializers = kRadians, .is_program = true,
 };
 } // namespace hgn::image

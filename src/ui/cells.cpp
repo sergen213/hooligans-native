@@ -205,7 +205,8 @@ template void show<Gauge::kToLeft>(Gauge*);
 template void show<Gauge::kDown>(Gauge*);
 template void show<Gauge::kUp>(Gauge*);
 void set_up(Gauge* g, int32_t left, int32_t top, int32_t minimum, int32_t maximum, const char* file, int32_t direction) {
-    g->clear();
+    ListPopulation population(g);
+    population.begin();
     XIIIGraphicNode* const picture = the_engine()->level->graphics->add_file(file);
     if (!picture) return;
     call(g, XIIICell::kSetBounds, left, top, int32_t(picture->width), int32_t(picture->height));
@@ -215,8 +216,7 @@ void set_up(Gauge* g, int32_t left, int32_t top, int32_t minimum, int32_t maximu
     XIIISprite* const bar = g->add_sprite(0, 0);
     g->bar.value = guest::to_guest(bar);
     g->picture = sequence::add_graphic(sprite::add_sequence(bar, 1, -1), picture, 0, 0, 1)->data;
-    populate(g);
-    activate(g);
+    population.finish();
 }
 } // namespace gauge
 } // namespace hgn::ui

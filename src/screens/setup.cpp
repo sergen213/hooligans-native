@@ -352,7 +352,7 @@ void create_players_page(HGMenuLevel* m) {
         auto* const e = static_cast<PlayerEdit*>(create<MenuEdit, as<MenuEdit, menu_edit::construct, tables::kPlayerEdit>, PlayerEdit>());
         member.value = guest::to_guest(e);
         m->cell->append(e);
-        menu_edit::set_unknown(e, int32_t(guest::to_guest(panel)), 0);
+        menu_edit::set_panel(e, panel, 0);
         e->press_sound = kPress;
         set_up_edit(e, x, 218, 98, 10, m->small_font.get());
         set_edit_limits(e, 14, spaces);
@@ -467,7 +467,7 @@ void create_settings(HGMenuLevel* m, XIIIGraphicNode* panel) {
         name->create_black(at.x, at.y, 54, 6);
         name->prevent_animation();
         MenuEdit* const edit = add_new<MenuEdit, menu_edit::construct>(m->cell.get(), m->setting_edits[i]);
-        menu_edit::set_unknown(edit, int32_t(guest::to_guest(panel)), 0);
+        menu_edit::set_panel(edit, panel, 0);
         edit->press_sound = kPress;
         edit->setting = i;
         set_up_edit(edit, 526, 64 + y, 45, 12, m->font.get());
@@ -499,7 +499,7 @@ void create_browser(HGMenuLevel* m, XIIIGraphicNode* panel) {
     auto* const address = static_cast<CenteredEdit*>(create<MenuEdit, as<MenuEdit, menu_edit::construct, tables::kAddressEdit>, CenteredEdit>());
     m->address.value = guest::to_guest(address);
     m->cell->append(address);
-    menu_edit::set_unknown(address, int32_t(guest::to_guest(panel)), 0);
+    menu_edit::set_panel(address, panel, 0);
     set_up_edit(address, 346, 195, 175, 13, m->font.get());
     set_edit_limits(address, 15, false);
     add_button<0x4e09ec>(m, m->address_ok, panel, {kOk, kOkMask, true}, 437, 231, kPress);
@@ -542,7 +542,7 @@ CenteredEdit* add_name(HGMenuLevel* m, Ptr<CenteredEdit>& member, XIIIGraphicNod
     auto* const e = static_cast<CenteredEdit*>(create<MenuEdit, as<MenuEdit, menu_edit::construct, tables::kSaveEdit>, CenteredEdit>());
     member.value = guest::to_guest(e);
     m->cell->append(e);
-    menu_edit::set_unknown(e, int32_t(guest::to_guest(panel)), 0);
+    menu_edit::set_panel(e, panel, 0);
     set_up_edit(e, 325, 297, 210, 13, the_menu()->font.get());
     leave_out_transparent(e);
     return e;

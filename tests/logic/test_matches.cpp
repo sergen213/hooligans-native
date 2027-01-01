@@ -1,5 +1,6 @@
 // Matches between players, the end of a player's game, and functions that nothing in the levels reaches.
 #include "world.h"
+#include "base/text.h"
 #include "logic/player.h"
 #include "logic/units.h"
 #include "logic/world.h"
@@ -80,6 +81,61 @@ TEST_P(Names, Creation) {
     });
 }
 INSTANTIATE_TEST_SUITE_P(Levels, Names, testing::Range(1, 12));
+TEST_F(LogicTest, PropertyListGrowth) {
+    play([] {
+        auto* const properties = memory<base::Array>();
+        *properties = {};
+        properties->step = 4;
+        const auto grow = [&](int32_t delta) { return uint8_t(run("PropertyList::grow", properties, delta)); };
+        ASSERT_TRUE(grow(2));
+        ASSERT_EQ(properties->count, 2);
+        ASSERT_EQ(properties->capacity, 4);
+        auto* const texts = reinterpret_cast<base::Text*>(properties->data.get());
+        texts[0].length = 3;
+        texts[1].length = 7;
+        ASSERT_TRUE(grow(-1));
+        EXPECT_EQ(texts[0].length, 3);
+        EXPECT_EQ(texts[1].length, 0);
+        ASSERT_TRUE(grow(-1));
+        EXPECT_EQ(properties->count, 0);
+        EXPECT_EQ(properties->capacity, 4);
+        ASSERT_TRUE(grow(1));
+        EXPECT_FALSE(grow(INT32_MAX));            // wraps to a negative count, releasing the entire array
+        EXPECT_FALSE(properties->data);
+        EXPECT_EQ(properties->capacity, 0);
+        EXPECT_EQ(properties->count, 0);
+    });
+}
+
+TEST_F(LogicTest, WaypointDistances) {
+    play([] {
+        EXPECT_EQ(run("way_distance", 0, 0, 0, 300, 400), 500u);
+        EXPECT_EQ(run("way_distance", 0, 0, 0, 4, 4), 5u);
+        EXPECT_EQ(run("way_distance", 0, 0, 0, 32768, 32768), 0u);
+        EXPECT_EQ(run("way_distance", 0, 0, 0, 65536, 7), 7u);
+        EXPECT_EQ(run("way_distance", 0, INT32_MIN, 0, INT32_MAX, 0), 1u);
+
+        auto* const previous = memory<WayPoint>();
+        auto* const current = memory<WayPoint>();
+        *previous = *current = {};
+        previous->behind = INT32_MAX;
+        current->previous = {guest::to_guest(previous)};
+        current->x = 3;
+        current->y = 4;
+        auto* const points = memory<PointList>();
+        *points = {};
+        points->step = 16;
+        points->add(previous);
+        points->add(current);
+        run("PointList::~PointList", points);
+        EXPECT_FALSE(points->data);
+        EXPECT_EQ(points->count, 0);
+        EXPECT_EQ(points->capacity, 0);
+        // Releasing the list must leave its points and their links usable.
+        EXPECT_EQ(int32_t(run("WayPoint::length_so_far", current)), INT32_MIN + 4);
+    });
+}
+
 TEST_F(LogicTest, Arrays) {
     play([] {
         Logic* const l = load_level(1);
@@ -107,8 +163,8 @@ TEST_F(LogicTest, Arrays) {
         run("set_radians", 0);
         run("GetFrameSpeed", 0);
         run("GetTechLevel", 0);
-        run("Brain::add_reserved", &things.units[0]->brain, 0.25f, 0);
-        run("Brain::add_reserved(call)", &things.units[0]->brain, 0.25f, 0);
+        run("Brain::add_to_accumulator", &things.units[0]->brain, 0.25f, 0);
+        run("Brain::dispatch_add_to_accumulator", &things.units[0]->brain, 0.25f, 0);
         SectorPath* const route = guest::ptr<SectorPath>(run("create_SectorPath", 0));
         Numbers* const ways = numbers({3, 1, 4, 1, 5});
         route->reserved_8 = ways->data.value;

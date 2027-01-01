@@ -1,12 +1,15 @@
 // Functions behind 32-bit numbers, called as the objects of the game call them.
+#include "port/compiler.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
 #include <array>
 #include <cstdlib>
+#include <exception>
 #include <functional>
 #include <gtest/gtest.h>
 #include <unistd.h>
+#include <vector>
 using namespace hgn;
 using namespace hgn::guest;
 using port::Convention;
@@ -48,6 +51,56 @@ TEST(Calls, VirtualFunctionsTakeAndGiveEveryType) {
         EXPECT_EQ(port::virtual_call<int64_t>(t, 4), -5'000'000'000);
         return 3u;
     }), 3u);
+}
+TEST(Compiler, ReverseDestructionTakesTheElementInEcx) {
+    ASSERT_TRUE(init_memory());
+    static thread_local std::vector<addr> destroyed;
+    destroyed.clear();
+    const addr destructor = make_thunk("record element", [](Call& c) { destroyed.push_back(c.r.ecx); }, 0);
+    port::destroy_array(100, 34, 0, destructor);
+    port::destroy_array(100, 34, 0xffffffffu, destructor);
+    port::destroy_array(0xfffffff0u, 34, 3, destructor);
+    EXPECT_EQ(destroyed, (std::vector<addr>{52, 18, 0xfffffff0u}));
+    destroyed.clear();
+    port::destroy_remaining(168, 34, 2, destructor);
+    EXPECT_EQ(destroyed, (std::vector<addr>{134, 100}));
+}
+TEST(Compiler, FailureUnwindsOnlyTheEarlierElements) {
+    struct Failure {};
+    std::vector<addr> destroyed;
+    port::ArrayDestruction array{100u, 34u, 4u, [&](addr element) {
+        EXPECT_EQ(std::uncaught_exceptions(), element < 168 ? 1 : 0);
+        destroyed.push_back(element);
+        if (element == 168) throw Failure{};
+    }};
+    EXPECT_THROW(array.from_first(), Failure);
+    EXPECT_EQ(destroyed, (std::vector<addr>{202, 168, 134, 100}));
+}
+TEST(Compiler, SecondFailureDuringUnwindTerminates) {
+    EXPECT_EXIT(([] {
+        struct Failure {};
+        std::set_terminate([] { std::_Exit(73); });
+        port::ArrayDestruction array{100u, 34u, 2u, [](addr) { throw Failure{}; }};
+        try {
+            array.from_first();
+        } catch (const Failure&) {
+            std::_Exit(1);
+        }
+    }()), testing::ExitedWithCode(73), "");
+}
+TEST(Compiler, ExceptionOnlyReleasesAnOwnedMessage) {
+    ASSERT_TRUE(init_memory());
+    const addr message = guest::strdup("reason");
+    port::ExceptionBase error{1, {message}, 0};
+    port::destroy_exception<2>(&error);
+    EXPECT_EQ(error.table, 2u);
+    ASSERT_NE(alloc_size(message), size_t(-1));
+    EXPECT_STREQ(error.message.get(), "reason");
+    error.owns_message = 0x100;
+    port::destroy_exception<2>(&error);
+    EXPECT_EQ(alloc_size(message), size_t(-1));
+    EXPECT_EQ(error.message.value, message);
+    EXPECT_EQ(error.owns_message, 0x100u);
 }
 TEST(Calls, TheFirstFunctionAtAPlaceStays) {
     ASSERT_TRUE(init_memory());

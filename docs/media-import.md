@@ -58,7 +58,10 @@ The RIP version has no sound effects, voices and music and only 14 of 38 films. 
 `--supplement` adds missing parts from another original. Existing files are not changed, except placeholders and files that
 are not original. The rules for mixing editions are in [edition-comparison.md](edition-comparison.md).
 
-Reimport with `--replace` and repair leave saves, settings, own levels and all unknown files alone.
+Reimport with `--replace` and repair leave saves, settings, own levels and all unknown files alone. This includes custom levels
+edited after import, even when the new medium has a file of the same name. **Import again** in the launcher replaces the
+selected installation, not another copy of the same edition. Changing the launcher's language or appearance keeps the choices
+in the import wizard.
 
 ## Untrusted input
 

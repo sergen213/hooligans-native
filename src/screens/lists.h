@@ -71,26 +71,20 @@ struct ServerList : ScrollCell { int32_t lines; }; // HGServerList
 static_assert(sizeof(ServerList) == 0x74);
 #pragma pack(pop)
 
-// f(T*) for each part of this class in the cell
-template <class T, class F> void for_each_line(const XIIIList* list, F f) {
-    for (XIIINode* n = list->first.get(); n; n = n->next.get()) if (T* const line = object_cast<T>(n)) f(line);
+// The cast only tests the type. The menu reads the line at the original node, not at an adjusted pointer.
+template <class Page> Page* line_of_type(XIIINode* node) {
+    return object_cast<Page>(node) ? static_cast<Page*>(node) : nullptr;
 }
-template <class T> T* chosen_line(const XIIIList* list) { // null: none
-    for (XIIINode* n = list->first.get(); n; n = n->next.get()) if (T* const line = object_cast<T>(n); line && line->chosen) return line;
+template <class Page, class Visit> void for_each_line(const XIIIList* list, Visit visit) {
+    for (XIIINode* node = list->first.get(); node; node = node->next.get())
+        if (Page* const line = line_of_type<Page>(node)) visit(line);
+}
+template <class Page> Page* chosen_line(const XIIIList* list) {
+    for (XIIINode* node = list->first.get(); node; node = node->next.get())
+        if (Page* const line = line_of_type<Page>(node); line && line->chosen) return line;
     return nullptr;
 }
-// Each line is made with a second page that is destroyed at once. Its body stays behind on the heap and still names the page as its owner,
-// therefore the page lies at the same place of the stack as in the original.
-template <class T> T* construct_line(T* line, addr table) {
-    struct Locals { uint8_t others[8]; XIIIPage page; };
-    construct_page(kProgram, line);
-    use_table(line, table);
-    port::Original<bool(XIIISprite*, bool)>{"hooligans", 0x463600, port::Convention::Thiscall}(line, true);
-    port::Temporary<Locals> locals;
-    construct_page(kProgram, &locals->page);
-    port::Original<void(XIIIPage*)>{"hooligans", 0x45c3c0, port::Convention::Thiscall}(&locals->page);
-    return line;
-}
+void construct_line(XIIIPage* line, addr table);
 
 bool on_load_profile(ProfileData*, XIIIStream*);   // the addresses, which are no plain members
 bool on_save_profile(ProfileData*, XIIIStream*);

@@ -185,6 +185,9 @@ void install(std::span<const Binding> table, Mode mode) {
         e.binding = b;
         e.where = where;
         g_bound.insert(where);
+        // A guest exception must reach its original catch frame without crossing a host thunk.
+        // Keep the native implementation in the inventory, but never count it as compared here.
+        if (b.native_callers_only && (mode == Mode::Check || only)) continue;
         g_names.insert(e.name.data());
         const addr thunk = make_thunk(e.name.data(), mode == Mode::Check && !b.library ? &check : &native, detail::stack_bytes(b));
         const uint32_t distance = thunk - (where + 5);
@@ -200,9 +203,9 @@ Total report() {
     const char* const path = std::getenv("HGN_PORT_REPORT");
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu stack=%d result=%c %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu unwind=%08x outside=%llu foreign=%llu stack=%d result=%c %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign),
+            e.binding.unwind_entry, static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign),
             e.binding.convention == Convention::Cdecl ? 0 : e.binding.slots, "-bwdqf"[size_t(e.binding.result)], e.first_outside.c_str()); // for tools/port_audit.py
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;

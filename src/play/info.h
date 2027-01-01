@@ -35,7 +35,7 @@ struct HouseIcon : XIIIButton {                   // HGBuildingIcon: a click sho
     uint32_t unused;
     Ptr<XIIISprite> health;
     Ptr<Thing> thing;
-    bool unknown_14c, unknown_14d;
+    bool unknown_14c, unknown_14d;                // both cleared when the house icon is created; their meanings are not established
     Ptr<Ptr<Sequence>> pictures;                  // usual ones, then those under the mouse
     Ptr<Ptr<XIIIMediaNode>> sounds;
     Ptr<XIIIMediaNode> sound;
@@ -148,7 +148,7 @@ struct ShackDetails : SelectionPart {             // HGInfoShackDetails
     Ptr<XIIIButton> grab;
     Ptr<XIIIPage> pictures[4][3], numbers[4];     // four kinds of goods; pictures for the grade
     Ptr<XIIISprite> label, health;
-    int32_t unknown_66;
+    int32_t unknown_66;                           // cleared when the shack page is created, distinct from the stock counts in ShackInfo
     bool unused;
     InfoPage base;
 };

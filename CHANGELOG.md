@@ -1,5 +1,23 @@
 # Changes
 
+## 0.3.1 – 2027-01-01
+
+Fixed:
+
+- Shortening a player or club name or removing a player could prevent the game from saving campaign progress.
+- Starting the game no longer creates an empty `save` folder that hides `Save` or `SAVE` from the game and its backups.
+- **Import again** replaces only the selected installation. Importing again and repairing keep your own levels, including edits.
+- Changing the language or appearance of the launcher keeps your choices in the import wizard.
+- A missing or unreadable mission film is skipped. If only the subtitles fail, the film still plays.
+- Without a working sound device, buttons and the tutorial could wait forever for a sound to finish.
+- With Vulkan a menu or loading picture could fail to update. If Vulkan repeatedly fails to show a picture, the game tries OpenGL.
+- When zoomed in, moving and letting go quickly in the right-click menu could give the wrong order.
+- Releasing one Shift or Ctrl key no longer cancels the other one while it is held down.
+- If the host closes a network game while a player is joining, it now waits for that step to finish.
+
+All 6,741 groups in the [USA inventory](docs/port-status.md) now map to native code, including five entries handled inside their parent
+functions. Not all groups have been compared with the original.
+
 ## 0.3.0 – 2026-12-27
 
 - Houses, vehicles and people cast shadows, in the direction of those that the original painted under trees and lamps. New switch in the launcher

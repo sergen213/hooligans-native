@@ -16,6 +16,7 @@ public:
     ~ImportWizard() override;
 
     Step step() const { return Step(pages_->currentIndex()); }
+    void restore_from(ImportWizard& previous); // transfer an idle wizard to the new language and theme
     void open_media(const std::filesystem::path&);     // inspects the original and moves to Check
     void add_supplement(const std::filesystem::path&); // on Check: another original for what the first one lacks
     void use_in_place(const std::filesystem::path& game_dir);
@@ -44,14 +45,16 @@ private:
     void mark_step(int index);
     void check_source(const QString& text, const std::filesystem::path&);
     void show_info(const installer::MediaInfo&);
+    void refresh_check();
     void refresh_supplements();
     void refresh_space();
     void start_import(bool replace);
     template <class Work, class Cancelled> void run_job(Work, Cancelled);
     void poll_progress();
     void search_computer();
-    void show_result(const installer::Result&);
-    void show_installation(const installer::Installation&, const QString& headline = {});
+    void show_result(installer::Result);
+    void refresh_result();
+    void show_installation(const installer::Installation&, const QString& headline);
     std::filesystem::path destination() const;
 
     Context& context_;
@@ -61,8 +64,8 @@ private:
     std::shared_ptr<SharedProgress> progress_;
     installer::MediaInfo info_;
     std::vector<installer::MediaInfo> supplements_;
-    std::optional<installer::Installation> imported_; // shown on Finished
-    bool from_media_ = false;                         // the last result came from info_, so "Try again" returns to Check
+    installer::Result result_; // shown on Finished; a failed supplement keeps the earlier installation
+    bool from_media_ = false;  // the last result came from info_, so "Try again" returns to Check
 
     // Source
     QFrame* drop_zone_;

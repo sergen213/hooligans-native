@@ -96,13 +96,13 @@ struct Chosen {
 };
 Chosen chosen_now() {
     const session::Multiplayer* const game = session::game();
-    return {the_menu()->level_number, game->level_name, game->level_path, game->unknown_text};
+    return {the_menu()->level_number, game->level_name, game->level_path, game->saved_path};
 }
 void choose(HGMenuLevel* m, const Chosen& c) {
     session::Multiplayer* const game = session::game();
     session::keep(game->level_name, c.level.c_str());
     session::keep(game->level_path, c.level_path.c_str());
-    session::keep(game->unknown_text, c.save_path.c_str());
+    session::keep(game->saved_path, c.save_path.c_str());
     level::choose_level(m, c.mission);
 }
 Chosen chosen_by(const game::SaveInfo& save) {
@@ -129,7 +129,7 @@ void load() {
     if (const game::SaveInfo save = read(kQuickSave); save.complete) {
         const Chosen before = chosen_now();
         choose(m, chosen_by(save));
-        session::load(GuestText(session::game()->unknown_text));
+        session::load(GuestText(session::game()->saved_path));
         if (the_engine()->next_level) {
             if (const int32_t count = match::forget_orders()) log::debug(log::Cat::Saves, "{} orders of the old mission dropped", count);
             session::choose_team_pictures(save.mission);

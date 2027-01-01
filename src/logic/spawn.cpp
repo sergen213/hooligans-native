@@ -89,7 +89,7 @@ void join(Logic* l, Unit* u, int32_t owner) {
     if (owner == 0) return;
     Player* p = l->player(owner);
     if (!p) p = add_player(l, owner);
-    port::virtual_call<void>(p, 58, 1, u);
+    p->count_unit(true, u);
 }
 Unit* arrive_inside(Logic* l, Unit* u, int32_t owner, ContainerThing* c, int32_t picture) {
     c->enter(u);

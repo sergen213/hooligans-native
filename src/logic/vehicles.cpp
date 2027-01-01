@@ -36,7 +36,7 @@ void carry_people(Car* c, const MoveStep& s) {
     if (!c->driver) return;
     c->driver->set_x(s.x + dx);
     c->driver->set_y(s.y + dy);
-    port::virtual_call<void>(c->driver.get(), 7, uint32_t(uint8_t(s.direction)));
+    c->driver->set_direction(uint8_t(s.direction));
 }
 MoveStep* new_step(const Thing* t, Move* m) { return fill_step(*allocate<MoveStep>(), t, m); }
 } // namespace

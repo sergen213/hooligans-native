@@ -4,6 +4,8 @@
 #include "base/bindings.h"
 #include "compare/crash_guards.h"
 #include "compare/machine.h"
+#include "game/saves.h"
+#include "platform/drive.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
 #include "screens/bindings.h"
@@ -22,6 +24,7 @@
 #include <map>
 #include <random>
 #include <set>
+#include <unistd.h>
 using namespace hgn;
 using namespace hgn::screens;
 using port::addr;
@@ -331,6 +334,54 @@ TEST_F(Screens, GamesInTheNetwork) {
 }
 
 // ---- the player ------------------------------------------------------------------------------------------
+TEST_F(Screens, ShorterProfilesKeepCampaignProgress) {
+    const auto root = std::filesystem::temp_directory_path() / ("hgn-profiles-" + std::to_string(::getpid()));
+    ASSERT_TRUE(std::filesystem::create_directory(root));
+    hgn::platform::set_folders({root, root});
+    hgn::platform::set_commit_check(&game::check_commit);
+    play([root] {
+        const World world(1);
+        auto* const list = world.menu->profiles.get();
+        list->profiles.value = guest::to_guest(construct_xiii_list(kProgram, room<XIIIList>()));
+        const auto add = [&](const char* player, const char* club) {
+            auto* const p = profile_list::create_profile(nullptr);
+            p->player.value = guest::to_guest(chars(player));
+            p->team.value = guest::to_guest(chars(club));
+            p->level = p->color1 = p->color2 = p->address_count = 0;
+            p->addresses.value = 0;
+            list->profiles->append(p);
+            return p;
+        };
+        add("Other", "Rovers");
+        auto* const current = add("Frederick", "Football Club");
+        list->current.value = guest::to_guest(current);
+        const auto save_and_read = [&](int mission, int index) {
+            current->last_level = mission;
+            profile_list::save(list);
+            std::string why;
+            const auto saved = game::read_profiles(root / "Profiles", why);
+            ASSERT_TRUE(saved) << why;
+            ASSERT_EQ(saved->players.size(), size_t(index + 1));
+            EXPECT_EQ(saved->current, index);
+            const auto& player = saved->players.back();
+            EXPECT_EQ(player.name, current->player.get());
+            EXPECT_EQ(player.club, current->team.get());
+            EXPECT_EQ(player.unlocked_mission, mission);
+        };
+        save_and_read(2, 1);
+        std::strcpy(current->player.get(), "Fred");
+        save_and_read(3, 1);
+        std::strcpy(current->team.get(), "FC");
+        save_and_read(4, 1);
+        list->profiles->remove_at(0);
+        save_and_read(5, 0);
+        save_and_read(6, 0);
+    });
+    hgn::platform::set_commit_check(nullptr);
+    const auto& options = hgn::platform::host_options();
+    hgn::platform::set_folders({options.game_dir, options.overlay_dir});
+    std::filesystem::remove_all(root);
+}
 TEST_F(Screens, OptionsAndColoursOfThePlayer) {
     play([] {
         run("HGMenuLevel::fill_colors1");
@@ -355,6 +406,40 @@ TEST_F(Screens, OptionsAndColoursOfThePlayer) {
             *numbers = {pick(-9, 9), pick(-9, 9)};
             run<int32_t>("Collection::compare_numbers", static_cast<const int32_t*>(&(*numbers)[0]), static_cast<const int32_t*>(&(*numbers)[1]));
         }
+    });
+}
+TEST_F(Screens, ChosenLevelFileBelongsToTheFirstSelectedFilePage) {
+    play([] {
+        const World world(1);
+        auto* const files = construct_cell(kProgram, room<XIIICell>());
+        world.menu->files.value = guest::to_guest(files);
+        const auto expect_file = [&](char* expected) {
+            EXPECT_EQ(file_list::chosen_file(files), expected);
+            EXPECT_EQ(run<char*>("HGFileListPage::chosen_file", files), expected);
+            for (const auto page : {HGMenuLevel::kCreateReady, HGMenuLevel::kHosting}) {
+                world.menu->page = page;
+                EXPECT_EQ(run<char*>("HGMenuLevel::can_host", world.menu), expected);
+            }
+        };
+        expect_file(nullptr);
+
+        // A save row has its selection byte at the same offset, but is not a level file.
+        auto* const save = static_cast<SavePage*>(construct_page(kProgram, room<SavePage>()));
+        save->table = tables::kSavePage;
+        save->chosen = true;
+        auto* const first = file_list::construct(room<FileListPage>(), "First title", "", 1, "First description");
+        constexpr char filename[] = "Levels\\Multiplayer\\Away match 02.lvl";
+        auto* const second = file_list::construct(room<FileListPage>(), "Second title", filename, 2, "Second description");
+        files->first.value = guest::to_guest(save);
+        save->next.value = guest::to_guest(first);
+        first->next.value = guest::to_guest(second);
+        expect_file(nullptr);
+
+        second->chosen = 0x80;
+        expect_file(second->file);
+        EXPECT_STREQ(file_list::chosen_file(files), filename);
+        first->chosen = 1;
+        expect_file(first->file);                 // an empty filename still belongs to the selected row
     });
 }
 // The heap of the game is not watched by a sanitizer, so the test asks for the size of the block. The original copies the new name over the

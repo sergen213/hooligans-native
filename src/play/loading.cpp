@@ -298,16 +298,17 @@ private:
         const bool has_color = std::sscanf(line->text, "%d %d %d", &red, &green, &blue) == 3;
         f->water_color = has_color ? platform::get_color(red, green, blue) : platform::get_color(128, 128, 128);
         f->player_count = 0;
-        int32_t x = 0, y = 0, unknown = 1000;     // each player has a line with a title, one with a name and one with the place
+        // Each player has a title, a name and a start line. Missing numbers keep their previous values.
+        int32_t x = 0, y = 0, start_parameter = 1000;
         while (stream->read_line(line->text)) {
             const int32_t n = f->player_count;
             name->text[0] = 0;
             stream->read_line(name->text);
             stream->read_line(line->text);
-            std::sscanf(line->text, "%d %d %d", &x, &y, &unknown);
+            std::sscanf(line->text, "%d %d %d", &x, &y, &start_parameter);
             f->start_x[n] = x;
             f->start_y[n] = y;
-            f->unknown_269[n] = unknown;
+            f->start_parameter[n] = start_parameter;
             load_player(n, name->text);
             f->player_count = n + 1;
             if (f->player_count >= MissionFiles::kPlayers) break;

@@ -9,8 +9,10 @@
 
 namespace hgn::logic {
 int32_t distance(int32_t ax, int32_t ay, int32_t bx, int32_t by) {
-    const int32_t dx = ax - bx, dy = ay - by;
-    return int32_t(std::sqrt(double(dx * dx + dy * dy)));
+    const uint32_t dx = uint32_t(bx) - uint32_t(ax), dy = uint32_t(by) - uint32_t(ay);
+    const int32_t squared = int32_t(dx * dx + dy * dy);
+    // A negative wrapped sum made the x87 conversion return INT64_MIN; callers read only its low word.
+    return squared < 0 ? 0 : int32_t(std::sqrt(double(squared)));
 }
 int32_t direction_to(int32_t x, int32_t y, uint8_t direction, int32_t to_x, int32_t to_y) {
     const int32_t right = to_x - x, up = y - to_y;

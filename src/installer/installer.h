@@ -96,7 +96,8 @@ struct ImportRequest {
     std::filesystem::path media;                    // device, file or folder; the kind is detected from the content
     std::filesystem::path destination_root;         // empty = Paths::installs(); the game goes into a folder below it
     std::vector<std::filesystem::path> supplements; // further originals of the user that provide what `media` lacks
-    bool replace = false;                           // import again over an existing import; saves, settings and unknown files stay
+    bool replace = false;                           // saves, settings, custom levels and unknown files stay
+    std::filesystem::path replace_target = {};      // if specified, replace only this managed game_dir below destination_root, with the same edition
 };
 
 // Reads headers and small files only and never writes. An archive is listed, not unpacked, so `edition` can stay empty.

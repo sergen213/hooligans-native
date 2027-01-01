@@ -1,4 +1,5 @@
 #include "audio/mixer.h"
+#include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -17,7 +18,96 @@ struct Sound {
 std::vector<float> mix(Mixer& m, int frames) { std::vector<float> out(size_t(frames) * 2); m.mix(out.data(), frames); return out; }
 float peak(const std::vector<float>& v) { float p = 0; for (const float x : v) p = std::max(p, std::abs(x)); return p; }
 const std::vector<int16_t> kLoud(4800, 16384); // half of full scale
+
+class SilentMixer : public testing::Test {
+protected:
+    static inline Mixer::Clock::time_point now;
+    Mixer mixer{[] { return now; }};
+    void SetUp() override {
+        now = {};
+        ASSERT_TRUE(SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "unavailable-audio-driver", SDL_HINT_OVERRIDE));
+        std::string error;
+        const bool opened = mixer.open("", error);
+        SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+        ASSERT_FALSE(opened);
+    }
+};
 } // namespace
+
+TEST_F(SilentMixer, ClickAndSpeechFinishAtTheirOwnRatesWithoutMixing) {
+    using namespace std::chrono_literals;
+    Sound click(kLoud), speech(std::vector<int16_t>(22050), 22050);
+    mixer.add(&click.voice);
+    mixer.add(&speech.voice);
+    now += 5s;
+    { auto l = mixer.lock(click.voice); mixer.start(click.voice); }
+    { auto l = mixer.lock(speech.voice); mixer.start(speech.voice); }
+    now += 50ms;
+    {
+        auto l = mixer.lock(click.voice);
+        EXPECT_TRUE(click.voice.playing);
+        EXPECT_DOUBLE_EQ(click.voice.position, 2400);
+    }
+    now += 50ms;
+    {
+        auto l = mixer.lock(click.voice);
+        EXPECT_FALSE(click.voice.playing);
+        EXPECT_DOUBLE_EQ(click.voice.position, 0);
+    }
+    {
+        auto l = mixer.lock(speech.voice);
+        EXPECT_TRUE(speech.voice.playing);
+        EXPECT_DOUBLE_EQ(speech.voice.position, 2205);
+    }
+    now += 900ms;
+    { auto l = mixer.lock(speech.voice); EXPECT_FALSE(speech.voice.playing); }
+    mixer.remove(&click.voice);
+    mixer.remove(&speech.voice);
+}
+
+TEST_F(SilentMixer, LoopsWrapAndBothKindsOfPauseExcludeElapsedTime) {
+    using namespace std::chrono_literals;
+    Sound loop(kLoud);
+    loop.voice.playing = loop.voice.looping = true;
+    now += 25ms;
+    mixer.add(&loop.voice);
+    now += 325ms;
+    mixer.set_paused(true);
+    now += 2s;
+    {
+        auto l = mixer.lock(loop.voice);
+        EXPECT_TRUE(loop.voice.playing);
+        EXPECT_DOUBLE_EQ(loop.voice.position, 1200);
+    }
+    now += 25ms;
+    mixer.set_paused(false);
+    now += 25ms;
+    {
+        auto l = mixer.lock(loop.voice);
+        EXPECT_DOUBLE_EQ(loop.voice.position, 2400);
+        loop.voice.playing = false;
+    }
+    now += 75ms;
+    { auto l = mixer.lock(loop.voice); mixer.start(loop.voice); }
+    now += 25ms;
+    { auto l = mixer.lock(loop.voice); EXPECT_DOUBLE_EQ(loop.voice.position, 3600); }
+    mixer.remove(&loop.voice);
+}
+
+TEST_F(SilentMixer, ManualMixingDoesNotConsumeWallTime) {
+    using namespace std::chrono_literals;
+    Sound sound(kLoud);
+    mixer.add(&sound.voice);
+    { auto l = mixer.lock(); mixer.start(sound.voice); }
+    now += 1s;
+    mix(mixer, 480);
+    {
+        auto l = mixer.lock();
+        EXPECT_TRUE(sound.voice.playing);
+        EXPECT_DOUBLE_EQ(sound.voice.position, 480);
+    }
+    mixer.remove(&sound.voice);
+}
 
 TEST(Mixer, ASoundStartsAtTheUsersVolumeFromItsFirstSample) {
     for (const auto& [effects, level] : {std::pair{100, 0.5f}, {50, 0.25f}, {0, 0.f}}) {

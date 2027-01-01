@@ -93,7 +93,7 @@ public:
     void upload_layer(LayerId, Rect, const void* pixels, size_t stride, PixelFormat, bool smooth) final;
     void copy_layer(LayerId dst, int dx, int dy, LayerId src, Rect src_rect) final;
     void draw(LayerId dst, std::span<const SpriteDraw>) final;
-    void present(std::span<const PresentQuad>) final;
+    PresentResult present(std::span<const PresentQuad>) final;
     std::vector<uint32_t> read_window(int& w, int& h) final;
     std::vector<uint32_t> read_layer(LayerId, int& w, int& h) final;
     RendererStats stats() const final { return stats_; }
@@ -109,8 +109,9 @@ protected:
     virtual void build_mips(Image&) = 0;
     virtual void render(const Pass&) = 0;                   // into pass.target
     virtual void submit() = 0;                              // ends the frame without presenting
-    virtual bool begin_present(int& w, int& h) = 0;         // false: nothing can be shown now
-    virtual void end_present(const Pass&) = 0;              // renders to the window, submits and swaps
+    enum class Acquire { Ready, Unavailable, Retry };
+    virtual Acquire begin_present(int& w, int& h) = 0;
+    virtual bool end_present(const Pass&) = 0;              // true only if the swap succeeded
     virtual bool read_image(Image&, uint32_t* rgba) = 0;
     virtual void window_size(int& w, int& h) const = 0;
 

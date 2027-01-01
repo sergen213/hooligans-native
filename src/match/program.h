@@ -1,5 +1,5 @@
 #pragma once
-// The parts of the menu that a match works with. Their functions are not rewritten yet.
+// The match sees only these fields of the game and its menu. The other modules supply their callbacks.
 #include "match/exchange.h"
 #include "match/session.h"
 #include <algorithm>
@@ -14,7 +14,7 @@ struct Multiplayer {
     int32_t own_number;                           // 1, 2, 4 or 5
     addr players[kPlaces];                        // record of the guest there; 1: the host himself, 2: the computer, 0: free
     char own_name[0x110];
-    char level_file[kTextRoom], level_name[kTextRoom], level_path[kTextRoom], unknown_text[kTextRoom];
+    char level_file[kTextRoom], level_name[kTextRoom], level_path[kTextRoom], saved_path[kTextRoom];
     bool alone, hosting, guest, leaving;          // leaving: this player has ended the connection himself
     addr waiting_box;
     bool finished;
@@ -42,6 +42,7 @@ struct BadgeCounters {                            // of the host. The first thre
 };
 #pragma pack(pop)
 static_assert(offsetof(Multiplayer, own_name) == 0x38 && offsetof(Multiplayer, level_file) == 0x148 && offsetof(Multiplayer, alone) == 0x558 && offsetof(Multiplayer, finished) == 0x560);
+static_assert(offsetof(Multiplayer, saved_path) == 0x454);
 static_assert(offsetof(GraphicSource, width) == 0x48 && offsetof(Menu, player_name) == 0x159 && offsetof(Menu, badge) == 0x2e1 && offsetof(Menu, kind_of_game) == 0x395);
 static_assert(offsetof(Menu, sent_away) == 0x426 && offsetof(Menu, end_of_match) == 0x601);
 

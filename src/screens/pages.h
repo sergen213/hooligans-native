@@ -6,13 +6,14 @@ namespace hgn::screens {
 #pragma pack(push, 1)
 struct FileListPage : XIIIPage {                  // HGFileListPage: one line of a list of files or levels
     static constexpr std::string_view kType = ".?AVHGFileListPage@@";
-    bool chosen, hovered;
+    uint8_t chosen;
+    bool hovered;
     char file[260], title[260];
     uint32_t index;
     char text[260];
     int32_t press_sound;
 };
-static_assert(sizeof(FileListPage) == 0x46c);
+static_assert(sizeof(FileListPage) == 0x46c && offsetof(FileListPage, chosen) == 0x156 && offsetof(FileListPage, file) == 0x158);
 
 struct OptionBox : XIIIPage {                     // HGOptionsCB
     Ptr<XIIICell> cell;
@@ -51,7 +52,8 @@ struct CreditsPage : XIIIPage {
 static_assert(offsetof(CreditsPage, finished) == 0x17a);
 
 struct MenuEdit : EditBox {                       // HGMenuEdit
-    int32_t unknown_918a, unknown_918e;
+    Ptr<XIIIGraphicNode> panel;
+    int32_t panel_argument;                       // all callers pass zero
     Ptr<XIIIGraphicNode> prepared_paper;
     Ptr<XIIIPage> light;                          // lies over the box while it can be written in
     int32_t setting;
@@ -123,7 +125,7 @@ void on_select_frame(CreditsPage*);
 namespace menu_edit {
 MenuEdit* construct(MenuEdit*);
 void on_populate(MenuEdit*);
-void set_unknown(MenuEdit*, int32_t, int32_t);
+void set_panel(MenuEdit*, XIIIGraphicNode* panel, int32_t argument);
 void on_force(MenuEdit*);
 void on_update(MenuEdit*);                        // the text ends on the right
 char insert_digit(MenuEdit*, char);

@@ -64,6 +64,13 @@ struct RendererStats {
     uint32_t api_errors = 0;     // Vulkan validation or OpenGL debug errors (HGN_VK_VALIDATION=1, HGN_GL_DEBUG=1)
 };
 
+enum class PresentResult {
+    Presented,   // handed to the window system, including a usable but suboptimal swapchain
+    Unavailable, // hidden or no drawable area
+    Retry,       // dropped frame; try the same picture again
+    Lost         // recreate the canvas and upload the picture again
+};
+
 class Canvas {
 public:
     virtual ~Canvas() = default;
@@ -81,7 +88,7 @@ public:
 
     // Clears to black, draws in order, swaps. Vsync paces only a visible window: hidden, minimised or covered, this may
     // return at once or take up to 0.1 s, so limit the frame rate yourself as well.
-    virtual void present(std::span<const PresentQuad>) = 0;
+    virtual PresentResult present(std::span<const PresentQuad>) = 0;
     virtual void resize() = 0;                               // window pixel size changed (also noticed by present)
     virtual void set_vsync(bool) = 0;
     // RGBA8 of the last present. The quads are composed again, so call it before drawing the next frame.

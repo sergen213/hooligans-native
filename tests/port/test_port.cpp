@@ -1,8 +1,10 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
 #include "base/array.h"
+#include "base/bindings.h"
 #include "compare/check.h"
 #include "compare/machine.h"
 #include "runtime/sync.h"
+#include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
@@ -54,6 +56,20 @@ int add_wrong_state(int* self, int n) { *self += n + 1; return *self - 1; }
 int add_stray(int* self, int n) { self[5000] = 7; return *self += n; }
 int add_nothing(int* self, int n) { return *self + n; }
 
+TEST_F(Compare, UppercaseReturnsTheSameBufferAndStopsAtNul) {
+    const auto library = base::bindings();
+    const auto upper = std::ranges::find(library, std::string_view("_strupr"), &port::Binding::name);
+    ASSERT_NE(upper, library.end());
+    const addr uppercase = make_thunk(upper->name, upper->run, port::detail::stack_bytes(*upper));
+    on_guest([&] {
+        constexpr char input[] = "`az{Z\xe9\xff\0after";
+        const addr text = alloc(sizeof input);
+        std::memcpy(ptr(text), input, sizeof input);
+        EXPECT_EQ(call(uppercase, {text}), text);
+        EXPECT_EQ(std::memcmp(ptr(text), "`AZ{Z\xe9\xff\0after", sizeof input), 0);
+        guest::free(text);
+    });
+}
 TEST_F(Compare, EqualFunctionsKeepTheStateOfOneCall) {
     const addr object = alloc(64);
     const Counts c = compare<&add>(adder(), [&](addr f) { for (uint32_t i = 1; i <= 1000; ++i) EXPECT_EQ(thiscall(f, object, {i}), i * (i + 1) / 2); });

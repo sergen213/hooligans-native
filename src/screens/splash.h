@@ -35,6 +35,19 @@ bool on_key_down(SplashPage*, Input*);            // Escape ends all of them
 } // namespace splash
 namespace film_sprite {
 FilmSprite* construct(FilmSprite*);
+// Only the picture is required. A failed start has no stop notification, so finish it here.
+// The continuation can start the next film on the very same sprite.
+bool start_scene(FilmSprite::Purpose purpose, const char* film, const char* subtitles, auto start, auto finish) {
+    XIIIMediaNode* const picture = film && *film ? start(film, nullptr) : nullptr;
+    if (!picture) {
+        finish(purpose);
+        return false;
+    }
+    if (subtitles && *subtitles) start(subtitles, picture);
+    return true;
+}
+bool play_scene(HGMenuLevel*, FilmSprite::Purpose, const char* film, const char* subtitles = nullptr);
+void skip(FilmSprite*);
 void on_stop_movie(FilmSprite*, XIIIMediaNode*);
 bool on_key_down(FilmSprite*, Input*);
 bool on_mouse_down(FilmSprite*, Input*);

@@ -29,6 +29,7 @@
 #include "compare/machine.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
+#include "screens/menu.h"
 #include "ui/bindings.h"
 #include "ui/body.h"
 #include "ui/effects.h"
@@ -975,37 +976,64 @@ TEST_F(Play, SelectorAndFiles) {
         run("HGLevel::on_free", f);
     });
 }
-TEST_F(Play, APartThatIsCutOffLeavesNothing) {
+TEST_F(Play, MissingAndTruncatedSaveParts) {
     const auto root = std::filesystem::temp_directory_path() / ("hgn-play-" + std::to_string(::getpid()));
     std::filesystem::create_directories(root / "save");
-    const auto put = [&](const char* name, uint32_t promised) { // an archive with one part of eight bytes
-        struct { char mark[4]; uint32_t directory, bytes; char content[8], part[56]; uint32_t at, size; } file{{'P', 'A', 'C', 'K'}, 20, 64, "content", "logix", 12, promised};
+    const auto put = [&](const char* name, uint32_t logic_size) {
+        struct Entry { char part[56]; uint32_t at, size; };
+        struct { char mark[4]; uint32_t directory, bytes; char logic[8], mind[4], bots[4]; Entry entries[3]; } file{
+            {'P', 'A', 'C', 'K'}, 28, 192, "content", "AI", "bot", {{"BotList", 24, 4}, {"logix", 12, logic_size}, {"MasterMind", 20, 5000}}};
+        if (!logic_size) std::strcpy(file.entries[1].part, "extra");
         std::ofstream(root / "save" / name, std::ios::binary).write(reinterpret_cast<const char*>(&file), sizeof file);
     };
-    put("whole.x13", 8);
+    put("missing.x13", 0);
     put("cut.x13", 5000);
+    put("level.x13", 8);
     hgn::platform::set_folders({root, root});
     play([] {
         const port::Original<addr(const char*, bool)> open{"xiiigame", 0x1001a5e0, port::Convention::Cdecl};
         const port::Original<bool(addr)> close{"xiiigame", 0x1001aa00, port::Convention::Cdecl};
-        auto* const data = room<addr>();
-        auto* const size = room<uint32_t>();
-        const auto read = [&](const char* path) {
-            const addr archive = open(chars(path), false);
-            EXPECT_TRUE(archive) << path;
-            const bool good = game::read_part(chars("logix"), archive, data, size);
-            close(archive);
-            return good;
-        };
-        EXPECT_TRUE(read("C:\\Hooligans\\save\\whole.x13"));
-        const addr old = *data;
-        EXPECT_TRUE(old && *size);
-        EXPECT_FALSE(read("C:\\Hooligans\\save\\cut.x13"));
-        EXPECT_TRUE(guest::is_released(old));
-        EXPECT_EQ(*data, 0u);
-        EXPECT_EQ(*size, 0u);
+        const World world(5);
+        auto* const g = game::construct(room<Game>());
+        auto& menu_slot = variable<XIIILevel>(0x545fb4);
+        const addr previous_menu = std::exchange(menu_slot.value, guest::to_guest(room<screens::HGMenuLevel>()));
+        std::strcpy(g->level_name, "Level1");
+        world.files->title.value = guest::to_guest(chars(g->level_name));
+        const char* const level = chars("C:\\Hooligans\\save\\level.x13");
+        const addr archive = open(level, false);
+        ASSERT_NE(archive, 0u);
+        ASSERT_TRUE(game::read_part(chars("logix"), archive, &g->logic_data, &g->logic_size));
+        close(archive);
+        const addr previous = g->logic_data;
+        ASSERT_NE(previous, 0u);
+        EXPECT_EQ(g->logic_size, 8u);
+        EXPECT_STREQ(guest::ptr<char>(previous), "content");
+
+        g->look_x = 123;
+        EXPECT_FALSE(game::load(g, chars("C:\\Hooligans\\save\\missing.x13")));
+        EXPECT_EQ(g->logic_data, previous);
+        EXPECT_EQ(g->logic_size, 8u);
+        EXPECT_FALSE(guest::is_released(previous));
+        EXPECT_FALSE(game::load(g, chars("C:\\Hooligans\\save\\cut.x13")));
+        EXPECT_TRUE(guest::is_released(previous));
+        ASSERT_NE(g->logic_data, 0u);
+        EXPECT_EQ(g->logic_size, 5000u);
+        EXPECT_STREQ(guest::ptr<char>(g->logic_data), "content");
+        EXPECT_EQ(g->look_x, 123);
+        EXPECT_EQ(the_mission(), world.level);
+
+        ASSERT_TRUE(game::load(g, level));        // truncated MasterMind, but a complete BotList
+        EXPECT_EQ(g->logic_size, 8u);
+        EXPECT_EQ(g->mastermind_data, 0u);
+        EXPECT_EQ(g->mastermind_size, 0u);
+        ASSERT_NE(g->bots_data, 0u);
+        EXPECT_EQ(g->bots_size, 4u);
+        EXPECT_STREQ(guest::ptr<char>(g->bots_data), "bot");
+        EXPECT_TRUE(g->has_restarted);
+        menu_slot.value = previous_menu;
     });
-    hgn::platform::set_folders({});
+    const auto& options = hgn::platform::host_options();
+    hgn::platform::set_folders({options.game_dir, options.overlay_dir});
     std::filesystem::remove_all(root);
 }
 // Functions that make pictures or send texts: a comparison in the program ends there and goes on with the original, so run() gives the

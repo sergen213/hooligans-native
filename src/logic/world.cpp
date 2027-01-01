@@ -75,7 +75,7 @@ void unregister_thing(Logic* l, Thing* t) {
     else if (!as<Car>(t)) clear_place(l->map.get(), t);
     if (t->owner() == 0) return;
     Unit* const u = as<Unit>(t);
-    if (u && !(u->info->status & status::kOutOfPlay)) port::virtual_call<void>((*l->players)[t->owner()], 58, 0, u);
+    if (u && !(u->info->status & status::kOutOfPlay)) (*l->players)[t->owner()]->count_unit(false, u);
 }
 void destroy_thing(Logic* l, ThingInfo* info) {
     Thing* const t = (*l->things)[info->number];

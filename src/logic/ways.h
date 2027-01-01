@@ -31,7 +31,7 @@ struct WayPoint {                                 // HLPathPlanNode: the start, 
 
     Sector* sector_behind() const { return !border ? nullptr : from_left ? border->left.get() : border->right.get(); }
     Sector* sector_ahead() const { return !border ? nullptr : from_left ? border->right.get() : border->left.get(); }
-    int32_t estimate() const { return behind + ahead; }
+    int32_t estimate() const { return int32_t(uint32_t(behind) + uint32_t(ahead)); }
     int32_t length_so_far() const;
     int32_t length_left() const;                  // along the next points
     void rate(int32_t goal_x, int32_t goal_y);
@@ -68,7 +68,9 @@ struct PointList : base::Array {
     WayPoint* take_last();
     WayPoint* same_border(const WayPoint* p) const;
     void destroy_points();                        // but not the ones that follow them
+    void release_storage() { reserve(0, sizeof(Ptr<WayPoint>)); } // the points themselves survive
 };
+static_assert(sizeof(PointList) == sizeof(base::Array));
 
 struct PathFinder {                               // HLPathFinder
     addr table;

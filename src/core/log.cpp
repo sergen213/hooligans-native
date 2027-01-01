@@ -37,3 +37,19 @@ void write(Level l, Cat c, std::string_view text) {
     if (g_file) { std::fwrite(line.data(), 1, line.size(), g_file); std::fflush(g_file); }
 }
 } // namespace hgn::log
+
+hgn::LogOnUnwind::~LogOnUnwind() noexcept {
+    if (std::uncaught_exceptions() <= exceptions_ || !log::enabled(log::Level::Error)) return;
+    // The operation itself may have failed to allocate. Don't allocate a formatted string here.
+    const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - log::g_start).count();
+    const auto report = [&](std::FILE* stream) {
+        std::fprintf(stream, "[%10.4f] error compat       Exception while %s%s%s\n",
+                     elapsed, operation_, detail_ ? ": " : "", detail_ ? detail_ : "");
+    };
+    std::lock_guard lock(log::g_mutex);
+    report(stderr);
+    if (log::g_file) {
+        report(log::g_file);
+        std::fflush(log::g_file);
+    }
+}

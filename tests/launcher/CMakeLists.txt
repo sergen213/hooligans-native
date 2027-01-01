@@ -2,7 +2,7 @@ if(NOT TARGET hgn_launcher) # HGN_BUILD_LAUNCHER=OFF
     return()
 endif()
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(test_launcher test_ui.cpp)
+add_executable(test_launcher test_ui.cpp test_wizard_look.cpp)
 target_include_directories(test_launcher PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 target_link_libraries(test_launcher PRIVATE hgn_launcher Qt6::Test GTest::gtest)
 # Offscreen, no sound card, no desktop scaling. Every test uses its own temporary XDG directories.

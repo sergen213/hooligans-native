@@ -5,10 +5,32 @@
 #include <cmath>
 
 namespace hgn::audio {
+namespace {
+uint32_t frame_count(const Voice& v) {
+    return v.bytes / uint32_t(v.format.channels * v.format.bits / 8);
+}
+
+bool advance(Voice& v, double frames, uint32_t total) {
+    v.position += frames;
+    if (v.position < total) return true;
+    if (v.looping && total) v.position = std::fmod(v.position, double(total));
+    else { v.playing = false; v.position = 0; }
+    return v.playing;
+}
+} // namespace
+
 Mixer::~Mixer() { close(); }
 
 bool Mixer::open(const std::string& name, std::string& error) {
-    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) { error = SDL_GetError(); return false; }
+    close();
+    const auto failed = [&] {
+        error = SDL_GetError();
+        close();
+        begin_silence();
+        return false;
+    };
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) return failed();
+    audio_initialized_ = true;
     SDL_AudioDeviceID id = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK; // follows the default device when it changes
     if (!name.empty()) {
         int n = 0;
@@ -19,11 +41,13 @@ bool Mixer::open(const std::string& name, std::string& error) {
     }
     const SDL_AudioSpec spec{SDL_AUDIO_F32, 2, kRate};
     stream_ = SDL_OpenAudioDeviceStream(id, &spec, &Mixer::feed, this);
-    if (!stream_ && id != SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK) stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Mixer::feed, this);
-    if (!stream_) { error = SDL_GetError(); SDL_QuitSubSystem(SDL_INIT_AUDIO); return false; }
+    if (!stream_ && id != SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK) {
+        id = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+        stream_ = SDL_OpenAudioDeviceStream(id, &spec, &Mixer::feed, this);
+    }
+    if (!stream_ || (!paused_ && !SDL_ResumeAudioStreamDevice(stream_))) return failed();
     device_ = id == SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK ? 0 : id;
     SDL_AddEventWatch(&Mixer::device_event, this);
-    SDL_ResumeAudioStreamDevice(stream_);
     log::info(log::Cat::Audio, "playing through {} ({})", SDL_GetCurrentAudioDriver(), name.empty() ? "default device" : name);
     return true;
 }
@@ -35,19 +59,52 @@ bool Mixer::device_event(void* self, SDL_Event* e) {
     m.device_ = 0;
     const SDL_AudioSpec spec{SDL_AUDIO_F32, 2, kRate};
     SDL_AudioStream* next = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Mixer::feed, self);
-    if (!next) { log::warn(log::Cat::Audio, "the sound device is gone and there is no other: {}", SDL_GetError()); return true; }
     SDL_DestroyAudioStream(m.stream_); // waits for a running callback, so the two never mix at once
     m.stream_ = next;
-    if (!m.paused_) SDL_ResumeAudioStreamDevice(next);
+    if (!next || (!m.paused_ && !SDL_ResumeAudioStreamDevice(next))) {
+        log::warn(log::Cat::Audio, "the sound device is gone and there is no other: {}", SDL_GetError());
+        m.begin_silence();
+        return true;
+    }
     log::info(log::Cat::Audio, "the sound device is gone, playing through the default device");
     return true;
 }
 void Mixer::close() {
-    if (!stream_) return;
-    SDL_RemoveEventWatch(&Mixer::device_event, this);
-    SDL_DestroyAudioStream(stream_);
+    if (audio_initialized_) {
+        SDL_RemoveEventWatch(&Mixer::device_event, this);
+        if (stream_) SDL_DestroyAudioStream(stream_);
+        stream_ = nullptr;
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        audio_initialized_ = false;
+    }
+    std::lock_guard l(mutex_);
+    silent_ = false;
+}
+
+void Mixer::begin_silence() {
+    device_ = 0;
+    if (stream_) SDL_DestroyAudioStream(stream_);
     stream_ = nullptr;
-    SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    std::lock_guard l(mutex_);
+    silent_ = true;
+    const auto now = now_();
+    for (Voice* v : voices_) v->last_update = now;
+}
+
+// The game polls for completion of button clicks and speech. With no callback, only
+// advance the voice being queried; no need to render samples or run another thread.
+void Mixer::catch_up(Voice& v, Clock::time_point now) const {
+    if (!paused_ && v.playing) {
+        const std::chrono::duration<double> elapsed = now - v.last_update;
+        advance(v, elapsed.count() * v.rate, frame_count(v));
+    }
+    v.last_update = now;
+}
+
+std::unique_lock<std::mutex> Mixer::lock(Voice& v) {
+    auto l = lock();
+    if (silent_) catch_up(v, now_());
+    return l;
 }
 void Mixer::set_volumes(int master, int music, int effects) {
     std::lock_guard l(mutex_);
@@ -55,8 +112,29 @@ void Mixer::set_volumes(int master, int music, int effects) {
     volumes_[int(Group::Effects)] = float(master * effects) / 10000.f;
 }
 void Mixer::set_device_volume(float v) { std::lock_guard l(mutex_); device_volume_ = std::clamp(v, 0.f, 1.f); }
-void Mixer::set_paused(bool p) { std::lock_guard l(device_mutex_); paused_ = p; if (stream_) { if (p) SDL_PauseAudioStreamDevice(stream_); else SDL_ResumeAudioStreamDevice(stream_); } }
-void Mixer::add(Voice* v) { std::lock_guard l(mutex_); voices_.push_back(v); }
+void Mixer::set_paused(bool p) {
+    std::lock_guard device_lock(device_mutex_);
+    if (paused_ == p) return;
+    {
+        std::lock_guard l(mutex_);
+        if (silent_) {
+            const auto now = now_();
+            for (Voice* v : voices_) catch_up(*v, now);
+        }
+        paused_ = p;
+    }
+    if (!stream_) return;
+    if (p) SDL_PauseAudioStreamDevice(stream_);
+    else if (!SDL_ResumeAudioStreamDevice(stream_)) {
+        log::warn(log::Cat::Audio, "cannot resume audio: {}", SDL_GetError());
+        begin_silence();
+    }
+}
+void Mixer::add(Voice* v) {
+    std::lock_guard l(mutex_);
+    if (silent_) v->last_update = now_();
+    voices_.push_back(v);
+}
 void Mixer::remove(Voice* v) { std::lock_guard l(mutex_); std::erase(voices_, v); }
 
 void Mixer::start(Voice& v) const {
@@ -83,8 +161,8 @@ void Mixer::mix(float* out, int frames) {
         const float tl = v->playing ? volume(*v) * v->left : 0, tr = v->playing ? volume(*v) * v->right : 0;
         if (!v->playing) { v->ramp_left = v->ramp_right = 0; continue; }
         const int frame_bytes = v->format.channels * v->format.bits / 8;
-        const uint32_t total = v->bytes / uint32_t(frame_bytes);
-        if (!total) continue;
+        const uint32_t total = frame_count(*v);
+        if (!total) { v->playing = false; continue; }
         const double step = double(v->rate) / kRate;
         const auto sample = [&](int64_t i, int c) -> float {
             if (i < 0 || i >= int64_t(total)) { if (!v->looping) return 0; i = (i % total + total) % total; }
@@ -107,11 +185,7 @@ void Mixer::mix(float* out, int frames) {
             gl += dl; gr += dr;
             out[f * 2] += s[0] * gl;
             out[f * 2 + 1] += s[1] * gr;
-            v->position += step;
-            if (v->position >= total) {
-                if (v->looping) v->position = std::fmod(v->position, double(total));
-                else { v->playing = false; v->position = 0; break; }
-            }
+            if (!advance(*v, step, total)) break;
         }
         v->ramp_left = tl; v->ramp_right = tr;
     }

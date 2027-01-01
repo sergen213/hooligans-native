@@ -46,7 +46,8 @@ bool end_mission();
 bool end(Game*);
 bool quit(Game*);
 bool save(Game*, uint32_t level, const char* name, const char* file);
-bool read_part(const char* name, addr archive, addr* data, uint32_t* size); // of a saved mission or a level
+// False replaces the savegame exception. A missing part leaves both outputs alone; a short read leaves the new buffer and advertised size.
+[[nodiscard]] bool read_part(const char* name, addr archive, addr* data, uint32_t* size);
 bool load(Game*, const char* path);
 bool open_page(bool with_picture, int32_t, int32_t, int32_t page); // of the menu; the mission waits behind it, or ends
 bool give_order(void* package);

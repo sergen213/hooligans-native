@@ -8,6 +8,7 @@
 namespace hgn::match {
 namespace {
 enum class Kind : uint8_t { Joined = 0, Left = 1, Text = 3, Delay = 4, Orders = 5, None = 0xff };
+constexpr uint8_t kHostOrderInitialized = 1;
 
 std::mutex g_greeting;                            // the network thread greets with the text that the game may just be replacing
 
@@ -223,11 +224,21 @@ void join_match(const FoundHost* line, const Callbacks* callbacks) {
 }
 void send_to_host(const Text* t) { if (const auto c = net::program().connections.get(session().connection)) c->write(text_message(*t)); }
 void lost_host(uint32_t connection) { event(session().search_events.disconnected, connection); }
+void release_host_start_game_buffer() {
+    guest::free(session().host_start_order.data.value); // the original destructor leaves the package itself untouched
+}
+void finish_host_receiver() {
+    if (session().host_receiver_flags & kHostOrderInitialized) release_host_start_game_buffer();
+}
 void receive_from_host(uint32_t connection) {
+    Session& s = session();
+    if (!(s.host_receiver_flags & kHostOrderInitialized)) {
+        s.host_receiver_flags |= kHostOrderInitialized;
+        s.host_start_order = {};
+    }
     const auto c = net::program().connections.get(connection);
     Kind kind = Kind::None;
     if (!c || !c->read({reinterpret_cast<char*>(&kind), 1})) return;
-    Session& s = session();
     Player& p = s.from_host;
     const auto is_own = [&] { return std::strcmp(p.address, s.own.address) == 0 && p.port == s.own.port; };
     switch (kind) {

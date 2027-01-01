@@ -15,6 +15,7 @@
 #include "base/stream.h"
 #include "base/text.h"
 #include "core/log.h"
+#include "port/compiler.h"
 #include <array>
 #include <bit>
 #include <initializer_list>
@@ -173,6 +174,11 @@ void heap_free(addr p) { guest::free(p); }
 uint32_t heap_size(addr p) { return uint32_t(guest::alloc_size(p)); }
 
 constexpr port::Binding kLibrary[] = {
+    // The game keeps the CRT's C locale, independent of the player's desktop locale.
+    port::bind_library<&make_upper>("hooligans", 0x4b4880, "_strupr"),
+    port::bind_library<&port::destroy_array, Stdcall>("hooligans", 0x4b4a00, "destroy_array"),
+    port::bind_library<&port::destroy_remaining, Stdcall>("hooligans", 0x4b4ab0, "destroy_remaining"),
+    port::bind_library<&port::destroy_exception<0x5037bc>, Thiscall>("hooligans", 0x404660, "exception::~exception"),
     port::bind_library<&next_part, Cdecl>("hooligans", 0x49e250, "strtok"),
     port::bind_library<&heap_alloc>("hooligans", 0x49da00, "heap_alloc"),
     port::bind_library<&heap_alloc>("logix", 0x1006a510, "heap_alloc"),
@@ -248,6 +254,22 @@ Table make_table() {
     add<&destroy_object, Cdecl>(table, "destroy_object", {{"hooligans", 0x447560}, {"logix", 0x1005e1e0}, {"xiiigame", 0x1001cf00}});
     add<&construct_object>(table, "Object::Object", {{"hooligans", 0x447580}, {"logix", 0x1005e200}, {"xiiigame", 0x1001cf20}});
     add<&destruct_object>(table, "Object::~Object", {{"hooligans", 0x447620}, {"logix", 0x1005e270}, {"xiiigame", 0x1001cf50}});
+    // Non-deleting base destructor jumps. Like their targets in the schema, these only leave the tObject table.
+    add<&destruct_object>(table, "XIIIList::~XIIIList", {{"hooligans", 0x401ab0}});
+    add<&destruct_object>(table, "XIIILevel::~XIIILevel", {{"hooligans", 0x404cc0}});
+    add<&destruct_object>(table, "XIIISprite::~XIIISprite", {{"hooligans", 0x407b00}});
+    add<&destruct_object>(table, "XIIIEngine::~XIIIEngine", {{"hooligans", 0x409a10}});
+    add<&destruct_object>(table, "XIIICell::~XIIICell", {{"hooligans", 0x40c700}});
+    add<&destruct_object>(table, "XIIIButton::~XIIIButton", {{"hooligans", 0x413d00}});
+    add<&destruct_object>(table, "XIIIScrollBar::~XIIIScrollBar", {{"hooligans", 0x413d30}});
+    add<&destruct_object>(table, "XIIIDesktop::~XIIIDesktop", {{"hooligans", 0x436c40}});
+    add<&destruct_object>(table, "XIIISelector::~XIIISelector", {{"hooligans", 0x437460}});
+    add<&destruct_object>(table, "XIIISoundList::~XIIISoundList", {{"hooligans", 0x437e70}});
+    add<&destruct_object>(table, "XIIISortedList::~XIIISortedList", {{"hooligans", 0x43bbd0}});
+    add<&destruct_object>(table, "XIIISequenceList::~XIIISequenceList", {{"hooligans", 0x43bc00}});
+    add<&destruct_object>(table, "XIIISoundNode::~XIIISoundNode", {{"hooligans", 0x4441d0}});
+    add<&destruct_object>(table, "XIIIObject::~XIIIObject", {{"hooligans", 0x447220}});
+    add<&destruct_object>(table, "HGEffect::~HGEffect", {{"hooligans", 0x474670}});
     add<&Object::Own::class_name>(table, "Object::class_name", {{"hooligans", 0x4475b0}, {"logix", 0x1005e230}, {"xiiigame", 0x1001cf60}});
     add<&Object::Own::compare>(table, "Object::compare", {{"hooligans", 0x4475d0}, {"logix", 0x1004b950}, {"xiiigame", 0x1001cfa0}});
     add<&construct_node>(table, "Node::Node", {{"hooligans", 0x4475e0}, {"xiiigame", 0x1001cfb0}});
@@ -360,6 +382,7 @@ Table make_table() {
     add<&XIIIList::raise_tags>(table, "XIIIList::raise_tags", {{"hooligans", 0x44fb90}});
     add<&XIIIList::lower_tags>(table, "XIIIList::lower_tags", {{"hooligans", 0x44fbb0}});
     add<&XIIIList::destroy_tagged>(table, "XIIIList::destroy_tagged", {{"hooligans", 0x44fbd0}});
+    add<&XIIIList::report_population_failure>(table, "XIIIList::report_population_failure", {{"hooligans", 0x44fc00}});
     add<&XIIIList::populate>(table, "XIIIList::populate", {{"hooligans", 0x44fca0}});
     // XIIIStream
     add<&construct_stream>(table, "XIIIStream::XIIIStream", {{"hooligans", 0x4548a0}});
@@ -450,6 +473,7 @@ Table make_table() {
     // XIIIObjects
     add<&construct_objects>(table, "XIIIObjects::XIIIObjects", {{"hooligans", 0x466c30}, {"logix", 0x100612d0}});
     add<&destruct_objects>(table, "XIIIObjects::~XIIIObjects", {{"hooligans", 0x466d10}, {"logix", 0x100613b0}});
+    add<&destruct_objects>(table, "XIIIObjects::~XIIIObjects (base)", {{"hooligans", 0x47c5c0}});
     add<&create_objects, Cdecl>(table, "XIIIObjects::create", {{"hooligans", 0x466e40}, {"logix", 0x100614e0}});
     add<&compare_places, Cdecl>(table, "compare_places", {{"hooligans", 0x4672a0}, {"logix", 0x10061960}});
     add<&XIIIObjects::Own::assign>(table, "XIIIObjects::assign", {{"hooligans", 0x466d80}, {"logix", 0x10061420}});
@@ -694,7 +718,7 @@ Table make_table() {
     add<&XIIIEngine::Own::set_frames_per_pulse>(table, "XIIIEngine::set_frames_per_pulse", {{"hooligans", 0x451e90}});
     add<&XIIIEngine::Own::set_pulse_duration>(table, "XIIIEngine::set_pulse_duration", {{"hooligans", 0x451f00}});
     add<&XIIIEngine::Own::set_transparent_color>(table, "XIIIEngine::set_transparent_color", {{"hooligans", 0x451f40}});
-    add<&XIIIEngine::Own::set_unknown3>(table, "XIIIEngine::set_unknown3", {{"hooligans", 0x451f60}});
+    add<&XIIIEngine::Own::set_nonnegative_option>(table, "XIIIEngine::set_nonnegative_option", {{"hooligans", 0x451f60}});
     add<&XIIIEngine::Own::set_bevel_width>(table, "XIIIEngine::set_bevel_width", {{"hooligans", 0x451f80}});
     add<&XIIIEngine::Own::set_bevel_style>(table, "XIIIEngine::set_bevel_style", {{"hooligans", 0x451fb0}});
     add<&XIIIEngine::Own::load_file_icons>(table, "XIIIEngine::load_file_icons", {{"hooligans", 0x451fc0}});

@@ -103,14 +103,14 @@ void refresh_pub(PubInside* p) {
     if (pub->building_kind() == 3) {
         p->none_label->force_animation();
         show_middle_title(b, "IFBIPTITMID");
-        write(p->beer_cost.get(), "$%d", pub->unknown_53);
+        write(p->beer_cost.get(), "$%d", pub->beer_cost_or_customer_index);
         force(p->round_label.get(), p->beer_label.get());
         for (const auto& o : p->icons) {
             o->force_animation();
             set_enabled(o.get(), o->kind != p->chosen);
         }
         force(p->slider.get(), p->bell.get(), p->beer_cost.get());
-        set_beer_cost(p->slider.get(), pub->unknown_53, true);
+        set_beer_cost(p->slider.get(), pub->beer_cost_or_customer_index, true);
     }
     const int32_t kind = p->chosen;
     if (kind <= 0 || kind >= InfoPanel::kUnits) {
@@ -152,7 +152,7 @@ void do_select_frame_slider(BeerSlider* s) {
     const int32_t beers = (s->location + kPixels / 2) / kPixels + 1;
     if (beers != s->beers) {
         s->beers = beers;
-        shown_thing(panel())->unknown_53 = beers * kBeerStep;
+        shown_thing(panel())->beer_cost_or_customer_index = beers * kBeerStep;
         call(&panel()->pub_inside->base, InfoPage::kRefresh);
     }
     call(s->bell.get(), XIIISprite::kOnSelectFrame);
@@ -194,13 +194,13 @@ void on_populate_bell(RoundBell* s) {             // the sound is heard when the
 }
 void do_select_frame_bell(RoundBell* s) {
     const Thing* const pub = shown_thing(panel());
-    const bool can = pub && panel()->pub_inside->chosen && pub->unknown_53 <= money();
+    const bool can = pub && panel()->pub_inside->chosen && pub->beer_cost_or_customer_index <= money();
     if (bool(s->enabled) != can) set_enabled(s, can);
 }
 bool on_press_bell(RoundBell* s, Input*) {
     if (!s->enabled) return false;
     if (Thing* const pub = shown_pub()) {
-        const int32_t cost = pub->unknown_53;
+        const int32_t cost = pub->beer_cost_or_customer_index;
         if (tell_round(panels::tutorial(), pub, cost)) give_trade_order(logic::OrderKind::GiveBeer, pub, cost);
     }
     if (s->sound) s->sound->play(nullptr);

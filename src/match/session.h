@@ -42,9 +42,11 @@ struct Session {                                  // the variables of the origin
     Player own;
     uint8_t gap8[3];
     uint32_t connection;                          // to the host
-    uint32_t gap9;
+    uint8_t host_receiver_flags;
+    uint8_t gap9[3];
     Callbacks callbacks;
-    uint8_t gap10[0x10];
+    OrderPackage host_start_order;                // static storage beside the callbacks, not owned by an exchange
+    uint8_t gap10[6];
     ConnectionTable guest_table;
     uint32_t gap11;
     Text received_by_guest;
@@ -54,7 +56,9 @@ struct Session {                                  // the variables of the origin
 static_assert(sizeof(FoundHost) == 0x4b && offsetof(FoundHost, address) == 0x2e && offsetof(FoundHost, host) == 0x47);
 static_assert(offsetof(Session, host_events) == 0x68 && offsetof(Session, greeting) == 0x88 && offsetof(Session, server) == 0xc0 && offsetof(Session, from_guest) == 0xc8);
 static_assert(offsetof(Session, search_events) == 0xf0 && offsetof(Session, guest_events) == 0x108 && offsetof(Session, from_host) == 0x118 && offsetof(Session, own) == 0x140);
-static_assert(offsetof(Session, connection) == 0x168 && offsetof(Session, callbacks) == 0x170 && offsetof(Session, guest_table) == 0x188 && offsetof(Session, searches) == 0x1a0);
+static_assert(offsetof(Session, connection) == 0x168 && offsetof(Session, host_receiver_flags) == 0x16c && offsetof(Session, callbacks) == 0x170);
+static_assert(offsetof(Session, host_start_order) == 0x178 && offsetof(OrderPackage, data) == 2);
+static_assert(offsetof(Session, guest_table) == 0x188 && offsetof(Session, searches) == 0x1a0 && sizeof(Session) == 0x5a0);
 
 // ---- what the rest of the program holds; defined in bindings.cpp ---------------------------------------
 Session& session();
@@ -93,5 +97,7 @@ void show_hosts();                                // what the searches since the
 void join_match(const FoundHost*, const Callbacks*);
 void send_to_host(const Text*);
 void receive_from_host(uint32_t connection);
+void release_host_start_game_buffer();
+void finish_host_receiver();                      // once at program exit, not when leaving a match
 void lost_host(uint32_t connection);
 } // namespace hgn::match

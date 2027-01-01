@@ -2,8 +2,6 @@
 #include "screens/level.h"
 #include "screens/statistics.h"
 #include "screens/tables.h"
-#include "ui/media.h"
-#include "ui/sprite.h"
 #include <cstdio>
 #include <format>
 
@@ -36,22 +34,12 @@ void go_on(HGMenuLevel* m) {                      // with the mission that lies 
 }
 void stop_film(FilmSprite* s) {
     s->purpose = FilmSprite::kNone;
-    if (XIIIMediaNode* const film = s->film()) film->stop();
+    film_sprite::skip(s);
     s->prevent_animation();
-}
-XIIIMediaNode* play_film(FilmSprite* s, FilmSprite::Purpose purpose, int32_t y, const char* file) {
-    s->purpose = purpose;
-    s->set_location(0, y);
-    const port::Temporary<Color> black;
-    sprite::play_movie(s, file, &*black, false, false);
-    s->film()->set_position(0);
-    return s->film();
 }
 void play_films(HGMenuLevel* m, FilmSprite::Purpose purpose, const char* film, const char* subtitles) {
     force(m->curtain.get(), m->film_cell.get());
-    XIIIMediaNode* const picture = play_film(m->film_sprite.get(), purpose, 40, film);
-    XIIIMediaNode* const text = play_film(m->subtitles.get(), purpose, 440, subtitles);
-    call(text, MovieNode::kSetClock, picture);
+    film_sprite::play_scene(m, purpose, film, subtitles);
 }
 } // namespace
 
@@ -78,11 +66,11 @@ void start_level(HGMenuLevel* m, int32_t stage) {
         files::append_to_path(path->data(), info.file.get(), path->data());
         session::keep(game->level_name, info.file.get());
         session::keep(game->level_path, path->data());
-        session::keep(game->unknown_text, empty_text());
+        session::keep(game->saved_path, empty_text());
         stop_sounds(m);
         sounds::set_volume(1, -30);
+        m->start_season->level = 2;               // a missing briefing advances to stage 1 immediately
         start_briefing(m, info.briefing.get());
-        m->start_season->level = 2;               // what the next click does
         break;
     }
     case 1:                                       // the film after it
@@ -93,7 +81,9 @@ void start_level(HGMenuLevel* m, int32_t stage) {
         darken(m);
         start_film(m, level_info(m->level_number).film.get(), level_info(m->level_number).subtitles.get());
         break;
-    case 2: m->film_sprite->film()->stop(); break; // skips the briefing
+    case 2:
+        if (m->film_sprite->purpose == FilmSprite::kBriefing) film_sprite::skip(m->film_sprite.get());
+        break;
     case 3:                                       // the mission
         stop_film(m->film_sprite.get());
         stop_film(m->subtitles.get());
@@ -110,7 +100,7 @@ void start_level(HGMenuLevel* m, int32_t stage) {
         const auto new_match = [menu] { return menu->page == HGMenuLevel::kCreateReady || menu->page == HGMenuLevel::kHosting; };
         session::keep(game->level_name, new_match() ? file_list::chosen_file(menu->files.get()) : save_list::chosen_file(menu->saves.get()));
         session::keep(game->level_path, new_match() ? file_list::chosen_title(menu->files.get()) : save_list::chosen_path(menu->saves.get()));
-        session::keep(game->unknown_text, empty_text());
+        session::keep(game->saved_path, empty_text());
         session::run_match();
         break;
     }
@@ -131,14 +121,8 @@ void start_level(HGMenuLevel* m, int32_t stage) {
 
 void start_briefing(HGMenuLevel* m, const char* file) {
     m->film_cell->force_animation();
-    FilmSprite* const s = m->film_sprite.get();
-    s->purpose = FilmSprite::kBriefing;
-    {
-        const port::Temporary<Color> black;
-        sprite::play_movie(s, file, &*black, false, false);
-    }
-    s->film()->set_position(0);
-    s->set_location(274, 63);
+    if (!film_sprite::play_scene(m, FilmSprite::kBriefing, file)) return;
+    m->film_sprite->set_location(274, 63);
     HGMenuLevel* const menu = the_menu();
     panel_page::set_panel(menu->level_name.get(), picture_of(menu->season_panel.get()), kBriefingTitle);
     menu->level_name->force_animation();
@@ -224,7 +208,7 @@ void restart(HGMenuLevel* m) {
     session::clear_team_pictures(session::team_pictures());
     session::play_alone();
     stop_sounds(m);
-    session::keep(session::game()->unknown_text, empty_text());
+    session::keep(session::game()->saved_path, empty_text());
     session::mark_restart();
     session::load_mission();
     call(the_engine(), XIIIEngine::kSelectLevel, session::level().get());
@@ -308,7 +292,7 @@ void load_game(HGMenuLevel* m) {
     Multiplayer* const game = session::game();
     session::keep(game->level_name, save->level.get());
     session::keep(game->level_path, path->data());
-    session::keep(game->unknown_text, save->path.get());
+    session::keep(game->saved_path, save->path.get());
     session::choose_team_pictures(save->number);
     choose_level(m, save->number);
     m->loads->prevent_animation();

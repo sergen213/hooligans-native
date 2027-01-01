@@ -1,5 +1,6 @@
 #include "match/lobby.h"
 #include "base/memory.h"
+#include "core/log.h"
 #include "match/program.h"
 #include <algorithm>
 #include <array>
@@ -150,7 +151,7 @@ void set_level(const std::string& file) {
     std::memcpy(m.level_file, file.c_str(), file.size() + 1);
     std::memcpy(m.level_name, file.c_str(), file.size() + 1);
     std::strcpy(m.level_path, path->data());
-    m.unknown_text[0] = 0;
+    m.saved_path[0] = 0;
 }
 } // namespace
 
@@ -272,6 +273,7 @@ void show_found_host(FoundHost* h) {
     program::show_host(variables().menu, h);
 }
 void host_is_gone() {
+    const LogOnUnwind failure("handling the loss of the host");
     const auto v = variables();
     const bool left = v.multiplayer->leaving;
     if (left) v.menu->end_of_match = 1;

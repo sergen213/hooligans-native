@@ -17,6 +17,11 @@ add_test(NAME renderer.general COMMAND ${headless} $<TARGET_FILE:hgn_renderer_te
 get_property(tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${tests} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 RESOURCE_LOCK gpu)
 
+add_executable(hgn_presentation_tests presentation_test.cpp)
+target_include_directories(hgn_presentation_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(hgn_presentation_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(hgn_presentation_tests TEST_PREFIX renderer.)
+
 add_executable(hgn_renderer_bench bench.cpp)
 target_link_libraries(hgn_renderer_bench PRIVATE hgn_renderer)
 target_compile_options(hgn_renderer_bench PRIVATE -Wno-missing-field-initializers)

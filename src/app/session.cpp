@@ -10,9 +10,11 @@
 #include "game/scenery.h"
 #include "game/state.h"
 #include "game/zoom.h"
+#include "image/bindings.h"
 #include "image/image.h"
 #include "logic/bindings.h"
 #include "match/bindings.h"
+#include "match/session.h"
 #include "net/bindings.h"
 #include "opponents/bindings.h"
 #include "platform/drive.h"
@@ -68,19 +70,20 @@ uint32_t start_program(uint32_t) {
     program->window_class.value = program->title.value = title;
     program->settings.value = settings_file;
     if (platform::initialize(program, 0x409980, 0x409a20) == platform::Result::Success) platform::run(); // creates and destroys the engine
+    match::finish_host_receiver();
     guest::request_exit(0);
     return 0;
 }
 } // namespace
 
 std::vector<std::span<const port::Binding>> all_functions() {
-    return {base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings(), play::message_bindings()};
+    return {image::bindings(), base::bindings(), ui::bindings(), screens::bindings(), logic::bindings(), triggers::bindings(), opponents::bindings(), match::bindings(), play::bindings(), play::message_bindings()};
 }
 bool prepare(const SessionOptions& o, platform::Host& host, std::string& error) {
     if (!guest::init_memory()) { error = "The memory below 4 GiB that the game needs is not available."; return false; }
     std::error_code ec;
-    fs::create_directories(o.save_dir / "save", ec);
-    if (ec) { error = "cannot create " + o.save_dir.string() + ": " + ec.message(); return false; }
+    const fs::path folder = game::ensure_save_folder(o.save_dir, ec);
+    if (ec) { error = "cannot create " + folder.string() + ": " + ec.message(); return false; }
     platform::connect({.game_dir = o.settings.game_dir, .overlay_dir = o.save_dir, .screen_width = o.screen_width, .screen_height = o.screen_height,
                        .master_volume = o.settings.master_volume, .music_volume = o.settings.music_volume, .effects_volume = o.settings.effects_volume,
                        .audio_device = o.settings.audio_device}, host);

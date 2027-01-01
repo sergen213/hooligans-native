@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace hgn::game {
@@ -38,6 +39,8 @@ std::optional<Profiles> read_profiles(const std::filesystem::path& file, std::st
 // win32::CommitCheck: name is the game's relative path with backslashes. Files that are not saves pass.
 bool check_commit(const std::string& name, const std::filesystem::path& file, std::string& why);
 
+// Reuse the spelling found on disk so a new empty directory cannot hide Windows saves.
+std::filesystem::path ensure_save_folder(const std::filesystem::path& root, std::error_code& ec);
 // The saves below root, newest first, damaged ones included. Upper and lower case do not matter.
 std::vector<SaveInfo> list_saves(const std::filesystem::path& root);
 std::optional<std::filesystem::path> profiles_file(const std::filesystem::path& root);

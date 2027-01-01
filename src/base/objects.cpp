@@ -18,6 +18,7 @@ XIIIObjects* construct_objects(const Library& library, XIIIObjects* object, bool
     return object;
 }
 void destruct_objects(const Library& library, XIIIObjects* object) {
+    object->table = library.at(library.xiii_objects); // visible to the element destructors
     object->array.reserve(0, 4);
     destruct_object(library, object);
 }
