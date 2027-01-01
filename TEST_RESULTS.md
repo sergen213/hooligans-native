@@ -10,6 +10,24 @@ USA edition was used unless a row names another. "Headless" = no window, picture
 window in a private KWin session (Wayland). **Except for the one desktop session listed under "Input, display, sound, films", no run had a
 loudspeaker or a visible desktop.** Evidence is in `.local/`, which is not tracked.
 
+## Release 0.3.1, 2027-01-01
+
+Built from `v0.3.1` (`32ab0cb`) in Ubuntu 24.04 with GCC 14. Headless, no sound device or hardware graphics.
+
+| Test | Result |
+|---|---|
+| AppImage: recorded victories on maps 1–9 and 11 | PASS: frame, random number, victory and return page matched on all ten. No recording for map 10. |
+| AppImage: USA disc on openSUSE Leap 15.6 | PASS: import, save, load on second start and recorded victories 1–5 |
+| AppImage: European disc and upgrade from 0.3.0 with USA data on Ubuntu 24.04 | PASS: saves loaded without a new import |
+| AppImage: incomplete RIP | PASS: warned about missing content and reached the menu |
+| Packaged game and original at 1280×720 | PASS: menu and movie frames matched; edge scrolling changed 93.5% of pixels in each. Moving mission frames differed by up to 2.33%. |
+| Standalone and comparison builds: 225 focused tests, including pathfinding on all 11 maps | PASS |
+| Recorded mission openings, standalone against comparison build | PASS: same frame, object count and random number in all ten; no function differences reported |
+| Menus, saves and two local network peers | PASS: nine picture checks, 222,330-byte saves equal except for time, both load directions, match, leave and removal |
+| Package contents and sources | PASS: no PE files or matches to 280,318 sampled code blocks from the four USA binaries. `ReadFile` and `WriteFile` are names of native platform functions, not Windows imports. Bundled library sources verified. |
+| GitHub CI, AppImage workflow and download | PASS: GCC, Clang, sanitizers, scripts, package; all four uploaded files byte-identical. Public AppImage checksum and version verified. |
+| Hardware Vulkan, audible output, physical controllers and separate computers | UNVERIFIED |
+
 ## Release 0.3.0, 2026-12-27
 
 On the published AppImage, built in the container from the tag `v0.3.0` (`e092f46`), without a display or loudspeaker, unless a row says otherwise.
